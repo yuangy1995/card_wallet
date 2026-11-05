@@ -36,7 +36,7 @@ public struct SidebarView: View {
             }
             .padding(.horizontal, 18).padding(.top, 20).padding(.bottom, 24)
 
-            ScrollView {
+            ScrollView(showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 4) {
                     item("全部卡片", icon: "rectangle.stack", section: .allCards, count: cards.count)
                     item("卡片提醒", icon: "calendar.badge.clock", section: .annualFeeAlert, count: reminderCount)
@@ -74,7 +74,6 @@ public struct SidebarView: View {
                     }
                 }
                 .padding(.horizontal, 10)
-                .background(WalletScrollTrackAppearance())
             }
 
             VStack(spacing: 10) {
