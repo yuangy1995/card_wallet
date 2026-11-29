@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verify an external private signing backup, upload it via gh stdin, optionally dispatch releases."""
+"""Verify an external private signing backup and upload it via gh stdin."""
 import argparse
 import base64
 import hashlib
@@ -37,7 +37,6 @@ def upload(values):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--directory', type=Path, required=True)
-    parser.add_argument('--publish', action='store_true')
     args = parser.parse_args()
     for tool in ('gh', 'keytool', 'openssl'):
         if not shutil.which(tool):
@@ -85,12 +84,6 @@ def main():
         print('可能仅部分 Secrets 更新成功。不要发布；修复权限后使用同一目录重跑。', file=sys.stderr)
         raise
     print('六项新签名 Secrets 配置完成；请妥善保留这份私有备份。')
-    if args.publish:
-        run(['gh', 'workflow', 'run', 'android-release.yml', '--repo', REPOSITORY, '--ref', 'main',
-             '-f', 'version=1.3.0', '-f', 'version_code=5', '-f', 'publish=true'])
-        run(['gh', 'workflow', 'run', 'macos-release.yml', '--repo', REPOSITORY, '--ref', 'main',
-             '-f', 'version=1.1.0', '-f', 'publish=true'])
-        print('两端发布已触发，尚不代表发布成功。请检查 Actions 和 Releases，再处理旧仓库。')
 
 
 if __name__ == '__main__':

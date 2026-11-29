@@ -2,7 +2,7 @@
 
 Vue 3 + Element Plus + Vite 的本地优先卡包应用，用于管理信用卡、储蓄卡、统计分析、安全锁和 WebDAV 加密后台同步。
 
-仓库总览见根目录 README；本次安全、性能修复及四端对齐方案见 [实施记录](../../docs/web-completion-and-parity-2026-09-18.md)。历史审查描述的是对应基线，不是当前未修复清单。
+仓库总览见根目录 [README](../../README.md)，跨端业务契约见 [schema.md](../../contracts/card-wallet/schema.md)。
 
 ## 当前架构
 
@@ -69,7 +69,7 @@ DISABLE_TELEMETRY=1 npx -y modern-web-guidance@latest legacy-scan .
 
 ## 自动验证
 
-`pnpm test:run` 保留原有测试并覆盖本地加密、并发与分页。`pnpm build` 构建生产包。CI 另外运行 `python scripts/browser-regression.py`（Playwright 1.57.0 + Chromium），使用合成卡片，不连接真实账户。必须通过 HTTPS 或 localhost 部署；服务器需提供可信证书及 WebDAV CORS 设置。
+`pnpm test:run` 保留原有测试并覆盖本地加密、并发与分页。`pnpm build` 构建生产包。CI 另外运行 `scripts/browser-regression.py`、`scripts/parity-browser-regression.py` 和 `scripts/table-controls-regression.py`（Playwright 1.57.0 + Chromium），使用合成卡片，不连接真实账户。必须通过 HTTPS 或 localhost 部署；服务器需提供可信证书及 WebDAV CORS 设置。
 
 ## 列表浏览
 

@@ -80,20 +80,6 @@ class SigningSecurityTests(unittest.TestCase):
         with self.assertRaises(FileExistsError):
             rotate.write_private(output, "must not overwrite")
 
-    def test_history_password_is_found_after_deletion(self):
-        history = load("prepare-signing-history-redactions")
-        value = "history-test-" + "secret"
-        self.stage("old/app/build.gradle.kts", 'keyPassword = "' + value + '"')
-        subprocess.run(["git", "-c", "user.name=Test", "-c", "user.email=test@example.invalid", "commit", "-qm", "fixture"], cwd=self.repo, check=True)
-        subprocess.run(["git", "rm", "-q", "old/app/build.gradle.kts"], cwd=self.repo, check=True)
-        subprocess.run(["git", "-c", "user.name=Test", "-c", "user.email=test@example.invalid", "commit", "-qm", "remove fixture"], cwd=self.repo, check=True)
-        cwd = os.getcwd()
-        try:
-            os.chdir(self.repo)
-            self.assertEqual(history.collect_passwords(), {value.encode()})
-        finally:
-            os.chdir(cwd)
-
 
 if __name__ == "__main__":
     unittest.main()

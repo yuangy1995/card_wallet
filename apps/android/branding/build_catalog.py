@@ -175,5 +175,5 @@ for i,chunk in enumerate(chunks):
 manifest={'asset_revision':3,'upstreams':UPSTREAMS,'issuers':[dict(r,aliases=sorted(r['aliases'])) for r in rows],'assets':assets,'excluded':excluded,
  'issuer_count':len(rows),'network_count':7,'resource_bytes':sum(p.stat().st_size for p in RES.glob('wallet_issuer_*.webp'))}
 (BRAND/'catalog.json').write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+'\n')
-(BRAND/'COVERAGE.md').write_text('# 实际离线标识覆盖\n\n'+str(len(rows))+' 个去重机构条目、7 类卡组织。包含历史名称，不代表所有地区全部在营银行。未覆盖或匹配有歧义时显示中性缩写。\n\n| 机构 | 别名 | 来源 |\n|---|---|---|\n'+''.join('| '+r['name']+' | '+' / '.join(sorted(r['aliases']))+' | '+r['origin']+' |\n' for r in rows))
+(BRAND/'COVERAGE.md').write_text('# 实际离线标识覆盖\n\n'+str(len(rows))+' 个去重机构条目、7 类卡组织。包含历史名称，不代表所有地区全部在营银行。未覆盖或匹配有歧义时显示通用银行卡图标。\n\n| 机构 | 别名 | 来源 |\n|---|---|---|\n'+''.join('| '+r['name']+' | '+' / '.join(sorted(r['aliases']))+' | '+r['origin']+' |\n' for r in rows))
 print(json.dumps({k:manifest[k] for k in ['issuer_count','network_count','resource_bytes','excluded']},ensure_ascii=False))

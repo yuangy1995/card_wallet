@@ -1,4 +1,4 @@
-.PHONY: help web-dev web-build web-test macos-build macos-test ios-build android-build android-test
+.PHONY: help web-dev web-build web-test macos-build macos-test ios-build ios-test android-build android-test
 
 help:
 	@echo "web-dev        启动 Web 开发服务"
@@ -7,6 +7,7 @@ help:
 	@echo "macos-build    构建 macOS 开发版本"
 	@echo "macos-test     运行 macOS 测试"
 	@echo "ios-build      构建 iOS 模拟器版本"
+	@echo "ios-test       运行 iOS 模拟器测试"
 	@echo "android-build  构建 Android Debug 安装包"
 	@echo "android-test   运行 Android 单元测试"
 
@@ -27,6 +28,9 @@ macos-test:
 
 ios-build:
 	cd apps/ios && xcodebuild -project CreditCardIOS.xcodeproj -scheme CreditCardIOS -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath build/DerivedData build CODE_SIGNING_ALLOWED=NO
+
+ios-test:
+	cd apps/ios && DEVICE=$$(xcrun simctl list devices available --json | python3 -c 'import sys,json; d=json.load(sys.stdin); print(next(x["udid"] for devices in d["devices"].values() for x in devices if x["name"].startswith("iPhone")))') && xcodebuild -project CreditCardIOS.xcodeproj -scheme CreditCardIOS -destination "platform=iOS Simulator,id=$$DEVICE" -parallel-testing-enabled NO -derivedDataPath build/DerivedData test CODE_SIGNING_ALLOWED=NO
 
 android-build:
 	cd apps/android && ./gradlew assembleDebug

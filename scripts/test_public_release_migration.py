@@ -75,7 +75,7 @@ class PublicReleaseMigrationTests(unittest.TestCase):
     def test_consolidated_quality_keeps_regressions_and_preview(self):
         text = (ROOT / '.github/workflows/platform-quality.yml').read_text()
         for required in ('workflow_dispatch:', 'workflow_call:', 'pnpm test:run',
-                         'browser-regression.py', 'parity-browser-regression.py',
+                         'browser-regression.py', 'parity-browser-regression.py', 'table-controls-regression.py',
                          ':app:testDebugUnitTest', ':app:lintDebug', ':app:connectedDebugAndroidTest',
                          '-PwalletPreview=true', 'com.applist.cardwallet.preview',
                          'platform: [ios, macos]', 'persist-credentials: false'):
