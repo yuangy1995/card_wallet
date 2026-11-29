@@ -138,15 +138,25 @@ describe('webdav sync service', () => {
     await vi.waitFor(() => expect(webdavSyncService.isSyncing).toBe(false))
   })
 
-  it('does not download or upload when a manual sync sees the same latest cloud snapshot', async () => {
+  it('does not download or upload when an automatic sync sees the same latest cloud snapshot', async () => {
+    await localDataStore.set(STORAGE_KEYS.SYNC_LAST_SNAPSHOT, '2026-06-01---(1)[SyncV4][Web][自].json')
+    await localDataStore.set(STORAGE_KEYS.SYNC_PENDING, false)
+
+    await webdavSyncService.synchronize(false)
+
+    expect(mocks.webdavClient.restoreBackup).not.toHaveBeenCalled()
+    expect(mocks.decryptSyncEnvelopeV4).not.toHaveBeenCalled()
+    expect(mocks.webdavClient.uploadSyncSnapshot).not.toHaveBeenCalled()
+  })
+
+  it('downloads and verifies cloud snapshot on explicit manual sync even when latest filename matches', async () => {
     await localDataStore.set(STORAGE_KEYS.SYNC_LAST_SNAPSHOT, '2026-06-01---(1)[SyncV4][Web][自].json')
     await localDataStore.set(STORAGE_KEYS.SYNC_PENDING, false)
 
     await webdavSyncService.synchronize(true)
 
-    expect(mocks.webdavClient.restoreBackup).not.toHaveBeenCalled()
-    expect(mocks.decryptSyncEnvelopeV4).not.toHaveBeenCalled()
-    expect(mocks.webdavClient.uploadSyncSnapshot).not.toHaveBeenCalled()
+    expect(mocks.webdavClient.restoreBackup).toHaveBeenCalledTimes(1)
+    expect(mocks.decryptSyncEnvelopeV4).toHaveBeenCalledTimes(1)
   })
   it('does not upload or delete backups when any selected snapshot cannot be decrypted', async () => {
     mocks.webdavClient.getBackupList.mockResolvedValue({ success: true, data: [
@@ -170,6 +180,7 @@ describe('webdav sync service', () => {
     await syncing
     expect(activeCards(cardSyncLedger.load())[0].bank).toBe('EDITED WHILE DOWNLOADING')
     expect(mocks.webdavClient.uploadSyncSnapshot.mock.calls[0][0].records[0].card.bank).toBe('EDITED WHILE DOWNLOADING')
+    expect(webdavSyncService.getSyncHistory()[0].remoteChanges).toEqual([])
   })
 
   it('drops callbacks and further network actions if locked during a download', async () => {

@@ -62,37 +62,6 @@ export const creditCardOptions = {
   cardLevel: mapCardLevel,
   cardLevelGroups: mapCardLevelGroups,
   currencyList: mapCurrencyList,
-  cardType: [
-    {
-      value: '1',
-      label: '消费精彩',
-      children: [
-        { value: '多倍积分', label: '多倍积分' },
-        { value: '消费返现', label: '消费返现' },
-      ],
-    },
-    {
-      value: '2',
-      label: '美食诱惑',
-      children: [
-        {
-          value: '餐饮饭票',
-          label: '餐饮饭票',
-          children: [
-            { value: '吉野家', label: '吉野家' },
-            { value: '肯德基', label: '肯德基' },
-            { value: '麦当劳', label: '麦当劳' },
-          ],
-        },
-        { value: '外卖优惠', label: '外卖优惠' },
-      ],
-    },
-    { value: '3', label: '旅行无忧' },
-    { value: '4', label: '健康生活' },
-    { value: '5', label: '品质生活' },
-    { value: '7', label: '车主生活' },
-    { value: '7', label: '积分兑换' },
-  ],
   tableCustomData: [
     { label: '卡类别', value: 'cardCategory', checked: true },
     { label: '国家', value: 'country', checked: true },

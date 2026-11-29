@@ -32,7 +32,7 @@ describe('isolated WebDAV connection probe', () => {
     const button = [...document.querySelectorAll('button')].find(button => button.textContent.trim() === '测试连接')
     button.click()
     await vi.waitFor(() => expect(calls.probes[0].testConnection).toHaveBeenCalledOnce())
-    expect(calls.probes[0].initialize).toHaveBeenCalledWith(expect.objectContaining({ url: 'https://dav.example.com/' }))
+    expect(calls.probes[0].initialize).toHaveBeenCalledWith(expect.objectContaining({ url: 'https://dav.example.com' }))
     expect(calls.shared.initialize).not.toHaveBeenCalled()
     expect(calls.shared.saveConfig).not.toHaveBeenCalled()
   })

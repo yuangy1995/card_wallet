@@ -19,16 +19,27 @@ export const requestSystemNotificationPermission = async () => {
   return Notification.requestPermission()
 }
 
+const localDateString = (date = new Date()) => {
+  const year = date.getFullYear()
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+  return `${year}-${month}-${day}`
+}
+
 export const notifySystem = (title, body, options = {}) => {
   if (!isSystemNotificationSupported() || Notification.permission !== 'granted') {
     return false
   }
-  new Notification(title, {
-    body,
-    tag: options.tag || 'credit-card-reminder',
-    renotify: false
-  })
-  return true
+  try {
+    new Notification(title, {
+      body,
+      tag: options.tag || 'credit-card-reminder',
+      renotify: false
+    })
+    return true
+  } catch {
+    return false
+  }
 }
 
 export const maybeNotifyDailyCardReminders = (cards, options = {}) => {
@@ -38,7 +49,7 @@ export const maybeNotifyDailyCardReminders = (cards, options = {}) => {
   const summary = getAllCardReminderSummary(cards)
   if (summary.totalCount <= 0) return false
 
-  const today = new Date().toISOString().slice(0, 10)
+  const today = localDateString()
   const fingerprint = [
     today,
     summary.repaymentCount,
@@ -47,8 +58,12 @@ export const maybeNotifyDailyCardReminders = (cards, options = {}) => {
     summary.expiryCount
   ].join('|')
 
-  if (!options.force && localStorage.getItem(NOTIFICATION_KEY) === fingerprint) {
-    return false
+  try {
+    if (!options.force && localStorage.getItem(NOTIFICATION_KEY) === fingerprint) {
+      return false
+    }
+  } catch {
+    // 忽略本地存储读取异常
   }
 
   const body = [
@@ -60,7 +75,11 @@ export const maybeNotifyDailyCardReminders = (cards, options = {}) => {
 
   const sent = notifySystem('卡片提醒', body, { tag: 'credit-card-reminder-daily' })
   if (sent) {
-    localStorage.setItem(NOTIFICATION_KEY, fingerprint)
+    try {
+      localStorage.setItem(NOTIFICATION_KEY, fingerprint)
+    } catch {
+      // 忽略本地存储写入异常
+    }
   }
   return sent
 }

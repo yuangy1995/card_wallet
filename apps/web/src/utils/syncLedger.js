@@ -1,5 +1,5 @@
 import { STORAGE_KEYS } from '@/config/constants'
-import { activeRecord, cardsEqualForSync, deletedRecord, legacyRecords, mergeRecords, syncTimestamp } from '@/utils/syncProtocol'
+import { activeRecord, cardsEqualForSync, deletedRecord, legacyRecords, mergeRecords } from '@/utils/syncProtocol'
 import { localDataStore } from '@/utils/indexedDbStorage'
 
 const createCardId = () => globalThis.crypto?.randomUUID?.() ||
@@ -78,8 +78,6 @@ class CardSyncLedger {
     })
   }
 
-  async save(records) { return this.enqueue(() => this.persist(records)) }
-
   async persist(records, metadata = []) {
     try {
       await localDataStore.setMany([[STORAGE_KEYS.SYNC_RECORDS, mergeRecords(records)], ...metadata], [STORAGE_KEYS.CARD_DATA])
@@ -112,12 +110,6 @@ class CardSyncLedger {
 
   revision() {
     return Number(localDataStore.get(STORAGE_KEYS.SYNC_REVISION, 0)) || 0
-  }
-
-  async bumpRevision() {
-    const next = this.revision() + 1
-    await localDataStore.set(STORAGE_KEYS.SYNC_REVISION, next)
-    return next
   }
 }
 

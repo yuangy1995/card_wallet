@@ -7,13 +7,11 @@ export {}
 
 declare module 'vue' {
   export interface GlobalComponents {
-    AutoLockCountdown: typeof import('./src/components/security/AutoLockCountdown.vue')['default']
     BatchOperationToolbar: typeof import('./src/components/toolbar/BatchOperationToolbar.vue')['default']
     CardDetailsDialog: typeof import('./src/components/dialog/CardDetailsDialog.vue')['default']
     CreditCardCardList: typeof import('./src/components/card/CreditCardCardList.vue')['default']
     CreditCardDialog: typeof import('./src/components/dialog/CreditCardDialog.vue')['default']
     CreditCardPhysicsCard: typeof import('./src/components/card/CreditCardPhysicsCard.vue')['default']
-    CreditCardStatistics: typeof import('./src/components/statistics/CreditCardStatistics.vue')['default']
     CreditCardTable: typeof import('./src/components/table/CreditCardTable.vue')['default']
     DeleteConfirmDialog: typeof import('./src/components/dialog/DeleteConfirmDialog.vue')['default']
     ElAlert: typeof import('element-plus/es')['ElAlert']
@@ -55,19 +53,16 @@ declare module 'vue' {
     ElTabs: typeof import('element-plus/es')['ElTabs']
     ElTag: typeof import('element-plus/es')['ElTag']
     ElTooltip: typeof import('element-plus/es')['ElTooltip']
-    ExportPasswordDialog: typeof import('./src/components/dialog/ExportPasswordDialog.vue')['default']
     FloatingLockButton: typeof import('./src/components/security/FloatingLockButton.vue')['default']
-    ForgotPassword: typeof import('./src/components/security/ForgotPassword.vue')['default']
     HelpPage: typeof import('./src/components/help/HelpPage.vue')['default']
     LoadingOverlay: typeof import('./src/components/common/LoadingOverlay.vue')['default']
-    PasswordRecovery: typeof import('./src/components/security/PasswordRecovery.vue')['default']
     PasswordSetup: typeof import('./src/components/security/PasswordSetup.vue')['default']
     PasswordVerify: typeof import('./src/components/security/PasswordVerify.vue')['default']
     SearchForm: typeof import('./src/components/search/SearchForm.vue')['default']
     SecureField: typeof import('./src/components/common/SecureField.vue')['default']
     Statistics: typeof import('./src/components/Statistics.vue')['default']
+    SyncHistoryChangeList: typeof import('./src/components/dialog/SyncHistoryChangeList.vue')['default']
     TableCustomDialog: typeof import('./src/components/dialog/TableCustomDialog.vue')['default']
-    ThemeToggle: typeof import('./src/components/common/ThemeToggle.vue')['default']
     WebDAVConfigDialog: typeof import('./src/components/dialog/WebDAVConfigDialog.vue')['default']
   }
   export interface ComponentCustomProperties {

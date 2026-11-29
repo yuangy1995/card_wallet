@@ -4,8 +4,8 @@ import { futureCardFields } from './cardFutureFields'
  * 用于将老数据结构转换为新数据结构，支持字段扩展和格式转换
  */
 
-import { DEFAULT_CARD_DATA, REQUIRED_FIELDS, FIELD_TYPES } from '@/config/defaultCardData'
-import { CARD_TIMESTAMP_FIELDS, normalizeCardTimeFields, nowCardTimestamp, toCardTimestamp } from '@/utils/cardTimestamp'
+import { DEFAULT_CARD_DATA } from '@/config/defaultCardData'
+import { CARD_TIMESTAMP_FIELDS, nowCardTimestamp, toCardTimestamp } from '@/utils/cardTimestamp'
 
 /**
  * 转换有效期格式：YYYY-MM-DD 或 YYYY-MM 转为 MM/YY
@@ -390,134 +390,6 @@ function firstStringValue(source, keys) {
 }
 
 /**
- * 验证卡片数据完整性
- * @param {Object} card - 卡片数据
- * @returns {Object} { valid: boolean, errors: string[] }
- */
-export function validateCardData(card) {
-  const errors = []
-  
-  if (!card || typeof card !== 'object') {
-    return { valid: false, errors: ['无效的卡片数据'] }
-  }
-  
-  // 1. 检查必填字段
-  REQUIRED_FIELDS.forEach(field => {
-    const value = card[field]
-    if (value === undefined || value === null || value === '') {
-      errors.push(`缺少必填信息: ${field}`)
-    }
-  })
-  
-  // 2. 检查字段类型
-  Object.keys(FIELD_TYPES).forEach(field => {
-    if (card[field] !== undefined && card[field] !== null && card[field] !== '') {
-      const expectedType = FIELD_TYPES[field]
-      const actualType = Array.isArray(card[field]) ? 'array' : typeof card[field]
-      
-      if (actualType !== expectedType) {
-        errors.push(`${field} 的内容格式不正确`)
-      }
-    }
-  })
-  
-  // 3. 检查卡号格式
-  if (card.cardNumber) {
-    const cleanNumber = String(card.cardNumber).replace(/\D/g, '')
-    if (cleanNumber.length < 13 || cleanNumber.length > 19) {
-      errors.push('卡号长度必须在13-19位之间')
-    }
-  }
-  
-  // 4. 检查有效期格式 (MM/YY)
-  if (card.valid && !/^\d{2}\/\d{2}$/.test(card.valid)) {
-    errors.push('有效期格式错误，应为 MM/YY')
-  }
-  
-  // 5. 检查CVV格式
-  if (card.cvv && !/^\d{3,4}$/.test(card.cvv)) {
-    errors.push('CVV必须为3-4位数字')
-  }
-  
-  // 6. 检查isQualified值
-  if (card.isQualified && !['1', '2', '3'].includes(card.isQualified)) {
-    errors.push('年费达标状态值错误，应为 "1"、"2" 或 "3"')
-  }
-  
-  // 7. 检查账单日和还款日
-  if (card.accountBillDate) {
-    const day = parseInt(card.accountBillDate, 10)
-    if (isNaN(day) || day < 1 || day > 31) {
-      errors.push('账单日必须在1-31之间')
-    }
-  }
-  
-  if (card.dueDate) {
-    const day = parseInt(card.dueDate, 10)
-    if (isNaN(day) || day < 1 || day > 31) {
-      errors.push('还款日必须在1-31之间')
-    }
-  }
-  
-  return {
-    valid: errors.length === 0,
-    errors
-  }
-}
-
-/**
- * 批量验证卡片数据
- * @param {Array} cards - 卡片数据数组
- * @returns {Object} { valid: boolean, invalidCards: Array }
- */
-export function validateCardDataBatch(cards) {
-  if (!Array.isArray(cards)) {
-    return { valid: false, invalidCards: [{ error: '输入必须是数组' }] }
-  }
-  
-  const invalidCards = []
-  
-  cards.forEach((card, index) => {
-    const validation = validateCardData(card)
-    if (!validation.valid) {
-      invalidCards.push({
-        index,
-        id: card.id,
-        errors: validation.errors
-      })
-    }
-  })
-  
-  return {
-    valid: invalidCards.length === 0,
-    invalidCards,
-    total: cards.length,
-    validCount: cards.length - invalidCards.length
-  }
-}
-
-/**
- * 修复和规范化卡片数据（不抛出错误，尽力修复）
- * @param {Object} card - 卡片数据
- * @returns {Object} 修复后的卡片数据
- */
-export function sanitizeCardData(card) {
-  try {
-    // 使用迁移函数来修复数据
-    return normalizeCardTimeFields(migrateCardData(card), { fillLastModifyTime: true })
-  } catch (error) {
-    console.error('修复卡片数据失败:', error)
-    // 返回一个包含错误信息的最小化卡片数据
-    return {
-      ...DEFAULT_CARD_DATA,
-      id: card.id || crypto.randomUUID(),
-      remark: `数据修复失败: ${error.message}`,
-      lastModifyTime: nowCardTimestamp()
-    }
-  }
-}
-
-/**
  * 检查数据是否需要迁移
  * @param {Object} card - 卡片数据
  * @returns {boolean} 是否需要迁移
@@ -594,18 +466,4 @@ export function autoMigrateLocalData(cards, trackChanges = false) {
     },
     details: result.details || []
   }
-}
-
-/**
- * 导出所有迁移和验证函数
- */
-export default {
-  migrateCardData,
-  migrateCardDataBatch,
-  validateCardData,
-  validateCardDataBatch,
-  sanitizeCardData,
-  needsMigration,
-  autoMigrateLocalData,
-  convertValidToMMYY
 }

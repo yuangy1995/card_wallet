@@ -22,7 +22,6 @@
 <script setup>
 import { computed, inject } from 'vue'
 import { Lock, Clock } from '@element-plus/icons-vue'
-import { PasswordManager } from '@/utils/passwordManager'
 import { useAutoLock } from '@/composables/useAutoLock'
 
 const emit = defineEmits(['lock-app'])

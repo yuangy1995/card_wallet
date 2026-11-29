@@ -1,3 +1,6 @@
+import { normalizeBankNameForMatch } from './bankName'
+import { cardCurrency } from './cardMetrics'
+
 export const AnnualFeeReminderKind = {
   UNQUALIFIED: 'unqualified',
   WARNING: 'warning',
@@ -32,10 +35,10 @@ const getMonthDayDate = (day, baseDate, monthOffset = 0) => {
 
 const daysUntil = (targetDate, now = new Date()) => {
   const current = new Date(now)
-  current.setHours(0, 0, 0, 0)
   const target = new Date(targetDate)
-  target.setHours(0, 0, 0, 0)
-  return Math.ceil((target - current) / DAY_MS)
+  const currentUtc = Date.UTC(current.getFullYear(), current.getMonth(), current.getDate())
+  const targetUtc = Date.UTC(target.getFullYear(), target.getMonth(), target.getDate())
+  return Math.round((targetUtc - currentUtc) / DAY_MS)
 }
 
 const getNextBillDate = (accountBillDate, now = new Date()) => {
@@ -49,23 +52,24 @@ const getDueDateForBillMonth = (accountBillDate, dueDate, now = new Date(), mont
   const billDay = getDayNumber(accountBillDate)
   const dueDay = getDayNumber(dueDate)
   if (!billDay || !dueDay) return null
-  const dueMonthOffset = monthOffset + (dueDay < billDay ? 1 : 0)
+  const dueMonthOffset = monthOffset + (dueDay <= billDay ? 1 : 0)
   return getMonthDayDate(dueDay, now, dueMonthOffset)
 }
 
 const getNextDueDate = (accountBillDate, dueDate, now = new Date()) => {
-  const currentDueDate = getDueDateForBillMonth(accountBillDate, dueDate, now, 0)
-  if (!currentDueDate) return null
-  return daysUntil(currentDueDate, now) >= 0
-    ? currentDueDate
-    : getDueDateForBillMonth(accountBillDate, dueDate, now, 1)
+  for (const monthOffset of [-1, 0, 1]) {
+    const candidate = getDueDateForBillMonth(accountBillDate, dueDate, now, monthOffset)
+    if (!candidate) return null
+    if (daysUntil(candidate, now) >= 0) return candidate
+  }
+  return null
 }
 
 export const getAnnualFeeRemainingDays = (nextAnnualFeeCollectionTime, now = new Date()) => {
   if (!nextAnnualFeeCollectionTime) return null
   const targetDate = new Date(nextAnnualFeeCollectionTime)
   if (Number.isNaN(targetDate.getTime())) return null
-  return Math.ceil((targetDate - now) / DAY_MS)
+  return daysUntil(targetDate, now)
 }
 
 export const getAnnualFeeDetection = (card, warningDays = 60, now = new Date()) => {
@@ -73,15 +77,15 @@ export const getAnnualFeeDetection = (card, warningDays = 60, now = new Date()) 
   const diffDays = getAnnualFeeRemainingDays(card?.nextAnnualFeeCollectionTime, now)
   if (diffDays === null) return null
 
-  if (card?.isQualified === '2' && diffDays <= warningDays && diffDays > 0) {
+  if (card?.isQualified === '2' && diffDays <= warningDays && diffDays >= 0) {
     return { kind: AnnualFeeReminderKind.UNQUALIFIED, days: diffDays, diffDays }
   }
 
-  if (diffDays <= warningDays && diffDays > 0 && card?.isQualified !== '2') {
+  if (diffDays <= warningDays && diffDays >= 0 && card?.isQualified !== '2') {
     return { kind: AnnualFeeReminderKind.WARNING, days: diffDays, diffDays }
   }
 
-  if (diffDays <= 0 && diffDays > -warningDays) {
+  if (diffDays < 0 && diffDays > -warningDays) {
     return { kind: AnnualFeeReminderKind.OVERDUE, days: Math.abs(diffDays), diffDays }
   }
 
@@ -117,10 +121,14 @@ const parseExpiryDate = (valid) => {
   let year
 
   const mmYyMatch = trimmed.match(/^(\d{1,2})\/(\d{2}|\d{4})$/)
+  const yyyyMmMatch = !mmYyMatch ? trimmed.match(/^(\d{4})-(\d{1,2})(?:-\d{1,2})?$/) : null
   if (mmYyMatch) {
     month = Number(mmYyMatch[1])
     year = Number(mmYyMatch[2])
     year = year < 100 ? 2000 + year : year
+  } else if (yyyyMmMatch) {
+    year = Number(yyyyMmMatch[1])
+    month = Number(yyyyMmMatch[2])
   } else {
     const date = new Date(trimmed)
     if (Number.isNaN(date.getTime())) return null
@@ -132,17 +140,18 @@ const parseExpiryDate = (valid) => {
     return null
   }
 
-  return new Date(year, month - 1, 1)
+  // MM/YY 卡片在当月最后一天结束前均有效
+  return new Date(year, month, 0)
 }
 
 export const getCardExpiryStatus = (valid, now = new Date(), warningMonths = 6) => {
   const expiryDate = parseExpiryDate(valid)
   if (!expiryDate) return null
 
-  const sixMonthsLater = new Date(now)
-  sixMonthsLater.setMonth(sixMonthsLater.getMonth() + warningMonths)
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+  const sixMonthsLater = getMonthDayDate(today.getDate(), today, warningMonths)
 
-  if (expiryDate < now) return CardExpiryStatus.EXPIRED
+  if (expiryDate < today) return CardExpiryStatus.EXPIRED
   if (expiryDate < sixMonthsLater) return CardExpiryStatus.SOON_EXPIRING
   return CardExpiryStatus.NORMAL
 }
@@ -300,7 +309,9 @@ export const analyzeCardDataIssues = (cards) => {
 
   const sharedGroups = new Map()
   cards.filter(isCreditCard).filter(card => card.isSharedLimit).forEach(card => {
-    const key = `${card.country || ''}|${card.bank || ''}|${card.type || ''}`
+    const normalizedBank = normalizeBankNameForMatch(card.bank)
+    if (!normalizedBank) return
+    const key = JSON.stringify([String(card.country || '').trim(), normalizedBank, cardCurrency(card)])
     const list = sharedGroups.get(key) || []
     list.push(card)
     sharedGroups.set(key, list)

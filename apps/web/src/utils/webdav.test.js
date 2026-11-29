@@ -1,6 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-const mocks = vi.hoisted(() => ({ encrypt: vi.fn() }))
+const mocks = vi.hoisted(() => ({
+  encrypt: vi.fn(),
+  createClient: vi.fn(() => ({
+    exists: vi.fn(async () => true),
+    createDirectory: vi.fn(async () => {})
+  }))
+}))
 vi.mock('./syncCryptoV4', () => ({ encryptSyncEnvelopeV4: mocks.encrypt }))
+vi.mock('webdav', () => ({ createClient: mocks.createClient }))
 import { WebDAVClient } from './webdav'
 afterEach(() => vi.useRealTimers())
 describe('WebDAV cancellation and request boundaries', () => {
@@ -39,5 +46,24 @@ describe('WebDAV cancellation and request boundaries', () => {
   it('encodes non-ASCII Basic-auth credentials as UTF-8', () => {
     const client = new WebDAVClient(); client.config = { username: '用户', password: '密码' }
     expect(client.buildAuthHeader()).toBe('Basic ' + Buffer.from('用户:密码').toString('base64'))
+  })
+  it('strips trailing /credit-card-backup from base URL on initialize', async () => {
+    mocks.createClient.mockClear()
+    const client = new WebDAVClient()
+    await client.initialize({
+      url: 'https://dav.example.com/dav/credit-card-backup/',
+      username: 'u',
+      password: 'p'
+    })
+    expect(client.config.url).toBe('https://dav.example.com/dav')
+    expect(mocks.createClient).toHaveBeenCalledWith('https://dav.example.com/dav', { username: 'u', password: 'p' })
+    expect(client.filePath('test.json')).toBe('/credit-card-backup/test.json')
+
+    await client.initialize({
+      url: 'https://dav.example.com/credit-card-backup/',
+      username: 'u',
+      password: 'p'
+    })
+    expect(client.config.url).toBe('https://dav.example.com/')
   })
 })

@@ -6,7 +6,7 @@
         <h2>应用已锁定</h2>
         <p>请输入本地密码解密卡片</p>
         
-        <el-form @submit.prevent="handleVerify">
+        <el-form @submit.prevent>
           <el-form-item>
             <el-input
               v-model="password"
@@ -119,12 +119,18 @@ const getPlatformUnlockErrorMessage = (error) => {
   return error?.message || '系统解锁失败，请使用密码解锁'
 }
 
+const focusPasswordInput = () => {
+  nextTick(() => {
+    passwordInput.value?.focus?.()
+  })
+}
+
 const handleVerify = async () => {
   if (loading.value || platformUnlockLoading.value) return
   if (!password.value.trim()) {
     ElMessage.warning({
       message: '请输入密码',
-      zIndex: 100000
+      zIndex: 200010
     })
     return
   }
@@ -132,7 +138,7 @@ const handleVerify = async () => {
   if (PasswordManager.isTemporarilyLocked()) {
     ElMessage.error({
       message: '尝试次数过多，请稍后再试',
-      zIndex: 100000
+      zIndex: 200010
     })
     return
   }
@@ -146,25 +152,23 @@ const handleVerify = async () => {
     if (isValid) {
       ElMessage.success({
         message: '解锁成功',
-        zIndex: 100000
+        zIndex: 200010
       })
       password.value = ''
       emit('verified')
     } else {
       ElMessage.error({
         message: '密码错误',
-        zIndex: 100000
+        zIndex: 200010
       })
       password.value = ''
       
-      nextTick(() => {
-        passwordInput.value?.focus()
-      })
+      focusPasswordInput()
     }
   } catch (error) {
     ElMessage.error({
       message: error.message || '验证失败',
-      zIndex: 100000
+      zIndex: 200010
     })
     console.error('密码验证错误:', error)
   } finally {
@@ -177,16 +181,18 @@ const handlePlatformUnlock = async () => {
   platformUnlockLoading.value = true
   try {
     await PlatformAuthenticator.authenticate()
+    PasswordManager.resetFailedAttempts()
+    failedAttempts.value = 0
     ElMessage.success({
       message: '解锁成功',
-      zIndex: 100000
+      zIndex: 200010
     })
     password.value = ''
     emit('verified')
   } catch (error) {
     ElMessage.error({
       message: getPlatformUnlockErrorMessage(error),
-      zIndex: 100000
+      zIndex: 200010
     })
   } finally {
     platformUnlockLoading.value = false
@@ -200,16 +206,17 @@ const showForgotPassword = () => {
 watch(show, (val) => {
   if (val) {
     password.value = ''
+    failedAttempts.value = PasswordManager.getFailedAttempts()
     refreshPlatformUnlockState()
-    nextTick(() => {
-      passwordInput.value?.focus()
-
-    })
+    focusPasswordInput()
   }
-})
+}, { immediate: true })
 
 onMounted(() => {
   refreshPlatformUnlockState()
+  if (show.value) {
+    focusPasswordInput()
+  }
 })
 </script>
 

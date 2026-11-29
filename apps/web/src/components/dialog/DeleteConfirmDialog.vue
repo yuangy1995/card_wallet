@@ -81,7 +81,6 @@ const dialogVisible = computed({
 
 const handleConfirm = () => {
   emit('confirm')
-  dialogVisible.value = false
 }
 
 const handleCancel = () => {
@@ -112,8 +111,7 @@ watch(isLocked, (locked) => {
 }
 
 /* 适配暗色模式变量 */
-.dark .delete-confirm-content,
-:deep(.dark) .delete-confirm-content {
+:global(.dark) .delete-confirm-content {
   --del-title-color: #f1c40f;
   --del-card-bg: rgba(255, 255, 255, 0.02);
   --del-label-color: #9aa5b1;

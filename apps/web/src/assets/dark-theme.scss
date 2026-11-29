@@ -100,30 +100,6 @@ body.dark,
     }
   }
 
-  /* ================= 强力重塑顶部自动锁屏倒计时中非时间文字的清晰度 ================= */
-  .auto-lock-countdown {
-    background: rgba(13, 20, 41, 0.85) !important;
-    border: 1px solid rgba(0, 242, 254, 0.35) !important;
-    box-shadow: 0 4px 16px rgba(0, 242, 254, 0.15), inset 0 1px 0 rgba(255, 255, 255, 0.04) !important;
-    color: #ffffff !important;
-
-    .countdown-text {
-      color: #ffffff !important;
-      font-weight: 700 !important;
-      text-shadow: 0 1px 2px rgba(0, 4, 15, 0.95) !important;
-    }
-
-    .countdown-icon {
-      color: #00f2fe !important;
-    }
-
-    .time-highlight {
-      color: #ffc400 !important; /* 核心读秒时间保持极致醒目的电光金黄色 */
-      font-weight: 850 !important;
-      text-shadow: 0 1px 2px rgba(0, 4, 15, 0.95) !important;
-    }
-  }
-
   /* ================= 科技风玻璃态卡片公用类 - 升级为极致高对比度不透明蓝黑卡片 ================= */
   .glass-panel {
     background: #121626 !important; /* 100% 不透明纯正蓝黑色，消灭一切背景光影干扰 */
@@ -137,26 +113,6 @@ body.dark,
     &:hover {
       border-color: rgba(0, 242, 254, 0.38) !important;
       box-shadow: 0 8px 32px 0 rgba(0, 242, 254, 0.1), 0 4px 16px 0 rgba(0, 0, 0, 0.3) !important;
-    }
-  }
-
-  /* 搜索表单深色样式 */
-  .search-form {
-    @extend .glass-panel;
-    margin-bottom: 16px;
-
-    :deep(.el-card__header) {
-      border-bottom: 1px solid rgba(0, 242, 254, 0.12);
-      background: rgba(0, 0, 0, 0.2) !important;
-    }
-
-    :deep(.el-card__body) {
-      background: transparent !important;
-    }
-
-    .el-form-item__label {
-      color: var(--el-text-color-secondary);
-      font-weight: 500;
     }
   }
 
@@ -735,7 +691,7 @@ body.dark,
   }
 
   /* 确保表格预警行保持高级暗黑质感而不过分刺眼 */
-  :deep(.el-table__row) {
+  .el-table__row {
     &.warning-row > td {
       --el-table-tr-bg-color: rgba(241, 196, 15, 0.06) !important;
       background-color: rgba(241, 196, 15, 0.06) !important;
@@ -1301,70 +1257,6 @@ html:not(.dark) {
   --el-color-success: #2ecc71;
   --el-color-danger: #e74c3c;
 
-  /* 顶部搜索框与卡片面板 - 提亮为 100% 不透明纯白色卡片以展现极致清晰的黑字 */
-  .search-form {
-    background: #ffffff !important;
-    backdrop-filter: none !important;
-    -webkit-backdrop-filter: none !important;
-    border: 1px solid #e4e7ed !important;
-    border-radius: 12px !important;
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05) !important;
-    margin-bottom: 16px;
-
-    :deep(.el-card__header) {
-      background: rgba(0, 168, 180, 0.04) !important;
-      border-bottom: 1px solid rgba(0, 168, 180, 0.15) !important;
-    }
-
-    /* 优化标题与解锁倒计时文字颜色 */
-    .search-title {
-      color: #1e293b !important;
-      font-weight: 700;
-
-      span {
-        color: #1e293b !important;
-      }
-
-      :deep(.auto-lock-countdown) {
-        color: #d97706 !important; /* 精致暖金色 */
-
-        .countdown-icon,
-        .countdown-text {
-          color: #d97706 !important;
-        }
-      }
-    }
-
-    /* 优化展开、收起和重置链接按钮在亮色玻璃面板下的可见性 */
-    .search-actions {
-      :deep(.el-button) {
-        &.el-button--primary {
-          color: #007780 !important; /* 精致青蓝色 */
-          font-weight: 700 !important;
-
-          &:hover {
-            color: #005a61 !important;
-          }
-        }
-
-        &.el-button--danger {
-          color: #be123c !important; /* 精致深红色 */
-          font-weight: 700 !important;
-
-          &:hover {
-            color: #9f1239 !important;
-          }
-        }
-      }
-    }
-
-    /* 表单输入框标签在亮色磨砂玻璃下保持高清晰的深灰蓝色 */
-    :deep(.el-form-item__label) {
-      color: #1e293b !important;
-      font-weight: 700;
-    }
-  }
-
   /* 顶部工具栏重塑 - 提亮为 100% 不透明纯白色面板 */
   .button-container {
     background: #ffffff !important;
@@ -1618,18 +1510,18 @@ html:not(.dark) {
 
     // 全选多选框的文字和图标在白底下的对比度优化
     .tech-checkbox {
-      :deep(.el-checkbox__label) {
+      .el-checkbox__label {
         color: #1e293b !important; /* 深灰黑色文字，对比度极佳 */
         font-weight: 600 !important;
       }
 
-      :deep(.el-checkbox__inner) {
+      .el-checkbox__inner {
         border-color: rgba(0, 168, 180, 0.4) !important;
         background-color: #ffffff !important;
       }
 
-      :deep(.el-checkbox__input.is-checked .el-checkbox__inner),
-      :deep(.el-checkbox__input.is-indeterminate .el-checkbox__inner) {
+      .el-checkbox__input.is-checked .el-checkbox__inner,
+      .el-checkbox__input.is-indeterminate .el-checkbox__inner {
         background-color: #00a8b4 !important;
         border-color: #00a8b4 !important;
       }

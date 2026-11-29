@@ -20,7 +20,7 @@
       />
 
       <el-form ref="formRef" :model="form" :rules="rules" label-width="80px">
-        <el-form-item v-if="hasPassword" label="当前密码">
+        <el-form-item v-if="hasPassword" label="当前密码" prop="currentPassword">
           <el-input v-model="form.currentPassword" type="password" show-password autocomplete="current-password" placeholder="修改密码或开启系统解锁前输入" />
         </el-form-item>
         <el-form-item label="新密码" prop="password">
@@ -139,6 +139,18 @@ const buttonText = computed(() =>
 
 // 验证规则
 const rules = {
+  currentPassword: [
+    {
+      validator: (_rule, value, callback) => {
+        if (hasPassword.value && !value) {
+          callback(new Error('请输入当前密码'))
+        } else {
+          callback()
+        }
+      },
+      trigger: 'blur'
+    }
+  ],
   password: [
     { required: true, message: '请输入密码', trigger: 'blur' },
     { min: 6, message: '密码至少需要6位数', trigger: 'blur' }
@@ -239,7 +251,9 @@ const handleSetPassword = async () => {
     visible.value = false
 
   } catch (error) {
-    ElMessage.error({ message: error.message || '密码设置失败', zIndex: 200010 })
+    if (error instanceof Error) {
+      ElMessage.error({ message: error.message || '密码设置失败', zIndex: 200010 })
+    }
   } finally {
     loading.value = false
   }

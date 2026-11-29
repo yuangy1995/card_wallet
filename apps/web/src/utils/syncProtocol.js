@@ -1,21 +1,7 @@
 import { normalizeCardTimeFields, toCardTimestamp } from '@/utils/cardTimestamp'
+import { allowedCardField } from '@/utils/cardFutureFields'
 
 export const SYNC_SCHEMA_VERSION = '4.0.0'
-
-const TRANSIENT_CARD_FIELDS = new Set([
-  'showCardNumber',
-  'showCVV',
-  'countryRowSpan',
-  'showCountry',
-  'bankRowSpan',
-  'showBank',
-  'limitRowSpan',
-  'showLimit',
-  'lastTimeRowSpan',
-  'showLastTime'
-])
-
-const LEGACY_CARD_ID_FIELDS = new Set(['cardId', '_id', 'uuid'])
 
 const newMutationId = () => globalThis.crypto?.randomUUID?.() ||
   `${Date.now()}-${Math.random().toString(16).slice(2)}`
@@ -37,12 +23,25 @@ const stableValue = (value) => {
   }, {})
 }
 
+const normalizeCardImageForSync = (image) => {
+  if (!image || typeof image !== 'object' || Array.isArray(image)) return image
+  return Object.keys(image).sort().reduce((result, key) => {
+    if (!allowedCardField(key)) return result
+    if (image[key] !== undefined) {
+      result[key] = image[key]
+    }
+    return result
+  }, {})
+}
+
 export const normalizeCardForSync = (card = {}, { includeLastModifyTime = true } = {}) => {
   return Object.keys(card).sort().reduce((result, key) => {
-    if (key.startsWith('_') || TRANSIENT_CARD_FIELDS.has(key) || LEGACY_CARD_ID_FIELDS.has(key)) return result
+    if (!allowedCardField(key)) return result
     if (!includeLastModifyTime && key === 'lastModifyTime') return result
     if (card[key] !== undefined) {
-      result[key] = card[key]
+      result[key] = key === 'cardImages' && Array.isArray(card[key])
+        ? card[key].map(normalizeCardImageForSync)
+        : card[key]
     }
     return result
   }, {})
@@ -136,7 +135,7 @@ export const mergeRecords = (...collections) => {
     const current = recordsByCard.get(record.cardId)
     recordsByCard.set(record.cardId, current ? winningRecord(current, record) : record)
   })
-  return [...recordsByCard.values()].sort((left, right) => left.cardId.localeCompare(right.cardId))
+  return [...recordsByCard.values()].sort((left, right) => left.cardId < right.cardId ? -1 : left.cardId > right.cardId ? 1 : 0)
 }
 
 export const activeCards = (records) => mergeRecords(records)

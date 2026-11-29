@@ -77,7 +77,12 @@ const day = inject('calendarDay', ref(Date.now()))
 const rankedCards = computed(() => creditCards.value
   .map(card => ({ card, days: calculateCurrentInterestFreeDays(card, new Date(day.value)) }))
   .filter(item => item.days >= 0)
-  .sort((left, right) => right.days - left.days))
+  .sort((left, right) => {
+    if (right.days !== left.days) return right.days - left.days
+    const leftId = String(left.card.id ?? '')
+    const rightId = String(right.card.id ?? '')
+    return leftId < rightId ? -1 : leftId > rightId ? 1 : 0
+  }))
 
 const invalidCards = computed(() => creditCards.value.filter(card => calculateCurrentInterestFreeDays(card, new Date(day.value)) < 0))
 

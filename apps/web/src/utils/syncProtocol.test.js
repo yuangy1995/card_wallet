@@ -157,4 +157,41 @@ describe('v4 card sync protocol', () => {
     expect(cards[0].cardNumber).toBe('6224000000009999')
     expect(cards[0].limit).toBe(40000)
   })
+
+  it('strips transient fields on root cards and cardImages entries while keeping future fields', () => {
+    const record = activeRecord({
+      ...card('transient-test'),
+      legacyId: 'old-id',
+      annualFeeDate: '2026-01-01',
+      extraFields: { foo: 1 },
+      futureCardField: 'keep-me',
+      cardImages: [{
+        id: 'img-1',
+        data: 'abc',
+        legacyId: 'old-img',
+        extraFields: { bar: 2 },
+        showCVV: true,
+        _previewUrl: 'blob:tmp',
+        futureImageTag: 'keep-image-tag'
+      }]
+    }, '2026-05-27T00:00:00.000Z')
+
+    expect(record.card.legacyId).toBeUndefined()
+    expect(record.card.annualFeeDate).toBeUndefined()
+    expect(record.card.extraFields).toBeUndefined()
+    expect(record.card.futureCardField).toBe('keep-me')
+    expect(record.card.cardImages).toEqual([{
+      id: 'img-1',
+      data: 'abc',
+      futureImageTag: 'keep-image-tag'
+    }])
+  })
+
+  it('sorts merged records by binary codepoint order instead of locale order', () => {
+    const merged = mergeRecords(
+      [activeRecord(card('a-card'), '2026-05-27T00:00:00.000Z')],
+      [activeRecord(card('B-card'), '2026-05-27T00:00:00.000Z')]
+    )
+    expect(merged.map(item => item.cardId)).toEqual(['B-card', 'a-card'])
+  })
 })

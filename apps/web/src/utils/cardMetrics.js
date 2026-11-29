@@ -8,6 +8,17 @@ const amount = value => {
   const result = Number(value)
   return Number.isFinite(result) && result >= 0 ? result : 0
 }
+const toCents = value => {
+  const normalized = amount(value)
+  if (normalized === 0) return 0
+  const text = String(normalized)
+  const expIndex = text.search(/[eE]/)
+  const scaled = expIndex >= 0
+    ? Number(`${text.slice(0, expIndex)}e${Number(text.slice(expIndex + 1)) + 2}`)
+    : Number(`${text}e2`)
+  return Number.isFinite(scaled) ? Math.round(scaled) : Math.round(normalized * 100)
+}
+export const roundCurrencyAmount = value => toCents(value) / 100
 
 // 同地区、同银行、同币种共享取最大值；独立额度累加，不推测空币种或汇率。
 export function creditLimitMetrics(cards = []) {
@@ -29,7 +40,7 @@ export function creditLimitMetrics(cards = []) {
   }
   const shared = [...pools.values()]
   const sums = new Map()
-  const add = (currency, value) => sums.set(currency, (sums.get(currency) || 0) + Math.round((value + Number.EPSILON) * 100))
+  const add = (currency, value) => sums.set(currency, (sums.get(currency) || 0) + toCents(value))
   shared.forEach(pool => add(pool.currency, pool.totalLimit))
   independent.forEach(card => add(card.currency, card.limit))
   return { shared, independent, totals: [...sums].sort(([a], [b]) => a.localeCompare(b)).map(([currency, cents]) => ({ currency, amount: cents / 100 })) }

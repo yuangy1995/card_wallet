@@ -1,7 +1,6 @@
 import { StorageManager } from './storage'
 import { localDataStore } from './indexedDbStorage'
 import { STORAGE_KEYS } from '@/config/constants'
-import { globalCache, cardDataCache } from './cache'
 
 /**
  * 密码管理器 - 负责应用锁定和密码验证
@@ -27,18 +26,30 @@ export class PasswordManager {
 
   static async legacyExtraEntries() {
     const entries = []
-    const raw = localStorage.getItem(STORAGE_KEYS.WEBDAV_CONFIG)
-    if (raw) {
-      let config
-      if (raw.startsWith('default:') || raw.startsWith('encrypted:')) {
-        const { decryptData } = await import('./encryption')
-        config = decryptData(raw)
-        if (typeof config === 'string') config = JSON.parse(config)
-      } else config = JSON.parse(raw)
-      entries.push([STORAGE_KEYS.WEBDAV_CONFIG, config])
+    try {
+      const raw = localStorage.getItem(STORAGE_KEYS.WEBDAV_CONFIG)
+      if (raw) {
+        let config
+        if (raw.startsWith('default:') || raw.startsWith('encrypted:')) {
+          const { decryptData } = await import('./encryption')
+          config = decryptData(raw)
+          if (typeof config === 'string') config = JSON.parse(config)
+        } else {
+          config = JSON.parse(raw)
+        }
+        if (config && typeof config === 'object') {
+          entries.push([STORAGE_KEYS.WEBDAV_CONFIG, config])
+        }
+      }
+    } catch {
+      // 忽略损坏或无法读取的旧同步配置，避免阻塞新密码初始化
     }
-    const backups = localStorage.getItem('cardDataBackups')
-    if (backups) entries.push(['cardDataBackups', JSON.parse(backups)])
+    try {
+      const backups = localStorage.getItem('cardDataBackups')
+      if (backups) entries.push(['cardDataBackups', JSON.parse(backups)])
+    } catch {
+      // 忽略损坏的旧备份缓存
+    }
     return entries
   }
 
@@ -104,8 +115,6 @@ export class PasswordManager {
    */
   static lockApp(broadcast = true) {
     localDataStore.lock()
-    globalCache.clear()
-    cardDataCache.clear()
     if (broadcast) StorageManager.set(this.LOCK_STATE_KEY, {
       isLocked: true,
       lockTime: Date.now()

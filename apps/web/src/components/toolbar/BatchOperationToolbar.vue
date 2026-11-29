@@ -72,16 +72,15 @@ import {
   Setting, 
   ArrowDown, 
   CircleCheck, 
-  Edit,
   Calendar,
-  Clock,
   Select,
   CircleClose,
   Money,
   CreditCard,
   Wallet
 } from '@element-plus/icons-vue'
-import { ElMessageBox } from 'element-plus'
+import { ElMessage, ElMessageBox } from 'element-plus'
+import { isCreditCard } from '@/utils/cardReminderRules'
 
 export default {
   name: 'BatchOperationToolbar',
@@ -90,9 +89,7 @@ export default {
     Setting,
     ArrowDown,
     CircleCheck,
-    Edit,
     Calendar,
-    Clock,
     Select,
     CircleClose,
     Money,
@@ -146,12 +143,17 @@ export default {
 
     const handleBatchCommand = async (command) => {
       const count = selectedCount.value
+      const creditCount = props.selectedRows.filter(isCreditCard).length
       
       switch (command) {
         case 'mark-qualified':
+          if (creditCount === 0) {
+            ElMessage.warning('请选择信用卡执行年费状态操作')
+            return
+          }
           try {
             await ElMessageBox.confirm(
-              `确定选中的 ${count} 张信用卡本周期均已达标吗？确认后年费日期将分别顺延一年。`,
+              `确定选中的 ${creditCount} 张信用卡本周期均已达标吗？确认后年费日期将分别顺延一年。`,
               '批量确认本周期达标',
               { type: 'info' }
             )
@@ -162,9 +164,13 @@ export default {
           break
           
         case 'mark-unqualified':
+          if (creditCount === 0) {
+            ElMessage.warning('请选择信用卡执行年费状态操作')
+            return
+          }
           try {
             await ElMessageBox.confirm(
-              `确定要将选中的 ${count} 张信用卡标记为未达标吗？`,
+              `确定要将选中的 ${creditCount} 张信用卡标记为未达标吗？`,
               '批量标记未达标',
               { type: 'info' }
             )
@@ -279,15 +285,13 @@ export default {
 }
 
 // 深色模式支持
-@media (prefers-color-scheme: dark) {
-  .batch-operation-toolbar {
-    background: #2d3748;
-    border-color: #4a5568;
-    color: #e2e8f0;
-    
-    .selection-info {
-      color: #a0aec0;
-    }
+:global(.dark) .batch-operation-toolbar {
+  background: rgba(15, 23, 42, 0.85);
+  border-color: rgba(0, 242, 254, 0.22);
+  color: #e2e8f0;
+
+  .selection-info {
+    color: #cbd5e1;
   }
 }
 </style>

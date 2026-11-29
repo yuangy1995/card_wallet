@@ -507,7 +507,7 @@ class WebDAVSyncService {
       const newestFilename = automaticFiles[0]?.filename || ''
       const lastSnapshotFilename = cardSyncLedger.lastWebDAVSnapshotFilename()
       const hasPendingBeforeSync = cardSyncLedger.isPending()
-      if (!hasPendingBeforeSync && newestFilename && newestFilename === lastSnapshotFilename) {
+      if (!publishLocalChanges && !hasPendingBeforeSync && newestFilename && newestFilename === lastSnapshotFilename) {
         this.lastSuccessfulSyncAt = Date.now()
         const durationMs = this.finishTiming()
         await this.appendSyncHistory({
@@ -521,7 +521,6 @@ class WebDAVSyncService {
         return
       }
       const localRecordsBeforeMerge = cardSyncLedger.load()
-      const activeCardsBeforeMerge = activeCards(localRecordsBeforeMerge)
       localChanges = recentLocalChanges(localRecordsBeforeMerge, snapshotDateFromFilename(lastSnapshotFilename))
       const totalDownloadBytes = filesToRead.reduce((sum, file) => sum + Math.max(0, Number(file.size || 0)), 0)
       let downloadedBytes = 0
@@ -585,7 +584,7 @@ class WebDAVSyncService {
       const changedByRemote = JSON.stringify(merged) !== JSON.stringify(beforeLatestMerge)
       const activeCardsAfterMerge = activeCards(merged)
       this.onCardsChanged?.(activeCardsAfterMerge)
-      remoteChanges = changedByRemote ? diffCards(activeCardsBeforeMerge, activeCardsAfterMerge) : []
+      remoteChanges = changedByRemote ? diffCards(activeCards(beforeLatestMerge), activeCardsAfterMerge) : []
       if (changedByRemote || cardSyncLedger.isPending() ||
           (automaticFiles.length === 0 && merged.length > 0)) {
         let lastUploadProgressReportAt = 0

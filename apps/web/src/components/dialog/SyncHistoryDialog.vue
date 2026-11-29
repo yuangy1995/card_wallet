@@ -92,6 +92,7 @@
 
 <script setup>
 import { computed } from 'vue'
+import ChangeList from './SyncHistoryChangeList.vue'
 
 const props = defineProps({
   visible: { type: Boolean, default: false },
@@ -173,48 +174,6 @@ const formatDateTime = (value) => {
     second: '2-digit',
     hour12: false
   })
-}
-</script>
-
-<script>
-export default {
-  components: {
-    ChangeList: {
-      props: {
-        title: { type: String, required: true },
-        changes: { type: Array, default: () => [] }
-      },
-      template: `
-        <div class="detail-block">
-          <div class="detail-title">{{ title }}</div>
-          <div v-if="changes.length === 0" class="empty-change">无</div>
-          <div v-for="change in changes" :key="change.cardId + change.kind" class="change-card">
-            <div class="change-card-title">
-              <span class="change-kind">{{ kindText(change.kind) }}</span>
-              <strong>{{ change.cardName }}</strong>
-              <span class="change-field-count">{{ change.fields?.length || 0 }} 项明细</span>
-            </div>
-            <div v-if="!change.fields?.length" class="empty-change">该旧记录未保存字段明细</div>
-            <div v-for="field in change.fields || []" :key="field.label + field.oldValue + field.newValue" class="field-row">
-              <span class="field-label">{{ field.label }}</span>
-              <span class="field-value">{{ field.oldValue || '空' }}</span>
-              <span class="field-arrow">→</span>
-              <span class="field-value is-new">{{ field.newValue || '空' }}</span>
-            </div>
-          </div>
-        </div>
-      `,
-      methods: {
-        kindText(kind) {
-          return {
-            added: '新增',
-            modified: '修改',
-            deleted: '删除'
-          }[kind] || kind || '变更'
-        }
-      }
-    }
-  }
 }
 </script>
 
@@ -339,8 +298,7 @@ export default {
   color: var(--el-text-color-secondary);
 }
 
-.file-row,
-.field-row {
+.file-row {
   display: grid;
   grid-template-columns: 48px minmax(0, 1fr);
   align-items: center;
@@ -353,62 +311,6 @@ export default {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.change-card {
-  padding: 8px 0;
-  border-top: 1px solid var(--el-border-color-lighter);
-}
-
-.change-card:first-of-type {
-  border-top: 0;
-}
-
-.change-card-title {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 6px;
-  font-size: 12px;
-}
-
-.change-kind {
-  padding: 2px 6px;
-  border-radius: 4px;
-  color: #fff;
-  background: var(--el-color-primary);
-}
-
-.change-field-count {
-  margin-left: auto;
-  color: var(--el-text-color-placeholder);
-  font-size: 11px;
-  font-weight: 500;
-}
-
-.field-row {
-  grid-template-columns: 70px minmax(0, 1fr) 16px minmax(0, 1fr);
-  margin-top: 4px;
-}
-
-.field-label {
-  color: var(--el-text-color-secondary);
-}
-
-.field-value {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.field-value.is-new {
-  color: var(--el-color-primary);
-  font-weight: 600;
-}
-
-.field-arrow,
-.empty-change {
-  color: var(--el-text-color-placeholder);
 }
 
 .sync-history-list {

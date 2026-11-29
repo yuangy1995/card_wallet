@@ -91,15 +91,15 @@
             class="card-media-item"
           >
             <el-image
-              :src="image.data"
+              :src="image.src"
               fit="contain"
-              :preview-src-list="normalizedCardImages.map(item => item.data)"
+              :preview-src-list="normalizedCardImages.map(item => item.src)"
               preview-teleported
             />
             <div class="card-media-meta">
-              <strong>{{ image.name || image.source || '卡片图片' }}</strong>
+              <strong>{{ image.label }}</strong>
               <span>上传时间 {{ formatImageUploadTime(image.createdAt) }}</span>
-              <span>文件大小 {{ formatFileSize(dataUrlByteSize(image.data)) }}</span>
+              <span>文件大小 {{ formatFileSize(dataUrlByteSize(image.src)) }}</span>
             </div>
           </div>
         </div>
@@ -153,6 +153,7 @@ import WalletBrandMark from '../common/WalletBrandMark.vue'
 import { getDaysFromNow } from '../../utils/dateCalculator'
 import { useAutoLock } from '@/composables/useAutoLock'
 import { formatCardTimestamp } from '@/utils/cardTimestamp'
+import { resolveCardImageSrc, cardImageLabel } from '@/utils/cardImageDisplay'
 
 export default {
   name: 'CardDetailsDialog',
@@ -215,27 +216,27 @@ export default {
       const images = Array.isArray(this.cardInfo.cardImages) ? this.cardInfo.cardImages : []
       return images
         .map((item, index) => {
+          const src = resolveCardImageSrc(item)
+          if (!src) return null
           if (typeof item === 'string') {
             return {
               id: `legacy-${index}`,
-              data: item,
+              src,
               createdAt: 0,
-              source: 'legacy',
-              name: `card_image_${index + 1}.jpg`
+              label: `卡片照片 ${index + 1}`
             }
           }
           return {
             id: item.id || `image-${index}`,
-            data: item.data || '',
+            src,
             createdAt: Number(item.createdAt) || 0,
-            source: item.source || '',
-            name: item.name || ''
+            label: cardImageLabel(item)
           }
         })
-        .filter(item => item.data)
+        .filter(Boolean)
     },
     cardImagesTotalSize() {
-      return this.normalizedCardImages.reduce((total, image) => total + this.dataUrlByteSize(image.data), 0)
+      return this.normalizedCardImages.reduce((total, image) => total + this.dataUrlByteSize(image.src), 0)
     }
   },
 
@@ -245,8 +246,8 @@ export default {
     },
     formatCardNumber(cardNumber) {
       if (!cardNumber) return ''
-      // 每4个字符添加一个空格
-      return cardNumber.replace(/(.{4})/g, '$1 ').trim()
+      // 去除已有空白后每4个字符添加一个空格
+      return String(cardNumber).replace(/\s+/g, '').replace(/(.{4})/g, '$1 ').trim()
     },
     dataUrlByteSize(value) {
       const encoded = String(value || '').split('base64,').pop().replace(/\s/g, '')

@@ -61,15 +61,15 @@ export default {
       set: (value) => emit('update:visible', value)
     })
 
-    const localColumns = ref([])
+    const cloneColumns = (columns = []) => columns.map(col => ({ ...col }))
+    const localColumns = ref(cloneColumns(props.columns))
 
-    // 监听 visible 和 columns 属性的变化
+    // 监听 visible 属性的变化，立即同步并深拷贝，避免取消时污染父级状态
     watch(() => props.visible, (newValue) => {
       if (newValue) {
-        // 当对话框打开时，复制传入的列配置
-        localColumns.value = [...props.columns]
+        localColumns.value = cloneColumns(props.columns)
       }
-    })
+    }, { immediate: true })
 
     watch(isLocked, (locked) => {
       if (locked && dialogVisible.value) {
@@ -88,12 +88,12 @@ export default {
     const resetDefault = () => {
       localColumns.value = creditCardOptions.tableCustomData.map(col => ({
         ...col,
-        checked: col.defaultShow
+        checked: col.checked !== false
       }))
     }
 
     const handleConfirm = () => {
-      emit('confirm', localColumns.value)
+      emit('confirm', cloneColumns(localColumns.value))
       dialogVisible.value = false
     }
 

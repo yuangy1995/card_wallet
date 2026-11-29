@@ -189,18 +189,16 @@
 </template>
 
 <script setup>
-import { Star, StarFilled } from '@element-plus/icons-vue'
 import { ref, computed, watch, toRef, onUnmounted, inject, nextTick } from 'vue'
 import { sortCards } from '@/utils/cardCatalog'
 import { normalizeBankNameForMatch } from '@/utils/bankName'
 import { creditLimitMetrics, formatCreditAmount } from '@/utils/cardMetrics'
 import { cardOrganization, cardOrganizationName } from '@/utils/cardBrand'
-import { calculateCurrentInterestFreeDays } from '@/utils/dateCalculator'
 import { pageGroups } from '@/utils/cardPagination'
 import { usePagedCards } from '@/composables/usePagedCards'
 import WalletPagination from '../common/WalletPagination.vue'
 import { StorageManager } from '@/utils/storage'
-import { Edit, Delete, View, Check, Refresh, OfficeBuilding, Location, CreditCard, ArrowDown, ArrowUp } from '@element-plus/icons-vue'
+import { Edit, Delete, View, Check, Refresh, OfficeBuilding, Location, CreditCard, ArrowDown, ArrowUp, Star, StarFilled, Medal } from '@element-plus/icons-vue'
 import CreditCardPhysicsCard from './CreditCardPhysicsCard.vue'
 
 const props = defineProps({
@@ -227,17 +225,33 @@ const emit = defineEmits([
   'selection-change'
 ])
 
+const readLocalStorage = (key, fallback) => {
+  try {
+    return localStorage.getItem(key) || fallback
+  } catch {
+    return fallback
+  }
+}
+
+const writeLocalStorage = (key, value) => {
+  try {
+    localStorage.setItem(key, value)
+  } catch {
+    // 忽略受限存储环境写入异常
+  }
+}
+
 // 分组与排序控制状态（默认按照发卡行 bank 分组，对齐 Mac 端原生面板）
-const groupBy = ref(localStorage.getItem('creditCardGroupMode') || 'bank')
-const localSortBy = ref(localStorage.getItem('creditCardSortMode') || 'default')
+const groupBy = ref(readLocalStorage('creditCardGroupMode', 'bank'))
+const localSortBy = ref(readLocalStorage('creditCardSortMode', 'default'))
 const sortBy = computed({ get: () => props.sortMode ?? localSortBy.value, set: value => { localSortBy.value = value; emit('update:sortMode', value) } })
 
 // 监听分组与排序方式，存入 localStorage
 watch(groupBy, (newVal) => {
-  localStorage.setItem('creditCardGroupMode', newVal)
+  writeLocalStorage('creditCardGroupMode', newVal)
 })
 watch(sortBy, (newVal) => {
-  localStorage.setItem('creditCardSortMode', newVal)
+  writeLocalStorage('creditCardSortMode', newVal)
 })
 
 // 分组折叠缓存持久化逻辑
@@ -249,7 +263,7 @@ const isGroupCollapsed = (groupKey) => {
 
 const toggleGroup = (groupKey) => {
   collapsedGroups.value[groupKey] = !collapsedGroups.value[groupKey]
-  localStorage.setItem('creditCardCollapsedGroups', JSON.stringify(collapsedGroups.value))
+  writeLocalStorage('creditCardCollapsedGroups', JSON.stringify(collapsedGroups.value))
 }
 
 // 是否有当前视图未折叠的分组 (只要有当前未折叠的组，就显示 "一键折叠")
@@ -269,7 +283,7 @@ const collapseAllGroups = () => {
   groupedCards.value.forEach(g => {
     collapsedGroups.value[g.key] = true
   })
-  localStorage.setItem('creditCardCollapsedGroups', JSON.stringify(collapsedGroups.value))
+  writeLocalStorage('creditCardCollapsedGroups', JSON.stringify(collapsedGroups.value))
 }
 
 // 一键展开所有当前显示的分组
@@ -277,13 +291,14 @@ const expandAllGroups = () => {
   groupedCards.value.forEach(g => {
     collapsedGroups.value[g.key] = false
   })
-  localStorage.setItem('creditCardCollapsedGroups', JSON.stringify(collapsedGroups.value))
+  writeLocalStorage('creditCardCollapsedGroups', JSON.stringify(collapsedGroups.value))
 }
 
 // 根据分组获取图标
 const getGroupIcon = (type) => {
   if (type === 'bank') return OfficeBuilding
   if (type === 'country') return Location
+  if (type === 'level') return Medal
   if (type === 'organization') return CreditCard
   return null
 }

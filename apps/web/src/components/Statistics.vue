@@ -101,11 +101,11 @@
         </div>
       </template>
       <div v-show="!collapsedPanels.expiryStats" class="expiry-stats">
-        <div class="expiry-item warning" v-if="expiryStats.expiredCards > 0">
+        <div class="expiry-item danger" v-if="expiryStats.expiredCards > 0">
           <el-icon><WarningFilled /></el-icon>
           <span>已过期: {{ expiryStats.expiredCards }} 张</span>
         </div>
-        <div class="expiry-item danger" v-if="expiryStats.soonExpiring > 0">
+        <div class="expiry-item warning" v-if="expiryStats.soonExpiring > 0">
           <el-icon><Clock /></el-icon>
           <span>6个月内到期: {{ expiryStats.soonExpiring }} 张</span>
         </div>
@@ -235,14 +235,24 @@
               <el-row :gutter="16">
                 <el-col :xs="24" :sm="8">
                   <div class="annual-summary-item">
-                    <div class="summary-label">总年费</div>
-                    <div class="summary-value">¥{{ totalAnnualFee.toLocaleString() }}</div>
+                    <div class="summary-label">总年费（按币种）</div>
+                    <div v-if="annualFeeByCurrency.length === 0" class="summary-value">0</div>
+                    <div v-else class="summary-currency-list">
+                      <div v-for="item in annualFeeByCurrency" :key="`total-${item.currency}`" class="summary-value summary-value-line">
+                        {{ formatCurrency(item.total, item.currency) }}
+                      </div>
+                    </div>
                   </div>
                 </el-col>
                 <el-col :xs="24" :sm="8">
                   <div class="annual-summary-item">
-                    <div class="summary-label">平均年费</div>
-                    <div class="summary-value">¥{{ avgAnnualFee.toLocaleString() }}</div>
+                    <div class="summary-label">平均年费（按币种）</div>
+                    <div v-if="annualFeeByCurrency.length === 0" class="summary-value">0</div>
+                    <div v-else class="summary-currency-list">
+                      <div v-for="item in annualFeeByCurrency" :key="`avg-${item.currency}`" class="summary-value summary-value-line">
+                        {{ formatCurrency(item.avg, item.currency) }}
+                      </div>
+                    </div>
                   </div>
                 </el-col>
                 <el-col :xs="24" :sm="8">
@@ -414,13 +424,13 @@
 
 <script setup>
 import { ref, computed, onMounted, onBeforeUnmount, nextTick, watch, inject } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { ElMessage } from 'element-plus'
 import { QuestionFilled, Download, WarningFilled, Clock, Check, ArrowDown } from '@element-plus/icons-vue'
 import * as echarts from 'echarts/core'
 import { PieChart } from 'echarts/charts'
 import { TooltipComponent } from 'echarts/components'
 import { CanvasRenderer } from 'echarts/renderers'
-import { creditLimitMetrics, formatCreditAmount, sharedLimitKey } from '@/utils/cardMetrics'
+import { cardCurrency, creditLimitMetrics, formatCreditAmount, roundCurrencyAmount, sharedLimitKey } from '@/utils/cardMetrics'
 import { toCSV } from '@/utils/safeExport'
 import { usePagedCards } from '@/composables/usePagedCards'
 echarts.use([PieChart, TooltipComponent, CanvasRenderer])
@@ -481,18 +491,8 @@ const creditCardCount = computed(() => creditCards.value.length)
 const debitCardCount = computed(() => debitCards.value.length)
 
 const totalBanks = computed(() => {
-  const banks = new Set(filteredCardData.value.map(card => card.bank || ''))
+  const banks = new Set(filteredCardData.value.map(card => String(card.bank || '').trim()).filter(Boolean))
   return banks.size
-})
-
-const totalCountries = computed(() => {
-  const countries = new Set(filteredCardData.value.map(card => card.country))
-  return countries.size
-})
-
-const totalCurrencies = computed(() => {
-  const currencies = new Set(filteredCardData.value.map(card => card.type))
-  return currencies.size
 })
 
 const debitCountryCount = computed(() => new Set(debitCards.value.map(card => card.country).filter(Boolean)).size)
@@ -531,7 +531,7 @@ const levelStats = computed(() => {
     levelMap.set(level, (levelMap.get(level) || 0) + 1)
   })
   
-  const total = filteredCardData.value.length
+  const total = creditCards.value.length
   const stats = Array.from(levelMap.entries())
     .map(([level, count]) => ({
       level,
@@ -543,15 +543,24 @@ const levelStats = computed(() => {
   return stats
 })
 
-// 年费分析统计
-const totalAnnualFee = computed(() => {
-  return creditCards.value.reduce((total, card) => {
-    return total + (parseFloat(card.annualFee) || 0)
-  }, 0)
-})
-
-const avgAnnualFee = computed(() => {
-  return creditCards.value.length > 0 ? Math.round(totalAnnualFee.value / creditCards.value.length) : 0
+// 年费分析统计（按币种分别汇总，避免跨币种直接相加）
+const annualFeeByCurrency = computed(() => {
+  const groups = new Map()
+  creditCards.value.forEach(card => {
+    const currency = cardCurrency(card)
+    const fee = roundCurrencyAmount(card.annualFee)
+    const entry = groups.get(currency) || { currency, totalCents: 0, count: 0 }
+    entry.totalCents += Math.round(fee * 100)
+    entry.count += 1
+    groups.set(currency, entry)
+  })
+  return [...groups.values()]
+    .sort((a, b) => a.currency.localeCompare(b.currency))
+    .map(entry => ({
+      currency: entry.currency,
+      total: entry.totalCents / 100,
+      avg: entry.count > 0 ? Math.round(entry.totalCents / entry.count) / 100 : 0
+    }))
 })
 
 const freeAnnualFeeCards = computed(() => {
@@ -573,7 +582,7 @@ const hasExpiryStats = computed(() => {
     expiryStats.value.normalCards > 0
 })
 
-// 提额分析统计
+// 提额分析统计（仅统计信用卡）
 const raiseLimitStats = computed(() => {
   day.value
   const now = new Date()
@@ -584,7 +593,7 @@ const raiseLimitStats = computed(() => {
   
   let recent6Months = 0, recent1Year = 0, never = 0
   
-  filteredCardData.value.forEach(card => {
+  creditCards.value.forEach(card => {
     if (card.lastTime) {
       const lastRaiseDate = new Date(card.lastTime)
       if (lastRaiseDate >= sixMonthsAgo) {
@@ -1068,6 +1077,17 @@ watch([() => props.cardData.map(({ bank, country }) => `${bank}\0${country}`), s
     font-size: 18px;
     font-weight: bold;
     color: var(--el-color-primary);
+  }
+
+  .summary-currency-list {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .summary-value-line {
+    font-size: 15px;
+    line-height: 1.4;
   }
 }
 

@@ -1,5 +1,4 @@
 import { fileURLToPath, URL } from 'node:url'
-import { resolve } from 'path'
 
 import { defineConfig, loadEnv } from 'vite'
 import AutoImport from 'unplugin-auto-import/vite'
@@ -81,17 +80,13 @@ export default defineConfig(({ command, mode }) => {
         output: {
           manualChunks(id) {
             // 只隔离体积较大的可选依赖，其余由 Rollup 按使用关系拆分。
+            // 不将 crypto-js 放进 manualChunks，避免 Rollup 将公共 commonjsHelpers 归入其中导致首屏预加载。
             if (id.includes('node_modules')) {
-              if (id.includes('echarts')) {
-                return 'echarts';
+              if (id.includes('echarts') || id.includes('zrender')) {
+                return 'echarts'
               } else if (id.includes('webdav')) {
-                return 'webdav';
-              } else if (id.includes('crypto-js')) {
-                return 'crypto';
-              } else if (id.includes('zrender')) {
-                return 'echarts';
+                return 'webdav'
               }
-              // Let Rollup keep unrelated dependencies out of the initial shared chunk.
               return undefined
             }
           },

@@ -41,18 +41,15 @@
       />
 
       <el-descriptions :column="1" border>
-        <el-descriptions-item label="本地数据库">{{ databaseAvailable ? 'IndexedDB 正常' : '不可用' }}</el-descriptions-item>
-        <el-descriptions-item label="本地键数量">{{ databaseKeyCount }}</el-descriptions-item>
+        <el-descriptions-item label="本地存储">{{ databaseAvailable ? '本地存储正常' : '不可用' }}</el-descriptions-item>
+        <el-descriptions-item label="已保存项目">{{ databaseKeyCount }}</el-descriptions-item>
         <el-descriptions-item label="卡片数量">{{ cards.length }}</el-descriptions-item>
       </el-descriptions>
 
       <div class="actions">
         <el-button @click="refresh">重新检测</el-button>
         <el-button v-if="!persistent" type="primary" plain @click="requestPersistence">申请持久化存储</el-button>
-        <el-button type="warning" plain @click="clearRuntimeCaches">清理运行缓存</el-button>
       </div>
-
-      <p class="hint">清理运行缓存不会删除卡片、同步配置或密码；浏览器会在需要时自动重新计算。</p>
     </div>
   </el-dialog>
 </template>
@@ -61,7 +58,6 @@
 import { computed, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { localDataStore } from '@/utils/indexedDbStorage'
-import { globalCache, cardDataCache } from '@/utils/cache'
 
 const props = defineProps({
   modelValue: { type: Boolean, default: false },
@@ -119,21 +115,14 @@ const requestPersistence = async () => {
   ElMessage[granted ? 'success' : 'warning'](granted ? '已启用持久化存储' : '浏览器未授予持久化存储')
   await refresh()
 }
-
-const clearRuntimeCaches = () => {
-  globalCache.clear()
-  cardDataCache.clear()
-  ElMessage.success('运行缓存已清理，卡片数据未受影响')
-}
 </script>
 
 <style scoped>
 .storage-content { display: flex; flex-direction: column; gap: 16px; }
 .metric-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .metric-card { display: flex; flex-direction: column; gap: 8px; padding: 16px; border: 1px solid var(--el-border-color-light); border-radius: 12px; background: var(--el-fill-color-lighter); }
-.metric-card span, .hint { color: var(--el-text-color-secondary); font-size: 12px; }
+.metric-card span { color: var(--el-text-color-secondary); font-size: 12px; }
 .metric-card strong { font-size: 18px; }
 .actions { display: flex; flex-wrap: wrap; gap: 10px; }
-.hint { margin: 0; }
 @media (max-width: 560px) { .metric-grid { grid-template-columns: 1fr; } }
 </style>

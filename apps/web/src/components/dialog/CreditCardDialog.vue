@@ -72,7 +72,7 @@
             <el-input
               v-model="formData.cardNumber"
               placeholder="请输入卡号"
-              maxlength="19"
+              maxlength="23"
               :formatter="formatCardNumber"
               :parser="parseCardNumber"
               clearable
@@ -171,7 +171,6 @@
               format="MM/YY"
               value-format="MM/YY"
               :clearable="true"
-              :picker-options="validDateOptions"
             />
           </el-form-item>
         </el-descriptions-item>
@@ -195,8 +194,6 @@
               :min="0"
               :precision="2"
               :step="1000"
-              :formatter="value => formatCurrency(value, formData.type)"
-              :parser="value => parseCurrency(value)"
               style="width: 100%"
             />
             <div
@@ -248,13 +245,15 @@
           </el-form-item>
         </el-descriptions-item>
         <el-descriptions-item v-if="isCreditCard" label="年费">
-          <el-input
-            v-model="formData.annualFee"
-            placeholder="请输入年费"
-            type="number"
-            autocomplete="off"
-            clearable
-          />
+          <el-form-item prop="annualFee">
+            <el-input
+              v-model="formData.annualFee"
+              placeholder="请输入年费"
+              type="number"
+              autocomplete="off"
+              clearable
+            />
+          </el-form-item>
         </el-descriptions-item>
 
         <!-- 年费信息 -->
@@ -329,10 +328,10 @@
                 :key="image.id"
                 class="card-media-item"
               >
-                <img :src="image.data" :alt="image.name || '卡片图片'" />
+                <img v-if="resolveCardImageSrc(image)" :src="resolveCardImageSrc(image)" :alt="cardImageLabel(image)" />
                 <div class="card-media-meta">
                   <div class="card-media-meta-text">
-                    <span>{{ image.name || image.source || '卡片图片' }}</span>
+                    <span>{{ cardImageLabel(image) }}</span>
                     <small>上传时间 {{ formatImageUploadTime(image.createdAt) }}</small>
                     <small>文件大小 {{ formatFileSize(dataUrlByteSize(image.data)) }}</small>
                   </div>
@@ -357,6 +356,7 @@
 
 <script>
 import { canAppendImages, importCardImage } from '@/utils/cardImageImport'
+import { resolveCardImageSrc, cardImageLabel } from '@/utils/cardImageDisplay'
 
 import { existingSharedLimitCard as findSharedLimitCard } from '@/utils/cardMetrics'
 import { ref, computed, watch, inject } from 'vue'
@@ -365,7 +365,6 @@ import { creditCardOptions } from '@/config/creditCardOptions'
 import { QuestionFilled } from '@element-plus/icons-vue'
 import { useAutoLock } from '@/composables/useAutoLock'
 import { formatTimestampForDateInput, timestampFromDateInput } from '@/utils/cardTimestamp'
-import { bankNamesReferToSameBank } from '@/utils/bankName'
 import { normalizeCardLevel } from '@/config/referenceData'
 
 // 信用卡类型识别
@@ -433,28 +432,6 @@ const validateCVV = (rule, value, callback) => {
     return callback(new Error('CVV必须为3-4位数字'))
   }
   callback()
-}
-
-// 格式化货币
-function formatCurrency(value, currency) {
-  if (!value) return ''
-  const currencySymbols = {
-    'CNY': '¥',
-    'USD': '$',
-    'EUR': '€',
-    'GBP': '£',
-    'JPY': '¥',
-    'HKD': 'HK$',
-    'MOP': 'MOP$',
-    'TWD': 'NT$',
-    'SGD': 'S$',
-    'AUD': 'A$',
-    'CAD': 'C$',
-    'CHF': 'CHF',
-    'THB': '฿'
-  }
-  const symbol = currencySymbols[currency] || ''
-  return `${symbol}${value.toLocaleString()}`
 }
 
 // 验证日期范围（1-31）
@@ -560,21 +537,6 @@ export default {
     // 解析卡号
     const parseCardNumber = (value) => {
       return String(value).replace(/\s/g, '')
-    }
-
-    // 解析货币
-    const parseCurrency = (value) => {
-      if (typeof value === 'string') {
-        return Number(value.replace(/[^\d.-]/g, ''))
-      }
-      return value
-    }
-
-    // 有效期选项
-    const validDateOptions = {
-      disabledDate(time) {
-        return time.getTime() < Date.now()
-      }
     }
 
     // 对话框标题
@@ -895,16 +857,26 @@ export default {
         // 处理提交数据
         const submitData = { ...formData.value }
         submitData.cardCategory = submitData.cardCategory === 'debit' ? 'debit' : 'credit'
-        submitData.nextAnnualFeeCollectionTime = submitData.isQualified === '3'
-          ? null
-          : timestampFromDateInput(submitData.nextAnnualFeeCollectionTime)
-        submitData.lastTime = timestampFromDateInput(submitData.lastTime)
+        if (submitData.cardCategory === 'debit') {
+          submitData.limit = null
+          submitData.isSharedLimit = false
+          submitData.accountBillDate = ''
+          submitData.dueDate = ''
+          submitData.annualFee = null
+          submitData.isQualified = ''
+          submitData.nextAnnualFeeCollectionTime = null
+          submitData.lastTime = null
+        } else {
+          submitData.nextAnnualFeeCollectionTime = submitData.isQualified === '3'
+            ? null
+            : timestampFromDateInput(submitData.nextAnnualFeeCollectionTime)
+          submitData.lastTime = timestampFromDateInput(submitData.lastTime)
+        }
         submitData.cardImages = normalizeCardImages(submitData.cardImages)
 
         // 保持有效期为 MM/YY 格式存储
         // 不再转换为 YYYY-MM-DD 格式
         emit('submit', submitData)
-        dialogVisible.value = false
       })
     }
 
@@ -919,9 +891,8 @@ export default {
       cardType,
       formatCardNumber,
       parseCardNumber,
-      formatCurrency,
-      parseCurrency,
-      validDateOptions,
+      resolveCardImageSrc,
+      cardImageLabel,
       handleCancel,
       handleSubmit,
       triggerImagePicker,

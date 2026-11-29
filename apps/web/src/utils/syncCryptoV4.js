@@ -1,5 +1,7 @@
 const ENVELOPE_SCHEMA_VERSION = '4.0.0'
 const KDF_ITERATIONS = 310000
+const MIN_ITERATIONS = 100000
+const MAX_ITERATIONS = 2000000
 const SALT_BYTES = 16
 const IV_BYTES = 12
 
@@ -87,7 +89,14 @@ export const encryptSyncEnvelopeV4 = async (snapshot, password) => {
 
 export const decryptSyncEnvelopeV4 = async (rawEnvelope, password) => {
   const subtle = getSubtleCrypto()
-  const envelope = typeof rawEnvelope === 'string' ? JSON.parse(rawEnvelope) : rawEnvelope
+  let envelope = rawEnvelope
+  if (typeof rawEnvelope === 'string') {
+    try {
+      envelope = JSON.parse(rawEnvelope)
+    } catch {
+      throw new Error('不是有效的云同步加密文件')
+    }
+  }
   if (envelope?.schemaVersion !== ENVELOPE_SCHEMA_VERSION || !envelope?.encryption || !envelope?.ciphertext) {
     throw new Error('不是有效的云同步加密文件')
   }
@@ -96,12 +105,19 @@ export const decryptSyncEnvelopeV4 = async (rawEnvelope, password) => {
     throw new Error('不支持的云同步加密算法')
   }
 
-  const salt = base64ToBytes(encryption.salt)
-  const iv = base64ToBytes(encryption.iv)
-  const ciphertext = base64ToBytes(envelope.ciphertext)
+  let salt
+  let iv
+  let ciphertext
+  try {
+    salt = base64ToBytes(encryption.salt)
+    iv = base64ToBytes(encryption.iv)
+    ciphertext = base64ToBytes(envelope.ciphertext)
+  } catch {
+    throw new Error('云同步加密参数无效，未修改本地数据')
+  }
   const iterations = encryption.iterations ?? KDF_ITERATIONS
   // 四端当前均写入 310000；为历史兼容保留合理范围，但拒绝恶意超大迭代值。
-  if (!Number.isInteger(iterations) || iterations < 100000 || iterations > 1000000 || salt.length !== SALT_BYTES || iv.length !== IV_BYTES || ciphertext.length < 16) {
+  if (!Number.isInteger(iterations) || iterations < MIN_ITERATIONS || iterations > MAX_ITERATIONS || salt.length !== SALT_BYTES || iv.length !== IV_BYTES || ciphertext.length < 16) {
     throw new Error('云同步加密参数无效，未修改本地数据')
   }
   const key = await deriveAesKey(password, salt, iterations)

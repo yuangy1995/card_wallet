@@ -1,7 +1,7 @@
 /**
  * 防抖优化 Composable
  */
-import { ref, watch } from 'vue'
+import { ref, watch, onScopeDispose } from 'vue'
 
 /**
  * 防抖功能
@@ -18,7 +18,10 @@ export function useDebounce(fn, delay = 300) {
 
   const cancel = () => {
     clearTimeout(timeoutId)
+    timeoutId = null
   }
+
+  onScopeDispose(cancel)
 
   return { debounced, cancel }
 }

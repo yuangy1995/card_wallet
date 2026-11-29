@@ -37,16 +37,15 @@
           :fixed="isColumnFixed(column.value)"
           :sortable="false"
           :class-name="getColumnClass(column.value)"
-          :sort-method="getSortMethod(column.value)"
         >
           <template v-if="column.value === 'cardNumber'" #default="scope">
             <SecureField
               :id="`card-number-${scope.row.id}`"
               :value="scope.row.cardNumber"
               :mask-start="4"
-              :mask-end="12"
+              :mask-end="getCardNumberMaskEnd(scope.row.cardNumber)"
               type="cardNumber"
-              @visibility-change="(visible) => handleVisibilityChange({ id: scope.row.id, isVisible: visible, type: 'cardNumber' })"
+              @visibility-change="(payload) => handleVisibilityChange({ id: scope.row.id, isVisible: Boolean(payload?.isVisible), type: 'cardNumber' })"
             />
           </template>
           <template v-else-if="column.value === 'cardCategory'" #default="{ row }">
@@ -64,7 +63,7 @@
               :value="scope.row.cvv"
               :mask-all="true"
               type="cvv"
-              @visibility-change="(visible) => handleVisibilityChange({ id: scope.row.id, isVisible: visible, type: 'cvv' })"
+              @visibility-change="(payload) => handleVisibilityChange({ id: scope.row.id, isVisible: Boolean(payload?.isVisible), type: 'cvv' })"
             />
           </template>
           <template v-else-if="column.value === 'lastTime'" #default="{ row }">
@@ -149,27 +148,23 @@
 import SecureField from '../common/SecureField.vue'
 import WalletPagination from '../common/WalletPagination.vue'
 import WalletBrandMark from '../common/WalletBrandMark.vue'
-import { ElMessageBox } from 'element-plus'
 import { Edit, View, Delete, Check, Star, StarFilled } from '@element-plus/icons-vue'
 import { ref, computed, nextTick, onMounted, onUnmounted, watch, toRef, inject } from 'vue'
 import { prepareTableRows } from '@/utils/cardMetrics'
 import { mergePageSelection } from '@/utils/cardPagination'
 import { usePagedCards } from '@/composables/usePagedCards'
-import { cardOrganization } from '@/utils/cardBrand'
-import { calculateCurrentInterestFreeDays } from '@/utils/dateCalculator'
-import { daysBetween } from '../../utils/dateUtils'
-import { getDaysFromNow, formatValidDate } from '../../utils/dateCalculator'
+import { calculateCurrentInterestFreeDays, getDaysFromNow, formatValidDate } from '@/utils/dateCalculator'
 import { creditCardOptions } from '@/config/creditCardOptions'
-import { cardDataCache } from '@/utils/cache'
 import { formatCardTimestamp } from '@/utils/cardTimestamp'
 
-const getCardTypeWeight = number => ['visa', 'mastercard', 'amex', 'discover', 'unionpay', 'jcb', 'diners', 'other'].indexOf(cardOrganization({ cardNumber: number }))
-const parseValidDate = valid => valid ? new Date(`${valid.slice(0, 7)}-01T12:00:00`) : new Date(0)
-const parseAnnualFee = fee => Number(fee) || 0
 const calculateInterestFreePeriodDays = (accountBillDate, dueDate, billingDaySpendingToNextBill = true) => calculateCurrentInterestFreeDays({ accountBillDate, dueDate, billingDaySpendingToNextBill })
 const calculateInterestFreePeriod = (...args) => {
   const days = calculateInterestFreePeriodDays(...args)
   return days < 0 ? '-' : days
+}
+const getCardNumberMaskEnd = (cardNumber) => {
+  const digits = String(cardNumber || '').replace(/\D/g, '')
+  return Math.max(4, digits.length - 4)
 }
 
 export default {
@@ -208,11 +203,6 @@ export default {
     const rowHoverOverlayStyles = ref([])
 
     let cleanupClickListener = null
-
-    const sortState = ref({
-      key: localStorage.getItem('creditCardTableSortKey') || '',
-      order: localStorage.getItem('creditCardTableSortOrder') || ''
-    })
 
     const { page, pageSize, pageSizes, rows } = usePagedCards(toRef(props, 'tableData'), 50, 'walletTablePageSize')
     const day = inject('calendarDay', ref(Date.now()))
@@ -275,39 +265,6 @@ export default {
       return ['cardCategory', 'country', 'bank', 'alias'].includes(columnValue)
     }
 
-    const isSortable = (columnValue) => {
-      return ['country', 'bank', 'level', 'type', 'annualFee', 'cardNumber', 'valid', 'interestFreePeriod'].includes(columnValue)
-    }
-
-    const isColumnSortable = (columnValue) => {
-      return isSortable(columnValue)
-    }
-
-    function getSortMethod(columnValue) {
-      switch (columnValue) {
-        case 'type':
-          return (a, b) => {
-            const weightA = getCardTypeWeight(a.cardNumber) || 999
-            const weightB = getCardTypeWeight(b.cardNumber) || 999
-            return weightA - weightB
-          }
-        case 'annualFee':
-          return (a, b) => {
-            const feeA = parseAnnualFee(a.annualFee)
-            const feeB = parseAnnualFee(b.annualFee)
-            return feeA - feeB
-          }
-        case 'interestFreePeriod':
-          return (a, b) => {
-            const daysA = calculateInterestFreePeriodDays(a.accountBillDate, a.dueDate, a.billingDaySpendingToNextBill) || 0
-            const daysB = calculateInterestFreePeriodDays(b.accountBillDate, b.dueDate, b.billingDaySpendingToNextBill) || 0
-            return daysA - daysB
-          }
-        default:
-          return undefined
-      }
-    }
-
     // 获取列的响应式类名
     function getColumnClass(columnValue) {
       const mobileHiddenColumns = ['equity', 'remark', 'lastTime', 'lastModifyTime']
@@ -324,25 +281,6 @@ export default {
       }
 
       return classes.join(' ')
-    }
-
-    // 自定义排序方法
-    const sortMethods = {
-      cardNumber: (a, b) => {
-        const weightA = getCardTypeWeight(a.cardNumber)
-        const weightB = getCardTypeWeight(b.cardNumber)
-        return weightA - weightB
-      },
-      valid: (a, b) => {
-        const dateA = parseValidDate(a.valid)
-        const dateB = parseValidDate(b.valid)
-        return dateA - dateB
-      },
-      annualFee: (a, b) => {
-        const feeA = parseAnnualFee(a.annualFee)
-        const feeB = parseAnnualFee(b.annualFee)
-        return feeA - feeB
-      }
     }
 
     const showAnnualFeeOption = computed(() => {
@@ -435,14 +373,6 @@ export default {
       } else if (type === 'cvv') {
         emit('cvv-visibility', { id, isVisible })
       }
-    }
-
-    // 处理排序变化
-    const handleSortChange = ({ prop, order }) => {
-      sortState.value = { key: prop, order }
-      // 保存排序状态
-      localStorage.setItem('creditCardTableSortKey', prop)
-      localStorage.setItem('creditCardTableSortOrder', order)
     }
 
     const getTableElement = () => {
@@ -632,30 +562,15 @@ export default {
       window.removeEventListener('resize', clearTableRowHover)
     })
 
-    // 初始化时恢复排序状态
     onMounted(() => {
       window.addEventListener('resize', clearTableRowHover, { passive: true })
-      if (sortState.value.key && sortState.value.order) {
-        // 这里需要获取表格实例并设置排序
-        // 如果使用 el-table ref，可以调用 sort 方法
-      }
     })
 
     return {
       tableData: toRef(props, 'tableData'),
       pageRows, page, pageSize, pageSizes, clearTableRowHover,
       visibleColumns: toRef(props, 'visibleColumns'),
-      handleEdit: (row) => emit('edit', row),
-      handleDelete: (row) => emit('delete', row),
-      handleVisibilityChange: (data) => {
-        if (data.type === 'cardNumber') {
-          emit('card-number-visibility', data)
-        } else if (data.type === 'cvv') {
-          emit('cvv-visibility', data)
-        }
-      },
-      handleViewDetails: (row) => emit('view-details', row),
-      handleAnnualFeeQualified: (cardId) => emit('annual-fee-qualified', cardId),
+      handleVisibilityChange,
       rowClassName,
       handleCellMouseEnter,
       handleCellMouseLeave,
@@ -664,21 +579,14 @@ export default {
       isColumnVisible,
       getColumnWidth,
       getColumnMinWidth,
-      isSortable,
       isColumnFixed,
-      isColumnSortable,
-      getSortMethod,
       getColumnClass,
-      sortMethods,
+      getCardNumberMaskEnd,
       formatValidDate,
       formatCardTimestamp,
       getDaysFromNow,
       handleRowDoubleClick,
       handleContextMenu,
-      handleSortChange,
-      sortState,
-      parseAnnualFee,
-      calculateInterestFreePeriodDays,
       calculateInterestFreePeriod,
       contextMenuVisible,
       contextMenuX,

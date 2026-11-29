@@ -73,20 +73,3 @@ export function useTheme() {
 
   return { isDarkMode, toggleTheme, setTheme, loadTheme }
 }
-
-let themeInstance = null
-
-export function useGlobalTheme() {
-  try {
-    if (!themeInstance) themeInstance = useTheme()
-    return themeInstance
-  } catch (error) {
-    console.warn('Global theme initialization failed:', error)
-    return {
-      isDarkMode: ref(false),
-      toggleTheme: () => {},
-      setTheme: () => {},
-      loadTheme: () => {}
-    }
-  }
-}

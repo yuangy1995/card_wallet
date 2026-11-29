@@ -13,12 +13,13 @@ export function useKeyboardShortcuts(shortcuts = {}) {
       activeElement.contentEditable === 'true'
     )
 
+    if (!event?.key) return
+    const key = event.key.toLowerCase()
+
     // 输入过程中不触发全局快捷键，避免 Ctrl+S/Ctrl+H 等组合键打断表单录入。
-    if (isInputActive && event.key.toLowerCase() !== 'escape') {
+    if (isInputActive && key !== 'escape') {
       return
     }
-
-    const key = event.key.toLowerCase()
     const ctrl = event.ctrlKey || event.metaKey
     const shift = event.shiftKey
     const alt = event.altKey
@@ -49,17 +50,4 @@ export function useKeyboardShortcuts(shortcuts = {}) {
   return {
     handleKeydown
   }
-}
-
-// 预定义的快捷键配置
-export const DEFAULT_SHORTCUTS = {
-  // 基本操作
-  'ctrl+n': '新增卡片',
-  'ctrl+s': '统计分析',
-  'ctrl+h': '使用帮助',
-  'ctrl+t': '自定义列',
-  'ctrl+shift+w': '云同步设置',
-  'ctrl+shift+c': '清除所有数据',
-  'f1': '使用帮助',
-  'escape': '关闭当前弹窗'
 }

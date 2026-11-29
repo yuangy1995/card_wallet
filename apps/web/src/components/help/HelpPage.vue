@@ -55,7 +55,7 @@
             <li>可在“更多 -> 安全设置”中设置或修改应用密码。</li>
             <li>右上角锁定按钮可手动锁定应用；锁定时会关闭已打开的业务弹窗。</li>
             <li>卡号和 CVV 默认掩码显示，云同步文件使用同步密钥加密。</li>
-            <li>忘记密码时，可通过已保存卡片信息进行恢复；也可以选择清除全部本地数据后重新设置。</li>
+            <li>本地应用密码无法通过已保存卡片信息找回；如果忘记密码，请先清除全部本地数据并重新设置密码，再使用云同步与同步密钥恢复卡片数据。</li>
           </ul>
 
           <h3>数据管理</h3>
@@ -183,12 +183,13 @@
 </template>
 
 <script setup>
-import { ref, watch, inject } from 'vue'
+import { ref, watch, inject, onUnmounted } from 'vue'
 import { useAutoLock } from '@/composables/useAutoLock'
 
 const visible = ref(false)
 const providedAutoLock = inject('autoLock', null)
 const { isLocked } = providedAutoLock || useAutoLock()
+const pendingRevokeTimers = new Set()
 
 // 监听对话框显示状态，当显示时禁用body滚动
 watch(visible, (val) => {
@@ -203,6 +204,15 @@ watch(isLocked, (locked) => {
   if (locked && visible.value) {
     visible.value = false
   }
+})
+
+onUnmounted(() => {
+  document.body.style.overflow = ''
+  pendingRevokeTimers.forEach(({ timerId, url }) => {
+    clearTimeout(timerId)
+    window.URL.revokeObjectURL(url)
+  })
+  pendingRevokeTimers.clear()
 })
 
 const openWebDAVDocs = () => {
@@ -248,19 +258,19 @@ const openWebDAVDocs = () => {
 <p>nginx 加入以下区块：</p>
 
 <pre><code>location /card {
-    alias /usr/share/nginx/html_admin/card;  # 替换为你的实际打包后的dist目录路径
+    alias /var/www/card;  # 替换为你的实际打包后的 dist 目录路径
     try_files $uri $uri/ /card/index.html;  # 支持 Vue 路由的 history 模式
     index index.html;
 }</code></pre>
 
-<p>此时，可以使用浏览器 https://yourdomain.com/card 访问应用了。</p>
+<p>此时，可以使用浏览器 https://example.com/card 访问应用了。</p>
 
 <h2>使用服务商托管的 WebDAV</h2>
 
 <p>登录你的 WebDAV 配置页面：</p>
 <ul>
     <li>开启 HTTPS</li>
-    <li>将托管的域名填入 CORS 允许跨源里，比如 https://yourdomain.com</li>
+    <li>将托管的域名填入 CORS 允许跨源里，比如 https://example.com</li>
 </ul>
 
 <h2>使用自托管的 WebDAV</h2>
@@ -319,7 +329,7 @@ debug: false
 noSniff: false
 behindProxy: true
 
-directory: /data/webdav/data
+directory: /data/webdav/cards
 
 permissions: CRUD
 
@@ -337,10 +347,7 @@ cors:
   allowed_headers:
     - Depth
   allowed_hosts:
-    - http://localhost:8080
-    - http://yovey.lov.us
-    - https://yovey.lov.us
-    - https://sgp.lov.us
+    - https://example.com
   allowed_methods:
     - GET
   exposed_headers:
@@ -348,28 +355,10 @@ cors:
     - Content-Range
 
 users:
-  - username: 'card'
-    password: 'card1111111111111111111111111'
-    directory: '/data/webdav/data/king_directory'
-  - username: 'admin'
-    password: 'lil2222222222222222222222222'
-    directory: '/data/webdav/data/admin_directory'
-  - username: 'test_user'
-    password: 'test_user20241204'
-    directory: '/data/webdav/data/test_user20241204'
-  - username: johnqqqqqqqqqqqqqqqqqqqqqq
-    password: "{bcrypt}$2y$10$zEP6oofmXFeHaeMfBNLnP.DO8m.H.Mwhd24/TOX2MWLxAExXi4qgi"
-    directory: /another/path
-  - username: basicqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq
-    password: basic
-    permissions: CRUD
-    rules:
-      - path: /some/file
-        permissions: none
-      - path: /tmp/admin
-        permissions: CRUD
-      - regex: "^.+.js$"
-        permissions: RU</code></pre>
+  - username: 'your-username'
+    password: 'your-strong-password'
+    directory: '/data/webdav/cards/user'
+    permissions: CRUD</code></pre>
 
 <h3>配置说明：</h3>
 <ul>
@@ -387,11 +376,14 @@ users:
   
   // 在新窗口中打开
   window.open(url, '_blank')
-  
-  // 清理URL对象
-  setTimeout(() => {
+
+  // 延迟清理 URL 对象，避免新标签页尚未加载完成就被回收
+  const entry = { timerId: null, url }
+  entry.timerId = setTimeout(() => {
     window.URL.revokeObjectURL(url)
-  }, 100)
+    pendingRevokeTimers.delete(entry)
+  }, 60_000)
+  pendingRevokeTimers.add(entry)
 }
 
 const showHelp = () => {

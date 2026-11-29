@@ -84,13 +84,14 @@ export default {
           return '•'.repeat(cleanValue.length)
         }
         
-        const start = props.maskStart
-        const end = props.maskEnd || cleanValue.length
+        const start = Math.max(0, Math.min(props.maskStart, cleanValue.length))
+        const rawEnd = props.maskEnd ? Math.min(props.maskEnd, cleanValue.length) : cleanValue.length
+        const end = Math.max(start, rawEnd)
+        const masked = '•'.repeat(Math.max(0, end - start))
         
         // 对卡号进行分组显示
         if (props.type === 'cardNumber') {
           const visibleStart = cleanValue.slice(0, start)
-          const masked = '•'.repeat(end - start)
           const visibleEnd = cleanValue.slice(end)
           
           // 将数字分成4个一组
@@ -98,7 +99,7 @@ export default {
         }
         
         return cleanValue.slice(0, start) + 
-               '•'.repeat(end - start) + 
+               masked + 
                cleanValue.slice(end)
       }
       
@@ -119,19 +120,21 @@ export default {
         isVisible: visible.value 
       })
 
+      if (timer) {
+        clearTimeout(timer)
+        timer = null
+      }
       if (visible.value) {
         // 30秒后自动隐藏
         timer = setTimeout(() => {
           visible.value = false
+          timer = null
           emit('visibility-change', { 
             id: props.id,
             type: props.type,
             isVisible: false 
           })
         }, 30000)
-      } else if (timer) {
-        clearTimeout(timer)
-        timer = null
       }
     }
 
@@ -141,26 +144,34 @@ export default {
       
       const cleanNum = props.value.replace(/\D/g, '')
       if (!cleanNum) return
-      
-      navigator.clipboard.writeText(cleanNum).then(() => {
-        ElMessage.success('卡号复制成功')
-      }).catch(() => {
-        // 降级兼容处理，确保 100% 成功
+
+      const fallbackCopy = () => {
         const input = document.createElement('input')
         input.value = cleanNum
         document.body.appendChild(input)
         input.select()
         try {
-          document.execCommand('copy')
-          ElMessage.success('卡号复制成功')
-        } catch (err) {
+          if (document.execCommand('copy')) {
+            ElMessage.success('卡号复制成功')
+          } else {
+            throw new Error('copy failed')
+          }
+        } catch {
           ElNotification.error({
             title: '复制失败',
             message: '请手动复制卡号'
           })
         }
         document.body.removeChild(input)
-      })
+      }
+
+      if (navigator.clipboard?.writeText) {
+        navigator.clipboard.writeText(cleanNum).then(() => {
+          ElMessage.success('卡号复制成功')
+        }).catch(fallbackCopy)
+      } else {
+        fallbackCopy()
+      }
     }
 
     // 组件销毁时清除定时器

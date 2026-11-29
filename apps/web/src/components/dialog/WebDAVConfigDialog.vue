@@ -41,7 +41,7 @@
       <el-form-item label="存储路径" prop="path">
         <el-input
           v-model="form.path"
-          placeholder="可选，如：/backup"
+          placeholder="可选，如：backup"
         >
           <template #prepend>/</template>
         </el-input>
@@ -165,7 +165,7 @@ const rules = {
     { type: 'number', min: 1, max: 65535, message: '端口号必须在1-65535之间', trigger: 'blur' }
   ],
   path: [
-    { pattern: /^[/]?[a-zA-Z0-9/-_.]*$/, message: '路径格式不正确', trigger: 'blur' }
+    { pattern: /^\/?[a-zA-Z0-9/_.-]*$/, message: '路径格式不正确', trigger: 'blur' }
   ],
   username: [
     { required: true, message: '请输入账号', trigger: 'blur' }
@@ -194,7 +194,7 @@ const loadSavedConfig = () => {
       form.protocol = url.protocol.replace(':', '')
       form.host = url.hostname
       form.port = url.port ? parseInt(url.port) : (url.protocol === 'https:' ? 443 : 80)
-      form.path = url.pathname
+      form.path = url.pathname.replace(/^\/+/, '')
       form.username = config.username
       form.password = config.password
       form.syncPassword = config.syncPassword || ''

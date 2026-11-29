@@ -1,5 +1,5 @@
 import { calculateCurrentInterestFreeDays } from './dateCalculator'
-import { cardOrganization, cardOrganizationName } from './cardBrand'
+import { cardOrganization, cardOrganizationName, cardOrganizationSearchKeywords } from './cardBrand'
 
 export const sortOptions = [
   ['default', '默认排序'], ['limit-desc', '额度：从高到低'], ['limit-asc', '额度：从低到高'],
@@ -7,9 +7,10 @@ export const sortOptions = [
   ['modifyTime', '最近修改时间'], ['annualFee', '下次年费时间']
 ]
 export function cardSearchText(card) {
+  const organization = cardOrganization(card)
   return [card.bank, card.alias, card.cardNumber, card.level, card.type, card.country,
     card.equity, card.remark, card.limit ?? 0, card.cardCategory === 'debit' ? '储蓄卡 儲蓄卡 debit' : '信用卡 credit',
-    cardOrganizationName(cardOrganization(card))].map(value => String(value ?? '')).join('\n').toLowerCase()
+    cardOrganizationName(organization), cardOrganizationSearchKeywords(organization)].map(value => String(value ?? '')).join('\n').toLowerCase()
 }
 export function matchesCard(card, query, index = cardSearchText(card)) {
   const text = String(query ?? '').trim().toLowerCase()

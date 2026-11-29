@@ -25,7 +25,7 @@ export class StorageManager {
       }
       return JSON.parse(value)
     } catch (error) {
-      handleStorageError(error, `读取存储数据 ${key}`)
+      handleStorageError(error, '读取本地数据')
       return defaultValue
     }
   }
@@ -43,7 +43,7 @@ export class StorageManager {
       return true
     } catch (error) {
       if (!options.silent) {
-        handleStorageError(error, `保存存储数据 ${key}`)
+        handleStorageError(error, '保存本地数据')
       }
       return false
     }
@@ -59,21 +59,7 @@ export class StorageManager {
       localStorage.removeItem(key)
       return true
     } catch (error) {
-      handleStorageError(error, `删除存储数据 ${key}`)
-      return false
-    }
-  }
-
-  /**
-   * 清空所有存储数据
-   * @returns {boolean} 是否清空成功
-   */
-  static clear() {
-    try {
-      localStorage.clear()
-      return true
-    } catch (error) {
-      handleStorageError(error, '清空存储数据')
+      handleStorageError(error, '删除本地数据')
       return false
     }
   }
@@ -84,19 +70,10 @@ export class StorageManager {
    * @returns {boolean} 键是否存在
    */
   static has(key) {
-    return localStorage.getItem(key) !== null
-  }
-
-  /**
-   * 获取所有键
-   * @returns {string[]} 所有存储键
-   */
-  static keys() {
     try {
-      return Object.keys(localStorage)
-    } catch (error) {
-      handleStorageError(error, '获取存储键列表')
-      return []
+      return localStorage.getItem(key) !== null
+    } catch {
+      return false
     }
   }
 }
@@ -173,30 +150,12 @@ export class CardDataStorage {
   static saveTableColumns(columns) {
     return StorageManager.set(STORAGE_KEYS.TABLE_CUSTOM_COLUMNS, columns)
   }
-
-  /**
-   * 获取WebDAV配置
-   * @returns {Object|null} WebDAV配置对象
-   */
-  static getWebDAVConfig() {
-    return localDataStore.isUnlocked ? localDataStore.get(STORAGE_KEYS.WEBDAV_CONFIG, null) : null
-  }
-
-  /**
-   * 保存WebDAV配置
-   * @param {Object} config - WebDAV配置对象
-   * @returns {boolean} 是否保存成功
-   */
-  static saveWebDAVConfig(config) {
-    return localDataStore.set(STORAGE_KEYS.WEBDAV_CONFIG, config)
-  }
 }
 
 /**
  * 便捷函数导出
  */
-export const getCardData = CardDataStorage.getCardData
-export const saveCardData = CardDataStorage.saveCardData
-export const initializeLocalDatabase = CardDataStorage.initializeLocalDatabase
-export const getTableColumns = CardDataStorage.getTableColumns
-export const saveTableColumns = CardDataStorage.saveTableColumns
+export const saveCardData = CardDataStorage.saveCardData.bind(CardDataStorage)
+export const initializeLocalDatabase = CardDataStorage.initializeLocalDatabase.bind(CardDataStorage)
+export const getTableColumns = CardDataStorage.getTableColumns.bind(CardDataStorage)
+export const saveTableColumns = CardDataStorage.saveTableColumns.bind(CardDataStorage)

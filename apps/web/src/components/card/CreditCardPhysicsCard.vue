@@ -108,7 +108,7 @@
             </div>
             <div class="info-item">
               <span class="label">免息天数</span>
-              <span class="value highlight-text">{{ calculateInterestFree(card.accountBillDate, card.dueDate) }} 天</span>
+              <span class="value highlight-text">{{ calculateInterestFree() }} 天</span>
             </div>
             <div class="info-item">
               <span class="label">下次年费时间</span>
@@ -143,7 +143,7 @@
             <el-tag v-else-if="card.isQualified === '3'" type="info" size="small">终免年费</el-tag>
 
             <div class="days-remaining" v-if="card.nextAnnualFeeCollectionTime && card.isQualified !== '3'">
-              距离收取年费: <span class="days-count">{{ getDaysCount(card.nextAnnualFeeCollectionTime) }}</span> 天
+              年费{{ annualFeeDaysInfo.text }} <span class="days-count">{{ annualFeeDaysInfo.days }}</span> 天
             </div>
           </div>
 
@@ -183,9 +183,8 @@
 import WalletBrandMark from '../common/WalletBrandMark.vue'
 import { ref, computed, inject, onUnmounted } from 'vue'
 import { cardOrganization as detectOrganization } from '@/utils/cardBrand'
-import { calculateCurrentInterestFreeDays } from '@/utils/dateCalculator'
+import { calculateCurrentInterestFreeDays, getDaysFromNow } from '@/utils/dateCalculator'
 import { View, Hide, Refresh, Star, Notebook, Delete } from '@element-plus/icons-vue'
-import { getDaysFromNow } from '@/utils/dateCalculator'
 import { ElMessage } from 'element-plus'
 import { formatCardTimestamp } from '@/utils/cardTimestamp'
 
@@ -222,10 +221,36 @@ const flipCard = () => {
   isFlipped.value = !isFlipped.value
 }
 
-// 切换卡号防窥
+const AUTO_HIDE_DELAY_MS = 30000
+let cardNumberHideTimer = null
+let cvvHideTimer = null
+
+const clearCardNumberTimer = () => {
+  if (cardNumberHideTimer) {
+    clearTimeout(cardNumberHideTimer)
+    cardNumberHideTimer = null
+  }
+}
+
+const clearCvvTimer = () => {
+  if (cvvHideTimer) {
+    clearTimeout(cvvHideTimer)
+    cvvHideTimer = null
+  }
+}
+
+// 切换卡号防窥（展示 30 秒后自动隐藏）
 const toggleCardNumber = () => {
   cardNumberVisible.value = !cardNumberVisible.value
   emit('card-number-visibility', { id: props.card.id, isVisible: cardNumberVisible.value })
+  clearCardNumberTimer()
+  if (cardNumberVisible.value) {
+    cardNumberHideTimer = setTimeout(() => {
+      cardNumberVisible.value = false
+      cardNumberHideTimer = null
+      emit('card-number-visibility', { id: props.card.id, isVisible: false })
+    }, AUTO_HIDE_DELAY_MS)
+  }
 }
 
 // 复制卡号逻辑 (仅在卡号全部展示时允许点击复制，写入纯卡号并提示)
@@ -237,25 +262,45 @@ const copyCardNumber = () => {
   
   // 去除所有空格，提取纯净卡号供方便粘贴
   const cleanNum = num.replace(/\s/g, '')
-  
-  navigator.clipboard.writeText(cleanNum).then(() => {
-    ElMessage.success('卡号复制成功')
-  }).catch(() => {
-    // 降级兼容处理，确保 100% 成功
+
+  const fallbackCopy = () => {
     const input = document.createElement('input')
     input.value = cleanNum
     document.body.appendChild(input)
     input.select()
-    document.execCommand('copy')
+    try {
+      if (document.execCommand('copy')) {
+        ElMessage.success('卡号复制成功')
+      } else {
+        throw new Error('copy failed')
+      }
+    } catch {
+      ElMessage.error('复制失败，请手动复制卡号')
+    }
     document.body.removeChild(input)
-    ElMessage.success('卡号复制成功')
-  })
+  }
+
+  if (navigator.clipboard?.writeText) {
+    navigator.clipboard.writeText(cleanNum).then(() => {
+      ElMessage.success('卡号复制成功')
+    }).catch(fallbackCopy)
+  } else {
+    fallbackCopy()
+  }
 }
 
-// 切换 CVV 防窥
+// 切换 CVV 防窥（展示 30 秒后自动隐藏）
 const toggleCvv = () => {
   cvvVisible.value = !cvvVisible.value
   emit('cvv-visibility', { id: props.card.id, isVisible: cvvVisible.value })
+  clearCvvTimer()
+  if (cvvVisible.value) {
+    cvvHideTimer = setTimeout(() => {
+      cvvVisible.value = false
+      cvvHideTimer = null
+      emit('cvv-visibility', { id: props.card.id, isVisible: false })
+    }, AUTO_HIDE_DELAY_MS)
+  }
 }
 
 // 快捷确认当前年费周期已达标
@@ -325,6 +370,8 @@ const cardStyle = computed(() => {
 })
 
 onUnmounted(() => {
+  clearCardNumberTimer()
+  clearCvvTimer()
   if (sheenFrameId) {
     window.cancelAnimationFrame(sheenFrameId)
   }
@@ -396,15 +443,15 @@ const formatValid = (valid) => {
   return valid
 }
 
-// 距离年费收取的天数
-const getDaysCount = (dateStr) => {
-  if (!dateStr) return 0
-  const daysObj = getDaysFromNow(dateStr)
-  return daysObj.days || 0
-}
+// 距离年费收取的天数与方向文案（还有 N 天 / 已过 N 天）
+const day = inject('calendarDay', ref(Date.now()))
+const annualFeeDaysInfo = computed(() => {
+  day.value
+  if (!props.card.nextAnnualFeeCollectionTime) return { days: 0, text: '还有' }
+  return getDaysFromNow(props.card.nextAnnualFeeCollectionTime)
+})
 
 // 免息期计算
-const day = inject('calendarDay', ref(Date.now()))
 const calculateInterestFree = () => {
   const days = calculateCurrentInterestFreeDays(props.card, new Date(day.value))
   return days < 0 ? '-' : days
@@ -579,184 +626,6 @@ const calculateInterestFree = () => {
       border: 1px solid rgba(255, 255, 255, 0.2);
       font-weight: 600;
       letter-spacing: 0.5px;
-    }
-
-    /* 像素级卡组织矢量 Logo 容器 */
-    .card-brand-logo {
-      display: flex;
-      align-items: center;
-      height: 20px;
-      overflow: visible;
-
-      .brand-svg {
-        height: 100%;
-        width: auto;
-        display: block;
-
-        &.visa {
-          color: #0073e6 !important;
-          fill: #0073e6 !important;
-          height: 9.5px; /* 精调高度，等比例将宽度控制在约 28px，达成视觉最佳对齐 */
-          width: auto;
-          filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.45));
-        }
-
-        &.mastercard {
-          height: 20px;
-          filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.4));
-        }
-      }
-
-      /* 维萨卡标：对齐 Mac 端的 serif 加粗斜体渐变字样 */
-      .logo-visa {
-        display: inline-flex;
-        align-items: center;
-        font-family: Georgia, 'Times New Roman', serif;
-        font-size: 20px;
-        font-weight: 800;
-        font-style: italic;
-        line-height: 1;
-        letter-spacing: 0;
-        white-space: nowrap;
-        color: #00abff;
-        background: linear-gradient(135deg, #2563eb 0%, #00c8ff 100%);
-        background-clip: text;
-        -webkit-background-clip: text;
-        -webkit-text-fill-color: transparent;
-        filter: drop-shadow(0 0 4px rgba(37, 99, 235, 0.3));
-      }
-
-      /* 银联 (UnionPay) 纯 CSS 矢量 */
-      .logo-unionpay {
-        display: flex;
-        position: relative;
-        width: 48px;
-        height: 20px;
-        border-radius: 3px;
-        background: rgba(255, 255, 255, 0.08);
-        border: 1px solid rgba(255, 255, 255, 0.15);
-        overflow: hidden;
-        box-sizing: border-box;
-        align-items: center;
-        justify-content: center;
-        padding: 2px;
-        box-shadow: 0 2px 5px rgba(0, 0, 0, 0.3);
-        
-        .band {
-          position: absolute;
-          top: 0;
-          bottom: 0;
-          width: 35%;
-          transform: skewX(-20deg);
-          
-          &.red-band {
-            background: #ff2a3a;
-            left: -5%;
-          }
-          &.blue-band {
-            background: #003087;
-            left: 30%;
-          }
-          &.cyan-band {
-            background: #00a4e4;
-            left: 65%;
-          }
-        }
-        
-        .unionpay-text {
-          position: relative;
-          z-index: 5;
-          font-size: 8px;
-          font-weight: 900;
-          color: #fff;
-          font-style: italic;
-          text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
-          letter-spacing: -0.3px;
-        }
-      }
-
-      /* 运通 (AMEX) */
-      .logo-amex {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        width: 35px;
-        height: 20px;
-        background: #006fcf;
-        border-radius: 3px;
-        border: 1px solid #fff;
-        box-sizing: border-box;
-        box-shadow: 0 2px 5px rgba(0, 0, 0, 0.3);
-        
-        .amex-text {
-          font-family: 'Arial Black', sans-serif;
-          font-size: 8px;
-          font-weight: 900;
-          color: #fff;
-          letter-spacing: -0.2px;
-        }
-      }
-
-      /* JCB */
-      .logo-jcb {
-        display: flex;
-        gap: 1px;
-        align-items: center;
-        justify-content: center;
-        width: 38px;
-        height: 20px;
-        padding: 1.5px;
-        box-sizing: border-box;
-        background: rgba(255, 255, 255, 0.08);
-        border-radius: 3px;
-        border: 1px solid rgba(255, 255, 255, 0.15);
-        box-shadow: 0 2px 5px rgba(0, 0, 0, 0.3);
-        
-        .jcb-block {
-          flex: 1;
-          height: 100%;
-          border-radius: 1.5px;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          font-family: 'Arial Black', sans-serif;
-          font-size: 8px;
-          font-weight: 900;
-          color: #fff;
-          
-          &.j-block {
-            background: #003580;
-          }
-          &.c-block {
-            background: #d31115;
-          }
-          &.b-block {
-            background: #008137;
-          }
-        }
-      }
-
-      /* Discover */
-      .logo-discover {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        width: 48px;
-        height: 20px;
-        background: #ff6a00;
-        border-radius: 3px;
-        border: 1px solid rgba(255, 255, 255, 0.2);
-        box-sizing: border-box;
-        box-shadow: 0 2px 5px rgba(0, 0, 0, 0.3);
-        
-        .discover-text {
-          font-family: sans-serif;
-          font-size: 8px;
-          font-weight: 900;
-          color: #fff;
-          letter-spacing: -0.2px;
-        }
-      }
     }
   }
 }

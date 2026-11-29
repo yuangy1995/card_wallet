@@ -48,48 +48,6 @@ export const DEFAULT_CARD_DATA = {
 }
 
 /**
- * 必填字段列表
- */
-export const REQUIRED_FIELDS = [
-  'id',
-  'country',
-  'bank',
-  'cardNumber',
-  'valid',
-  'isSharedLimit',
-  'billingDaySpendingToNextBill'
-]
-
-/**
- * 字段类型定义
- */
-export const FIELD_TYPES = {
-  id: 'string',
-  cardCategory: 'string',
-  country: 'string',
-  bank: 'string',
-  alias: 'string',
-  cardNumber: 'string',
-  cvv: 'string',
-  valid: 'string',  // MM/YY 格式
-  level: 'string',
-  limit: 'number',
-  type: 'string',
-  isSharedLimit: 'boolean',
-  accountBillDate: 'string',  // 统一为String
-  dueDate: 'string',  // 统一为String
-  billingDaySpendingToNextBill: 'boolean',
-  annualFee: 'number',
-  isQualified: 'string',
-  nextAnnualFeeCollectionTime: 'number',
-  lastTime: 'number',
-  lastModifyTime: 'number',
-  equity: 'string',
-  remark: 'string',
-  cardImages: 'array'
-}
-
-/**
  * 创建新卡片数据（自动生成ID和时间戳）
  * @param {Object} partialData - 部分数据
  * @returns {Object} 完整的卡片数据
@@ -101,12 +59,4 @@ export function createNewCardData(partialData = {}) {
     lastModifyTime: nowCardTimestamp(),
     ...partialData
   }
-}
-
-/**
- * 获取所有字段名列表
- * @returns {string[]} 字段名数组
- */
-export function getAllFieldNames() {
-  return Object.keys(DEFAULT_CARD_DATA).concat(['id'])
 }

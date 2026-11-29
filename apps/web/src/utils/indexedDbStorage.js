@@ -253,7 +253,13 @@ class IndexedDbStorage {
     return this.enqueueWrite(async session => {
       if (!this.vaultKey) throw new Error('请先解锁。')
       const metadata = this.vaultMetadata
-      const bytes = await unwrapMaster(oldPassword, metadata)
+      let bytes
+      try {
+        bytes = await unwrapMaster(oldPassword, metadata)
+      } catch (error) {
+        if (error?.name === 'OperationError') throw new Error('当前密码不正确')
+        throw error
+      }
       try {
         const wrapped = await wrapMaster(newPassword, bytes, metadata.id)
         await this.writeEncryptedEntries([], { ...metadata, ...wrapped }, session)

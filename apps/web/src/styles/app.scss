@@ -493,7 +493,7 @@ body.dark,
           width: 100%;
         }
 
-        :deep(.el-form-item) {
+        .el-form-item {
           margin: 0 !important;
           display: flex;
           align-items: center;
@@ -535,12 +535,12 @@ body.dark,
     border-radius: 0 !important;
     padding: 0 !important;
 
-    :deep(.el-table) {
+    .el-table {
       height: 100%;
       background-color: #ffffff !important;
     }
 
-    :deep(.el-table__header) {
+    .el-table__header {
       th {
         background-color: #f5f7fa !important;
         color: #1e293b !important;
@@ -548,7 +548,7 @@ body.dark,
       }
     }
 
-    :deep(.el-table__body-wrapper) {
+    .el-table__body-wrapper {
       overflow-y: auto;
     }
   }
@@ -587,7 +587,7 @@ body.dark,
   text-align: center;
 }
 
-:deep(.el-descriptions) {
+.el-descriptions {
   padding: 10px;
 
   .el-descriptions__header {
@@ -597,11 +597,11 @@ body.dark,
   .el-descriptions__label {
     width: 120px;
     font-weight: bold;
-    color: #606266;
+    color: var(--el-text-color-regular);
   }
 
   .el-descriptions__content {
-    color: #333;
+    color: var(--el-text-color-primary);
   }
 
   .el-tag {
@@ -610,7 +610,7 @@ body.dark,
 }
 
 /* 表单验证样式 */
-:deep(.el-form-item.is-error) {
+.el-form-item.is-error {
 
   .el-input__wrapper,
   .el-textarea__wrapper {
@@ -634,7 +634,7 @@ body.dark,
 }
 
 /* 新增信用卡对话框样式 */
-:deep(.el-dialog) {
+.el-dialog {
   border-radius: 8px;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
 
@@ -646,7 +646,7 @@ body.dark,
     .el-dialog__title {
       font-size: 18px;
       font-weight: 600;
-      color: #303133;
+      color: var(--el-text-color-primary);
     }
   }
 
@@ -673,7 +673,7 @@ body.dark,
 }
 
 /* 年费提醒弹窗样式 */
-:deep(.annual-fee-dialog) {
+.annual-fee-dialog {
   .el-message-box__content {
     padding: 20px;
   }
@@ -695,81 +695,31 @@ body.dark,
   li:hover {
     transform: translateX(4px);
   }
-
-  :deep(.el-message-box__header) {
-    display: none;
-  }
-
-  :deep(.el-message-box__content) {
-    padding-top: 20px;
-  }
 }
 
 /* 确保样式应用到表格行 */
-:deep(.el-table__row) {
-  &.warning-row > td {
-    --el-table-tr-bg-color: #fdf6ec;
-    background-color: #fdf6ec !important;
-  }
-
-  &.reminder-row > td {
-    --el-table-tr-bg-color: #fefce8;
-    background-color: #fefce8 !important;
-  }
-
-  &.danger-row > td {
-    --el-table-tr-bg-color: #fef0f0;
-    background-color: #fef0f0 !important;
-  }
-}
-
-/* 确保悬停时保持背景色 */
-:deep(.el-table__row) {
+.el-table__row {
+  &.warning-row > td,
   &.warning-row:hover > td {
+    --el-table-tr-bg-color: #fdf6ec;
     background-color: #fdf6ec !important;
   }
 
+  &.reminder-row > td,
   &.reminder-row:hover > td {
+    --el-table-tr-bg-color: #fefce8;
     background-color: #fefce8 !important;
   }
 
+  &.danger-row > td,
   &.danger-row:hover > td {
-    background-color: #fef0f0 !important;
-  }
-}
-
-/* 表格行样式 */
-:deep(.el-table) {
-  .warning-row {
-    --el-table-tr-bg-color: #fdf6ec;
-    background-color: #fdf6ec;
-
-    > td {
-      background-color: #fdf6ec !important;
-    }
-  }
-
-  .reminder-row {
-    --el-table-tr-bg-color: #fefce8;
-    background-color: #fefce8;
-
-    > td {
-      background-color: #fefce8 !important;
-    }
-  }
-
-  .danger-row {
     --el-table-tr-bg-color: #fef0f0;
-    background-color: #fef0f0;
-
-    > td {
-      background-color: #fef0f0 !important;
-    }
+    background-color: #fef0f0 !important;
   }
 }
 
 /* 移除 el-message-box 的固定宽度设置 */
-:deep(.el-message-box) {
+.el-message-box {
   max-width: 95vw !important;
 }
 
@@ -985,7 +935,7 @@ body.dark,
 }
 
 /* 强制云同步 Tooltip 自定义气泡的高清晰度与超高对比度文字设定，彻底消除外部暗色污染的看不清问题 */
-:global(.el-popper.sync-status-tooltip-popper) {
+.el-popper.sync-status-tooltip-popper {
   background: rgba(13, 20, 41, 0.96) !important;
   border: 1px solid rgba(0, 242, 254, 0.4) !important;
   box-shadow: 0 4px 16px rgba(0, 242, 254, 0.18) !important;

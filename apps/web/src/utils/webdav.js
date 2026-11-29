@@ -43,6 +43,8 @@ export class WebDAVClient {
     const generation = this.generation
     const url = new URL(config.url)
     if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password || url.hash || url.search) throw new Error('请填写不含账号、查询参数的 HTTP 或 HTTPS WebDAV 地址。')
+    const normalizedPath = url.pathname.replace(/\/+$/, '').replace(/(?:\/credit-card-backup)+$/i, '')
+    url.pathname = normalizedPath || '/'
     const { createClient } = await import('webdav')
     if (generation !== this.generation) throw aborted()
     this.client = createClient(url.href, { username: config.username, password: config.password })

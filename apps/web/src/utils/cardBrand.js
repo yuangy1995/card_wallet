@@ -25,3 +25,12 @@ export function cardOrganization(card = {}) {
   return 'other'
 }
 export const cardOrganizationName = value => ({ visa: 'VISA', mastercard: 'MasterCard', amex: '美国运通', unionpay: '银联', discover: 'Discover', jcb: 'JCB', diners: 'Diners Club', other: '其他卡组织' })[value] || '其他卡组织'
+export const cardOrganizationSearchKeywords = value => ({
+  visa: 'visa 维萨 維薩',
+  mastercard: 'mastercard 万事达 萬事達',
+  amex: 'amex american express 美国运通 運通',
+  unionpay: 'unionpay 银联 銀聯',
+  discover: 'discover 发现 發現',
+  jcb: 'jcb',
+  diners: 'diners diners club 大莱 大萊'
+})[value] || ''

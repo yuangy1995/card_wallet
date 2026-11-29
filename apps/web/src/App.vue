@@ -194,7 +194,6 @@
             <SearchForm
               v-model="searchForm"
               :options="creditCardOptions"
-              :is-collapse="false"
               class="search-form-clean"
             />
           </div>
@@ -397,7 +396,7 @@
       >
         <div class="batch-update-form">
           <el-alert
-            :title="`将更新已选中的 ${batchValidityTargetCount} 张信用卡`"
+            :title="`将更新已选中的 ${batchValidityTargetCount} 张银行卡`"
             type="info"
             :closable="false"
             show-icon
@@ -492,10 +491,8 @@ import FloatingLockButton from '@/components/security/FloatingLockButton.vue'
 
 import { creditCardOptions } from '@/config/creditCardOptions'
 import SearchForm from '@/components/search/SearchForm.vue'
-import { generateMockData } from '@/utils/mockData'
-import { formatDate, daysBetween } from '@/utils/dateUtils'
 import { getCurrentTimestamp } from '@/utils/dateFormatter'
-import { BACKUP_CONSTANTS, STORAGE_KEYS } from '@/config/constants'
+import { BACKUP_CONSTANTS } from '@/config/constants'
 import { useLocalFavorites } from '@/composables/useLocalFavorites'
 import { saveCardData, saveTableColumns, getTableColumns, CardDataStorage, initializeLocalDatabase } from '@/utils/storage'
 import { useDebouncedRef } from '@/composables/useDebounce'
@@ -507,12 +504,13 @@ import { escapeHTML } from '@/utils/safeExport'
 import { localDataStore } from '@/utils/indexedDbStorage'
 import { webdavSyncService } from '@/utils/webdavSyncService'
 import { formatCardTimestamp, normalizeCardTimeFields, timestampFromDateInput } from '@/utils/cardTimestamp'
-import { bankNamesReferToSameBank, displayBankName } from '@/utils/bankName'
+import { bankNamesReferToSameBank } from '@/utils/bankName'
 import {
   AnnualFeeReminderKind,
   analyzeCardDataIssues,
   CardExpiryStatus,
   getAnnualFeeDetection,
+  getAnnualFeeRemainingDays,
   timestampByAddingOneYear,
   settingAnnualStatus,
   getAnnualFeeReminderGroups,
@@ -530,12 +528,29 @@ import {
 // 主题控制
 const { isDarkMode, toggleTheme } = inject('theme') || useTheme()
 
+const readLocalPref = (key, fallback = null) => {
+  try {
+    const value = localStorage.getItem(key)
+    return value === null ? fallback : value
+  } catch {
+    return fallback
+  }
+}
+
+const writeLocalPref = (key, value) => {
+  try {
+    localStorage.setItem(key, String(value))
+  } catch {
+    // 忽略受限存储环境写入异常
+  }
+}
+
 // 状态管理
 let disposed = false
 const cardData = ref([])
 const favoritesReady = ref(false)
-const onlyFavorites = ref(localStorage.getItem('walletOnlyFavoritesV1') === 'true')
-watch(onlyFavorites, value => { try { localStorage.setItem('walletOnlyFavoritesV1', String(value)) } catch {} })
+const onlyFavorites = ref(readLocalPref('walletOnlyFavoritesV1') === 'true')
+watch(onlyFavorites, value => writeLocalPref('walletOnlyFavoritesV1', value))
 const { favoriteIDs, toggleFavorite } = useLocalFavorites(cardData, favoritesReady, () => ElMessage.error('收藏未能保存，请重试'))
 
 const syncStatus = ref({
@@ -567,21 +582,21 @@ const creditCardTableRef = ref(null)
 const creditCardCardListRef = ref(null)
 
 const calendarDay = inject('calendarDay', ref(Date.now()))
-const savedSort = localStorage.getItem('creditCardSortMode')
+const savedSort = readLocalPref('creditCardSortMode')
 const cardSortMode = ref(sortOptions.some(([key]) => key === savedSort) ? savedSort : 'default')
-watch(cardSortMode, value => localStorage.setItem('creditCardSortMode', value))
+watch(cardSortMode, value => writeLocalPref('creditCardSortMode', value))
 const searchIndex = computed(() => new Map(cardData.value.map(card => [card.id, cardSearchText(card)])))
 
-const viewMode = ref(localStorage.getItem('creditCardViewMode') || 'table')
+const viewMode = ref(readLocalPref('creditCardViewMode', 'table'))
 watch(viewMode, (newValue) => {
-  localStorage.setItem('creditCardViewMode', newValue)
+  writeLocalPref('creditCardViewMode', newValue)
   // 视图切换时，自动清除所有批量勾选状态，防范多视图数据和渲染不同步的 Bug
   clearSelection()
 })
 
-const cardCategoryFilter = ref(localStorage.getItem('cardCategoryFilter') || 'all')
+const cardCategoryFilter = ref(readLocalPref('cardCategoryFilter', 'all'))
 watch(cardCategoryFilter, (newValue) => {
-  localStorage.setItem('cardCategoryFilter', newValue)
+  writeLocalPref('cardCategoryFilter', newValue)
   clearSelection()
 })
 
@@ -794,7 +809,6 @@ const searchForm = ref({
   country: ''  // 保留country字段
 })
 const status = ref('add')
-const labelWidth = ref('120px')
 
 const batchAnnualFeeDialogVisible = ref(false)
 const batchAnnualFeeTargetIds = ref([])
@@ -1093,14 +1107,10 @@ onMounted(async () => {
     const appIsLocked = PasswordManager.hasPassword() &&
       (PasswordManager.isAppLocked() || PasswordManager.shouldAutoLock())
 
-    if (appIsLocked) {
-      // 锁定状态下延迟卡片检测，等待解锁后执行
-      pendingMigrationInfo.value = migrationInfo
-      needsInitialChecks.value = true
-    } else {
+    hideLoading()
+    if (!appIsLocked) {
       if (cardData.value && cardData.value.length > 0) {
         // 检查年费达标状态
-        showLoading('正在检查年费状态...')
         await checkAnnualFeeQualified()
 
         // 自动检查年费情况
@@ -1109,7 +1119,6 @@ onMounted(async () => {
       }
 
       // 显示迁移报告（需要在所有loading完成后）
-      hideLoading()
       await nextTick()
       await showMigrationReport(migrationInfo)
     }
@@ -1163,7 +1172,7 @@ const checkAnnualFeeQualified = async () => {
                       下次年费收取时间：${formatCardTimestamp(card.nextAnnualFeeCollectionTime)}
                     </div>
                     <div class="annual-fee-card-countdown">
-                      距离收取年费：${Math.ceil((new Date(card.nextAnnualFeeCollectionTime) - new Date()) / (1000 * 60 * 60 * 24))} 天
+                      距离收取年费：${getAnnualFeeRemainingDays(card.nextAnnualFeeCollectionTime, now) ?? 0} 天
                     </div>
                   </li>
                 `).join('')}
@@ -1219,9 +1228,6 @@ const confirmDelete = async () => {
   showLoading('正在删除卡片...')
 
   try {
-    // 模拟删除延时
-
-
     const index = cardData.value.findIndex(item => item.id === cardToDelete.value.id)
     if (index > -1) {
       const cardName = cardToDelete.value.cardName
@@ -1238,20 +1244,20 @@ const confirmDelete = async () => {
         showClose: true
       })
     }
+  } catch (error) {
+    ElMessage.error(error?.message || '删除卡片失败，请重试')
   } finally {
     hideLoading()
   }
 }
 
-const addCardWithCategory = (category = 'credit') => {
+const addCard = () => {
   status.value = 'add'
   creditCardData.value.dialogFormVisible = true
   creditCardData.value.data = {
-    cardCategory: category === 'debit' ? 'debit' : 'credit'
+    cardCategory: 'credit'
   }
 }
-
-const addCard = () => addCardWithCategory('credit')
 
 const editCreditCard = (row) => {
   status.value = 'edit'
@@ -1264,10 +1270,6 @@ const confirmAdd = async (data) => {
   showLoading(status.value === 'add' ? `正在添加${categoryText}...` : '正在保存修改...')
 
   try {
-    // 模拟保存延时
-
-
-    creditCardData.value.dialogFormVisible = false
     // 添加最后修改时间
     data.cardCategory = data.cardCategory === 'debit' ? 'debit' : 'credit'
     data.lastModifyTime = getCurrentTimestamp()
@@ -1288,7 +1290,6 @@ const confirmAdd = async (data) => {
         cardData.value[index] = data
       }
     }
-
 
     // 如果是共享额度，同步更新所有同银行共享额度的卡片
     if (isCreditCard(data) && data.isSharedLimit && data.bank && data.country) {
@@ -1311,6 +1312,7 @@ const confirmAdd = async (data) => {
     }
 
     await persistSyncedMutation()
+    creditCardData.value.dialogFormVisible = false
 
     // 更好的成功反馈
     ElMessage({
@@ -1321,6 +1323,8 @@ const confirmAdd = async (data) => {
       duration: 2000,
       showClose: true
     })
+  } catch (error) {
+    ElMessage.error(error?.message || '保存卡片失败，请重试')
   } finally {
     hideLoading()
   }
@@ -1541,6 +1545,8 @@ const enableSystemNotifications = async () => {
     ElMessage.success(sent ? '系统通知已开启，并已发送本次卡片提醒' : '系统通知已开启，目前没有待提醒事项')
   } else if (permission === 'denied') {
     ElMessage.warning('系统通知权限被拒绝，请在浏览器站点设置中重新允许通知')
+  } else if (permission === 'default') {
+    ElMessage.info('已取消开启系统通知，可稍后再次开启')
   } else {
     ElMessage.info('当前浏览器不支持系统通知')
   }
@@ -1577,9 +1583,25 @@ const showDataDiagnostics = async () => {
 }
 
 const generateRandomData = async () => {
-  const previousData = [...cardData.value]
-  const mockData = generateMockData(50)
+  if (!import.meta.env.DEV) return
   try {
+    await ElMessageBox.confirm(
+      '生成测试数据将覆盖当前所有卡片数据，是否继续？',
+      '确认生成测试数据',
+      {
+        confirmButtonText: '确定生成',
+        cancelButtonText: '取消',
+        type: 'warning'
+      }
+    )
+  } catch {
+    return
+  }
+
+  const previousData = [...cardData.value]
+  try {
+    const { generateMockData } = await import('@/utils/mockData')
+    const mockData = generateMockData(50)
     cardData.value = mockData
     cardCategoryFilter.value = 'all'
     resetSearchForm(false)
@@ -1589,7 +1611,7 @@ const generateRandomData = async () => {
     ElMessage.success('成功生成 50 条银行卡测试数据（含信用卡和储蓄卡）')
   } catch (error) {
     cardData.value = previousData
-    ElMessage.error(`生成测试数据失败：${escapeHTML(error.message)}`)
+    ElMessage.error(`生成测试数据失败：${error.message}`)
   }
 }
 
@@ -1671,6 +1693,16 @@ const handleBatchUpdateCategory = async ({ rows, category }) => {
     cardData.value.forEach(card => {
       if (updateIds.has(card.id)) {
         card.cardCategory = normalizedCategory
+        if (normalizedCategory === 'debit') {
+          card.limit = null
+          card.isSharedLimit = false
+          card.accountBillDate = ''
+          card.dueDate = ''
+          card.annualFee = null
+          card.isQualified = ''
+          card.nextAnnualFeeCollectionTime = null
+          card.lastTime = null
+        }
         card.lastModifyTime = getCurrentTimestamp()
         updatedCount += 1
       }
@@ -1697,7 +1729,7 @@ const handleBatchUpdateAnnualFee = (rows) => {
 
 const handleBatchUpdateValidity = (rows) => {
   if (!rows || rows.length === 0) {
-    ElMessage.warning('请先选择要更新的信用卡')
+    ElMessage.warning('请先选择要更新的银行卡')
     return
   }
   batchValidityTargetIds.value = rows.map(row => row.id).filter(Boolean)
@@ -1789,7 +1821,7 @@ const confirmBatchValidityUpdate = async () => {
 
   const targetIds = new Set(batchValidityTargetIds.value)
   if (targetIds.size === 0) {
-    ElMessage.warning('没有可更新的信用卡')
+    ElMessage.warning('没有可更新的银行卡')
     batchValidityDialogVisible.value = false
     return
   }
@@ -1804,7 +1836,7 @@ const confirmBatchValidityUpdate = async () => {
     })
 
     if (updatedCount === 0) {
-      ElMessage.warning('没有匹配到可更新的信用卡')
+      ElMessage.warning('没有匹配到可更新的银行卡')
       batchValidityDialogVisible.value = false
       return
     }
@@ -1813,7 +1845,7 @@ const confirmBatchValidityUpdate = async () => {
     batchValidityDialogVisible.value = false
     batchValidityTargetIds.value = []
     clearSelection()
-    ElMessage.success(`已批量更新 ${updatedCount} 张信用卡的有效期`)
+    ElMessage.success(`已批量更新 ${updatedCount} 张银行卡的有效期`)
   } catch (error) {
     ElMessage.error('批量更新有效期失败：' + error.message)
   }
@@ -1830,28 +1862,41 @@ const confirmClearData = async () => {
         type: 'warning',
       }
     )
+  } catch {
+    return
+  }
+
+  try {
     const deletedCardIds = cardData.value.map(card => card.id)
     cardData.value = []
     await persistSyncedMutation({ deletedCardIds, replace: true })
+    clearSelection()
     ElMessage.success('所有数据已清除')
-  } catch {
+  } catch (error) {
+    ElMessage.error(error?.message || '清除数据失败，请重试')
   }
 }
 
 const handleCardNumberVisibility = ({ id, isVisible }) => {
-  cardData.value.find(card => card.id === id).showCardNumber = isVisible
+  const card = cardData.value.find(item => item.id === id)
+  if (card) card.showCardNumber = isVisible
 }
 
 const handleCvvVisibility = ({ id, isVisible }) => {
-  cardData.value.find(card => card.id === id).showCVV = isVisible
+  const card = cardData.value.find(item => item.id === id)
+  if (card) card.showCVV = isVisible
 }
 
 const setAnnualFeeQualified = async (cardId) => {
   const card = cardData.value.find(c => c.id === cardId)
   if (card && isCreditCard(card)) {
-    confirmAnnualFeeQualifiedForCard(card)
-    await persistSyncedMutation()
-    ElMessage.success(`已确认本周期达标，下次年费日期为 ${formatCardTimestamp(card.nextAnnualFeeCollectionTime)}`)
+    try {
+      confirmAnnualFeeQualifiedForCard(card)
+      await persistSyncedMutation()
+      ElMessage.success(`已确认本周期达标，下次年费日期为 ${formatCardTimestamp(card.nextAnnualFeeCollectionTime)}`)
+    } catch (error) {
+      ElMessage.error(error?.message || '更新年费状态失败，请重试')
+    }
   }
 }
 
@@ -1901,7 +1946,7 @@ const handleWebDAVConfigSaved = async () => {
   } catch (error) {
     syncStatus.value = {
       ...syncStatus.value,
-      message: `云同步设置已保存，但启动同步失败：${escapeHTML(error.message)}`,
+      message: `云同步设置已保存，但启动同步失败：${error.message}`,
       type: 'warning',
       pending: true,
       isSyncing: false
@@ -1914,10 +1959,7 @@ const showMigrationReport = async (migrationInfo) => {
   if (disposed || !localDataStore.isUnlocked) return
   if (!migrationInfo) return
 
-  // 判断是否为测试环境（通过 hostname 或环境变量）
-  const isTestEnv = window.location.hostname === 'localhost' ||
-                     window.location.hostname === '127.0.0.1' ||
-                     import.meta.env.DEV
+  const isTestEnv = isDev
 
   // 如果没有迁移，只在测试环境下提示
   if (!migrationInfo.migrated) {
@@ -2086,7 +2128,7 @@ const showMigrationReport = async (migrationInfo) => {
 // 键盘快捷键配置
 const shortcuts = {
   'ctrl+n': addCard,
-  'ctrl+shift+n': generateRandomData,
+  ...(isDev ? { 'ctrl+shift+n': generateRandomData } : {}),
   'ctrl+h': showHelp,
   'ctrl+t': () => showTableCustomDialog.value = true,
   'ctrl+s': showStatistics,
@@ -2133,10 +2175,6 @@ onUnmounted(() => {
 // 安全功能状态
 const showPasswordSetup = ref(false)
 
-// 延迟执行标记：锁定状态下跳过的年费与迁移提示
-const pendingMigrationInfo = ref(null)
-const needsInitialChecks = ref(false)
-
 // 自动锁定功能
 const { isLocked, remainingTime, hasPassword, unlockApp, lockApp, initAfterPasswordSet, updateActivity, resetLockTimer } = useAutoLock()
 provide('autoLock', { isLocked, remainingTime, hasPassword, unlockApp, lockApp, initAfterPasswordSet, updateActivity, resetLockTimer })
@@ -2152,6 +2190,9 @@ const closeAllDialogsForLock = () => {
   showTableCustomDialog.value = false
   detailsVisible.value = false
   statisticsVisible.value = false
+  bestUsageVisible.value = false
+  storageManagementVisible.value = false
+  showSyncHistoryDialog.value = false
   batchAnnualFeeDialogVisible.value = false
   batchValidityDialogVisible.value = false
   showPasswordSetup.value = false
@@ -2205,12 +2246,13 @@ const exportDesensitizedData = async () => {
       return String(Math.floor(100 + Math.random() * 900))
     }
 
-    // 处理数据，脱敏敏感字段
+    // 处理数据，脱敏敏感字段并移除卡片图片
     const desensitizedData = cardData.value.map(card => ({
       ...card,
       cardNumber: generateRandomCardNumber(),  // 随机卡号
       valid: generateRandomValid(),            // 随机有效期
-      cvv: generateRandomCVV()                 // 随机CVV
+      cvv: generateRandomCVV(),                // 随机CVV
+      cardImages: []
     }))
 
     // 构建导出数据
@@ -2218,13 +2260,16 @@ const exportDesensitizedData = async () => {
       version: '1.2.0',
       timestamp: new Date().toISOString().slice(0, 19).replace('T', ' '),
       totalCards: desensitizedData.length,
-      note: '⚠️ 此数据已脱敏处理：卡号、有效期、CVV已随机化',
+      note: '⚠️ 此数据已脱敏处理：卡号、有效期、CVV已随机化，已移除卡片图片',
       cards: desensitizedData
     }
 
     const jsonStr = JSON.stringify(exportPayload, null, 2)
 
     // 复制到剪贴板
+    if (!navigator.clipboard?.writeText) {
+      throw new Error('当前环境不支持剪贴板 API')
+    }
     await navigator.clipboard.writeText(jsonStr)
 
     ElMessage.success(`已复制 ${desensitizedData.length} 张卡片的脱敏数据到剪贴板`)
@@ -2367,7 +2412,7 @@ const exportDesensitizedData = async () => {
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05) !important;
   cursor: pointer !important;
 
-  :deep(.el-icon) {
+  .el-icon {
     font-size: 14px !important;
   }
 
@@ -2386,7 +2431,7 @@ const exportDesensitizedData = async () => {
     width: 28px !important;
     height: 28px !important;
 
-    :deep(.el-icon) {
+    .el-icon {
       font-size: 12px !important;
     }
   }
@@ -2544,18 +2589,18 @@ html.dark .sync-status-bar {
   }
 }
 
-:global(.main-more-dropdown .el-dropdown-menu__item) {
+.main-more-dropdown .el-dropdown-menu__item {
   display: flex;
   align-items: center;
   gap: 6px;
 }
 
-:global(.main-more-dropdown .danger-dropdown-item) {
+.main-more-dropdown .danger-dropdown-item {
   color: var(--el-color-danger);
 }
 
 /* 迁移报告弹窗样式 */
-:deep(.migration-report-dialog) {
+.migration-report-dialog {
   max-width: 900px;
 
   .el-message-box__header {
