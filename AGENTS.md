@@ -14,6 +14,7 @@
 
 - 四端源码位于 `apps/web`、`apps/macos`、`apps/android`、`apps/ios`，保持各自独立的构建配置。
 - 在相应客户端目录执行原有脚本；也可使用根目录 Makefile 的入口。
+- 处理 Web 端的 HTML、CSS 和浏览器端交互时，可查阅 [Modern Web Guidance](apps/web/.agents/skills/modern-web-guidance/SKILL.md)。在 `apps/web` 调用其命令时加上 `DISABLE_TELEMETRY=1`，并遵循项目现有的界面风格和兼容要求。
 - 涉及数据字段、加密、同步协议的变更需检查四端兼容性，不顺带抽取共享实现。
 - 保留应用标识和本地数据位置；签名轮换必须获得明确授权，不能通过关闭验证来兼容已泄漏密钥。
 - 本仓库保持公开。禁止提交密钥、签名文件、明文凭据或机器专用配置；发布密钥只经 GitHub Secrets / 仓库外的私有环境注入。不得复用历史中已泄漏的 Android 签名。

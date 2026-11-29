@@ -41,6 +41,16 @@ pnpm build
 VITE_BASE=/card/ pnpm build
 ```
 
+## Modern Web Guidance
+
+Web 端已接入 [Modern Web Guidance](.agents/skills/modern-web-guidance/SKILL.md)，入口来自 [官方 v1.0.1](https://github.com/GoogleChrome/modern-web-guidance/tree/v1.0.1)。AI 编程助手可按需查阅弹窗、键盘操作和浏览器兼容性等指南。此工具仅在开发时使用。
+
+在 `apps/web` 运行以下命令可只读检查部分旧写法。扫描结果需结合现有组件行为和浏览器支持判断。
+
+```bash
+DISABLE_TELEMETRY=1 npx -y modern-web-guidance@latest legacy-scan .
+```
+
 ## 本地验证
 
 1. 启动开发服务：`pnpm dev`。
