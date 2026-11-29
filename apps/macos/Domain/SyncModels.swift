@@ -145,8 +145,6 @@ public struct WebDAVSyncSnapshotV4: Codable, Hashable {
     }
 }
 
-public typealias WebDAVSyncSnapshotV3 = WebDAVSyncSnapshotV4
-
 public struct SyncEncryptionMetadata: Codable, Hashable {
     public var version: Int
     public var algorithm: String
@@ -195,6 +193,9 @@ public enum CardSyncMergeEngine {
             guard !record.cardId.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
                 continue
             }
+            if record.state == .active && record.card == nil {
+                continue
+            }
             if let existing = winningRecords[record.cardId] {
                 winningRecords[record.cardId] = winner(existing, record)
             } else {
@@ -221,106 +222,6 @@ public enum CardSyncMergeEngine {
             return lhs.state == .deleted ? lhs : rhs
         }
         return lhs.mutationId >= rhs.mutationId ? lhs : rhs
-    }
-}
-
-public enum CardRestoreIdentityResolver {
-    public enum Decision: Equatable {
-        case keepCurrent
-        case keepIncoming
-        case keepSeparate
-    }
-
-    public struct PotentialMatch {
-        public let incoming: SharedCard
-        public let existing: SharedCard
-
-        public init(incoming: SharedCard, existing: SharedCard) {
-            self.incoming = incoming
-            self.existing = existing
-        }
-    }
-
-    public static func cardNumberFingerprint(_ cardNumber: String) -> String {
-        String(cardNumber.filter { $0.isNumber })
-    }
-
-    public static func resolve(
-        incomingCards: [SharedCard],
-        existingCards: [SharedCard],
-        makeNewID: () -> String = { UUID().uuidString },
-        decide: (PotentialMatch) -> Decision?
-    ) -> [SharedCard]? {
-        var existingByID: [String: SharedCard] = [:]
-        var existingByFingerprint: [String: SharedCard] = [:]
-
-        for card in existingCards {
-            if !card.id.isEmpty {
-                existingByID[card.id] = card
-            }
-            let fingerprint = cardNumberFingerprint(card.cardNumber)
-            if fingerprint.count >= 8, existingByFingerprint[fingerprint] == nil {
-                existingByFingerprint[fingerprint] = card
-            }
-        }
-
-        var orderedIDs: [String] = []
-        var resolvedByID: [String: SharedCard] = [:]
-
-        func appendOrReplace(_ card: SharedCard) {
-            var cardToStore = card
-            if cardToStore.id.isEmpty {
-                let usedIDs = Set(existingByID.keys).union(Set(resolvedByID.keys))
-                cardToStore.id = freshID(excluding: usedIDs)
-            }
-            if resolvedByID[cardToStore.id] == nil {
-                orderedIDs.append(cardToStore.id)
-            }
-            resolvedByID[cardToStore.id] = cardToStore
-        }
-
-        func freshID(excluding usedIDs: Set<String>) -> String {
-            var candidate = makeNewID()
-            while candidate.isEmpty || usedIDs.contains(candidate) {
-                candidate = makeNewID()
-            }
-            return candidate
-        }
-
-        for incoming in incomingCards {
-            if existingByID[incoming.id] != nil {
-                appendOrReplace(incoming)
-                continue
-            }
-
-            let fingerprint = cardNumberFingerprint(incoming.cardNumber)
-            guard fingerprint.count >= 8,
-                  let existing = existingByFingerprint[fingerprint] else {
-                appendOrReplace(incoming)
-                continue
-            }
-
-            guard let decision = decide(PotentialMatch(incoming: incoming, existing: existing)) else {
-                return nil
-            }
-
-            switch decision {
-            case .keepCurrent:
-                appendOrReplace(existing)
-            case .keepIncoming:
-                var adjusted = incoming
-                adjusted.id = existing.id
-                appendOrReplace(adjusted)
-            case .keepSeparate:
-                appendOrReplace(existing)
-                var separated = incoming
-                let usedIDs = Set(existingByID.keys).union(Set(resolvedByID.keys))
-                separated.id = freshID(excluding: usedIDs)
-                appendOrReplace(separated)
-            }
-        }
-
-        return orderedIDs.compactMap { resolvedByID[$0] }
     }
 }
 

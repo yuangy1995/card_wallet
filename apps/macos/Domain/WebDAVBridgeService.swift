@@ -260,13 +260,19 @@ public final class WebDAVBridgeService: ObservableObject {
         let automaticFiles = files
             .filter { $0.filename.contains("[SyncV4]") && $0.filename.contains("[自]") }
             .sorted {
-                if $0.lastModified != $1.lastModified {
-                    return $0.lastModified > $1.lastModified
+                let leftDate = $0.lastModifiedDate ?? .distantPast
+                let rightDate = $1.lastModifiedDate ?? .distantPast
+                if leftDate != rightDate {
+                    return leftDate > rightDate
                 }
                 return $0.filename > $1.filename
             }
         let filesToRead = Array(automaticFiles.prefix(5))
-        guard let ledger = readLedger() else { return }
+        guard let ledger = readLedger() else {
+            _ = finishSyncTiming()
+            isSyncing = false
+            return
+        }
         let hasPendingUpload = ledger.pendingWebDAVUpload
         let newestFilename = automaticFiles.first?.filename ?? ""
         let startedAt = syncStartedAt ?? Date()
@@ -293,7 +299,7 @@ public final class WebDAVBridgeService: ObservableObject {
             return
         }
 
-        if !hasPendingUpload, !newestFilename.isEmpty, newestFilename == ledger.lastWebDAVSnapshotFilename {
+        if !forceUpload, !hasPendingUpload, !newestFilename.isEmpty, newestFilename == ledger.lastWebDAVSnapshotFilename {
             let duration = finishSyncTiming()
             isSyncing = false
             lastConvergenceAt = Date()
@@ -403,7 +409,11 @@ public final class WebDAVBridgeService: ObservableObject {
                     self.completeWithError("未能保存卡片，请重试；已有数据没有被更改")
                     return
                 }
-                guard let ledger = self.readLedger() else { return }
+                guard let ledger = self.readLedger() else {
+                    _ = self.finishSyncTiming()
+                    self.isSyncing = false
+                    return
+                }
                 let after = self.callbacks?.records() ?? []
                 let metadata = try? await self.historyStorage.perform {
                     let beforeCards = CardSyncMergeEngine.activeCards(from: localRecords)
@@ -411,7 +421,8 @@ public final class WebDAVBridgeService: ObservableObject {
                     return (Self.diffCards(before: beforeCards, after: afterCards),
                             Self.recentLocalChanges(records: localRecords, since: Self.snapshotDate(fromFilename: ledger.lastWebDAVSnapshotFilename ?? "")))
                 }
-                guard self.syncGeneration == generation, !self.readLock(), let metadata else { return }
+                guard self.syncGeneration == generation, !self.readLock() else { return }
+                let resolvedMetadata = metadata ?? ([], [])
                 let currentRecords = self.callbacks?.records() ?? []
                 let hasChange = currentRecords != localRecords
                 let pending = self.readLedger()?.pendingWebDAVUpload ?? false
@@ -420,7 +431,7 @@ public final class WebDAVBridgeService: ObservableObject {
                     self.uploadConsolidatedSnapshot(
                         records: currentRecords, downloadedSnapshots: snapshots, listedFiles: files,
                         startedAt: startedAt, downloadedFiles: filesToRead.map(\.filename),
-                        localChanges: metadata.1, remoteChanges: metadata.0
+                        localChanges: resolvedMetadata.1, remoteChanges: resolvedMetadata.0
                     )
                 } else {
                     let ids = snapshots.map(\.snapshotId)
@@ -438,7 +449,7 @@ public final class WebDAVBridgeService: ObservableObject {
                     self.appendSyncHistory(
                         status: "success", message: self.statusDescription, startedAt: startedAt,
                         uploadedFile: nil, downloadedFiles: filesToRead.map(\.filename),
-                        localChanges: metadata.1, remoteChanges: metadata.0, duration: duration
+                        localChanges: resolvedMetadata.1, remoteChanges: resolvedMetadata.0, duration: duration
                     )
                     self.runQueuedForceUploadIfNeeded()
                 }
@@ -490,7 +501,9 @@ public final class WebDAVBridgeService: ObservableObject {
                 let cipherText = try CryptoManager.encryptSyncEnvelopeV4(plainText: json, password: secret)
                 guard context.value != nil else { return }
                 let formatter = DateFormatter()
-                formatter.dateFormat = "yyyy-MM-dd-HH-mm-ss-SSS"
+                formatter.locale = Locale(identifier: "en_US_POSIX")
+                formatter.timeZone = TimeZone(secondsFromGMT: 0)
+                formatter.dateFormat = "yyyy-MM-dd'T'HH-mm-ss-SSS'Z'"
                 let filename = "\(formatter.string(from: Date()))---(\(CardSyncMergeEngine.activeCards(from: input.records).count))[SyncV4][Mac][自].json"
                 preparedUpload = PreparedWebDAVUpload(
                     snapshotID: snapshot.snapshotId, filename: filename,
@@ -563,26 +576,29 @@ public final class WebDAVBridgeService: ObservableObject {
                         localChanges: input.localChanges, remoteChanges: input.remoteChanges, duration: duration
                     )
                     NotificationCenter.default.post(name: Notification.Name("CloudBackupsDidChange"), object: nil)
-                    self.pruneAutomaticSnapshots(from: input.listedFiles.filter { input.downloadedFiles.contains($0.filename) } + [
-                        WebDAVBackupFile(filename: prepared.filename, size: 0, lastModified: SyncTimestamp.now())
-                    ])
+                    self.pruneAutomaticSnapshots(
+                        from: input.listedFiles.filter { input.downloadedFiles.contains($0.filename) },
+                        excluding: prepared.filename
+                    )
                     self.runQueuedForceUploadIfNeeded()
                 }
             }
         }
     }
 
-    private func pruneAutomaticSnapshots(from files: [WebDAVBackupFile]) {
-        let automaticFiles = files
-            .filter { $0.filename.contains("[SyncV4]") && $0.filename.contains("[自]") }
+    private func pruneAutomaticSnapshots(from files: [WebDAVBackupFile], excluding protectedFilename: String) {
+        let otherAutomaticFiles = files
+            .filter { $0.filename != protectedFilename && $0.filename.contains("[SyncV4]") && $0.filename.contains("[自]") }
             .sorted {
-                if $0.lastModified != $1.lastModified {
-                    return $0.lastModified > $1.lastModified
+                let leftDate = $0.lastModifiedDate ?? .distantPast
+                let rightDate = $1.lastModifiedDate ?? .distantPast
+                if leftDate != rightDate {
+                    return leftDate > rightDate
                 }
                 return $0.filename > $1.filename
             }
-        guard automaticFiles.count > 5 else { return }
-        automaticFiles.dropFirst(5).forEach { file in
+        guard otherAutomaticFiles.count > 4 else { return }
+        otherAutomaticFiles.dropFirst(4).forEach { file in
             WebDAVClient.shared.deleteBackup(filename: file.filename) { _ in }
         }
     }
@@ -857,10 +873,10 @@ public final class WebDAVBridgeService: ObservableObject {
     }
 
     private nonisolated static func amountText(_ value: Double?, currency: String?) -> String {
-        guard let value else { return "未设置" }
+        guard let value, value.isFinite else { return "未设置" }
         let amount: String
-        if value.rounded() == value {
-            amount = String(Int(value))
+        if value.rounded() == value && value >= Double(Int64.min) && value < Double(Int64.max) {
+            amount = String(Int64(value))
         } else {
             amount = String(format: "%.2f", value)
         }

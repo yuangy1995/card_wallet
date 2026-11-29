@@ -123,8 +123,6 @@ struct SettingsView: View {
                 }
                 if !passwordStatusText.isEmpty { Text(passwordStatusText).font(.caption).foregroundStyle(.secondary) }
                 if lockManager.isTouchIDAvailable { Label("此 Mac 支持 Touch ID 解锁", systemImage: "touchid").foregroundStyle(palette.accent) }
-                Text("忘记密码时，可以在锁定页面核对已有卡片信息找回。")
-                    .font(.caption).foregroundStyle(.secondary)
             }
             WalletFormSection(title: "密码保存方式", icon: "internaldrive") {
                 Label("本地加密保存", systemImage: "lock.doc").foregroundStyle(palette.accent)
@@ -269,37 +267,6 @@ struct SettingsView: View {
             print("WebDAV configuration failed: \(error.localizedDescription)")
         }
     }
-
-    private func formatSyncDuration(_ duration: TimeInterval) -> String {
-        let totalSeconds = max(0, Int(ceil(duration)))
-        let hours = totalSeconds / 3600
-        let minutes = (totalSeconds % 3600) / 60
-        let seconds = totalSeconds % 60
-        if hours > 0 {
-            return "\(hours)小时\(minutes)分\(seconds)秒"
-        }
-        if minutes > 0 {
-            return "\(minutes)分\(seconds)秒"
-        }
-        return "\(seconds)秒"
-    }
-
-    private func syncByteProgressText(_ progress: SyncFileProgress) -> String? {
-        guard let transferred = progress.transferredBytes,
-              let total = progress.totalBytes,
-              total > 0 else {
-            return nil
-        }
-        let prefix = progress.phase.contains("上传") || progress.phase.contains("保存") ? "已上传" : "已下载"
-        return "\(prefix) \(formatBytes(transferred)) / \(formatBytes(total))"
-    }
-
-    private func formatBytes(_ bytes: Int64) -> String {
-        let formatter = ByteCountFormatter()
-        formatter.allowedUnits = [.useKB, .useMB, .useGB]
-        formatter.countStyle = .file
-        return formatter.string(fromByteCount: bytes)
-    }
 }
 
 private struct MacHelpView: View {
@@ -334,7 +301,7 @@ private struct MacHelpView: View {
                         "优惠用卡与提醒",
                         icon: "sparkles",
                         lines: [
-                            String(localized: "侧栏中的“优惠用卡”可按所选日期比较免息期。"),
+                            "侧栏中的“优惠用卡”可按所选日期比较免息期。",
                             "卡片提醒涵盖账单日、还款日、年费和有效期。",
                             "允许系统通知后，提醒会提前排程；即使应用退出，macOS 仍可按计划投递。"
                         ]
@@ -344,15 +311,15 @@ private struct MacHelpView: View {
                         icon: "icloud.fill",
                         lines: [
                             "WebDAV 使用同步密钥加密，四端可共享同一份同步账本。",
-                            String(localized: "密码在本机加密保存，不会随卡片上传。"),
-                            String(localized: "点击侧栏底部的“云端同步”，查看同步历史与字段变更详情。")
+                            "密码在本机加密保存，不会随卡片上传。",
+                            "点击侧栏底部的“云端同步”，查看同步历史与字段变更详情。"
                         ]
                     )
                     helpSection(
                         "安全与快捷键",
                         icon: "lock.shield.fill",
                         lines: [
-                            "可开启密码和 Touch ID，并在忘记密码时通过本机卡片信息验证。",
+                            "可开启密码和 Touch ID，保护本机卡片隐私。",
                             "卡片详情中按 ⌘E 编辑，Esc 关闭弹窗。",
                             "请勿将同步密钥、完整卡号或 CVV 分享给他人。"
                         ]
@@ -364,15 +331,15 @@ private struct MacHelpView: View {
         .frame(width: 680, height: 620)
     }
 
-    private func helpSection(_ title: String, icon: String, lines: [String]) -> some View {
+    private func helpSection(_ title: LocalizedStringKey, icon: String, lines: [LocalizedStringKey]) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             Label(title, systemImage: icon)
                 .font(.headline)
                 .foregroundColor(.cyan)
-            ForEach(lines, id: \.self) { line in
+            ForEach(lines.indices, id: \.self) { index in
                 HStack(alignment: .top, spacing: 8) {
                     Text("•")
-                    Text(line)
+                    Text(lines[index])
                         .font(.subheadline)
                         .foregroundColor(.secondary)
                 }

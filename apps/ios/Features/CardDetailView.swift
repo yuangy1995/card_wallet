@@ -1,5 +1,6 @@
 import SwiftUI
 import UIKit
+import ImageIO
 
 struct CardDetailView: View {
     let card: SharedCard
@@ -12,21 +13,13 @@ struct CardDetailView: View {
     @State private var isShowingCVV = false
     @State private var remainingShowSeconds = 5.0
     @State private var countdownTimer: Timer?
-    @State private var scrollOffset: CGFloat = 0
+    @State private var cvvHideTask: Task<Void, Never>?
     @State private var selectedPreviewImage: CardImageAsset?
     @State private var showCopiedToast = false
     @State private var copiedToastToken = UUID()
 
-    private var brand: CardBrand {
-        CardBrand.detect(from: card.cardNumber, level: card.level)
-    }
-
     private var interestFreeDays: Int {
-        DateCalculator.calculateInterestFreePeriod(
-            accountBillDate: card.accountBillDate ?? "",
-            dueDate: card.dueDate ?? "",
-            billingDayToNextBill: card.billingDaySpendingToNextBill
-        )
+        DateCalculator.calculateInterestFreeDays(card: card)
     }
 
     private var remainingRepayDays: Int {
@@ -63,10 +56,12 @@ struct CardDetailView: View {
                         mediaSection
                     }
 
-                    // 账单信息
-                    billingSection
+                    // 账单信息（仅信用卡）
+                    if card.cardCategory != "debit" {
+                        billingSection
+                    }
 
-                    // 年费信息
+                    // 年费信息（仅信用卡）
                     if card.cardCategory != "debit" {
                         annualFeeSection
                     }
@@ -119,6 +114,7 @@ struct CardDetailView: View {
         }
         .onDisappear {
             countdownTimer?.invalidate(); countdownTimer = nil
+            cvvHideTask?.cancel(); cvvHideTask = nil
             isShowingNumber = false; isShowingCVV = false; selectedPreviewImage = nil
         }
     }
@@ -167,7 +163,7 @@ struct CardDetailView: View {
                     HStack(spacing: 8) {
                         Text(isShowingCVV ? (card.cvv ?? "—") : "•••")
                             .font(.system(.body, design: .monospaced))
-                        Button { withAnimation(.spring(duration: 0.2)) { isShowingCVV.toggle() } } label: {
+                        Button { toggleCVV() } label: {
                             Image(systemName: isShowingCVV ? "eye.slash.fill" : "eye.fill")
                                 .font(.system(size: 13))
                                 .foregroundColor(.secondary)
@@ -218,8 +214,8 @@ struct CardDetailView: View {
                     }
                     Divider().padding(.leading, 16)
                 }
-                if interestFreeDays > 0 {
-                    infoRow(label: "最长免息期") {
+                if interestFreeDays >= 0 {
+                    infoRow(label: "当前免息期") {
                         HStack(spacing: 4) {
                             Text("\(interestFreeDays) 天")
                                 .font(.system(.body, design: .rounded, weight: .semibold))
@@ -452,7 +448,10 @@ struct CardDetailView: View {
     private func copyCardNumber() {
         guard !cleanCardNumber.isEmpty else { return }
 
-        UIPasteboard.general.string = cleanCardNumber
+        UIPasteboard.general.setItems(
+            [[UIPasteboard.typeAutomatic: cleanCardNumber]],
+            options: [.localOnly: true, .expirationDate: Date().addingTimeInterval(60)]
+        )
         UINotificationFeedbackGenerator().notificationOccurred(.success)
 
         let token = UUID()
@@ -488,8 +487,14 @@ struct CardDetailView: View {
 
     private func formatCurrency(_ amount: Double, currency: String) -> String {
         let normalizedCurrency = currency.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
+        let formattedNumber: String = {
+            if amount.isFinite && amount >= Double(Int64.min) && amount < Double(Int64.max) {
+                return Int64(amount).formatted()
+            }
+            return String(format: "%.0f", amount)
+        }()
         guard !normalizedCurrency.isEmpty else {
-            return "\(Int(amount).formatted())"
+            return formattedNumber
         }
         let symbol: String
         switch normalizedCurrency {
@@ -501,12 +506,27 @@ struct CardDetailView: View {
         case "GBP": symbol = "£"
         default: symbol = normalizedCurrency + " "
         }
-        return "\(symbol)\(Int(amount).formatted())"
+        return "\(symbol)\(formattedNumber)"
     }
 
     private func displayCurrency(_ currency: String?) -> String {
         let value = (currency ?? "").trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
         return value.isEmpty ? "未设置" : value
+    }
+
+    private func toggleCVV() {
+        cvvHideTask?.cancel()
+        cvvHideTask = nil
+        withAnimation(.spring(duration: 0.2)) {
+            isShowingCVV.toggle()
+        }
+        if isShowingCVV {
+            cvvHideTask = Task { @MainActor in
+                try? await Task.sleep(for: .seconds(5))
+                guard !Task.isCancelled else { return }
+                withAnimation { isShowingCVV = false }
+            }
+        }
     }
 
     private func toggleNumber() {
@@ -530,7 +550,7 @@ struct CardDetailView: View {
     private var mediaSection: some View {
         VStack(alignment: .leading, spacing: 0) {
             sectionHeader(title: "卡片图片", icon: "photo.on.rectangle.angled", color: .blue)
-            Text("共 \(card.cardImages.count) 张图片 · 附件总大小 \(formatFileSize(card.cardImages.reduce(0) { $0 + imageByteSize($1) }))")
+            Text("共 \(card.cardImages.count) 张图片 · 附件总大小 \(CardImageSizing.formattedSize(card.cardImages.reduce(0) { $0 + CardImageSizing.byteCount($1) }))")
                 .font(.footnote)
                 .foregroundColor(.secondary)
                 .padding(.horizontal, 4)
@@ -538,36 +558,26 @@ struct CardDetailView: View {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 12) {
                     ForEach(card.cardImages) { asset in
-                        if let uiImage = uiImage(from: asset) {
-                            VStack(alignment: .leading, spacing: 4) {
-                                Button {
-                                    selectedPreviewImage = asset
-                                } label: {
-                                    Image(uiImage: uiImage)
-                                        .resizable()
-                                        .scaledToFill()
-                                        .frame(width: 150, height: 96)
-                                        .clipShape(RoundedRectangle(cornerRadius: 10))
-                                        .overlay {
-                                            RoundedRectangle(cornerRadius: 10)
-                                                .stroke(Color.secondary.opacity(0.25), lineWidth: 1)
-                                        }
-                                }
-                                .buttonStyle(.plain)
-                                Text(asset.name.isEmpty ? asset.source : asset.name)
-                                    .font(.caption)
-                                    .foregroundColor(.secondary)
-                                    .lineLimit(1)
-                                Text("上传时间 \(formatImageUploadTime(asset.createdAt))")
-                                    .font(.caption2)
-                                    .foregroundColor(.secondary)
-                                    .lineLimit(1)
-                                Text("文件大小 \(formatFileSize(imageByteSize(asset)))")
-                                    .font(.caption2)
-                                    .foregroundColor(.secondary)
+                        VStack(alignment: .leading, spacing: 4) {
+                            Button {
+                                selectedPreviewImage = asset
+                            } label: {
+                                CachedCardThumbnailView(asset: asset, width: 150, height: 96)
                             }
-                            .frame(width: 150, alignment: .leading)
+                            .buttonStyle(.plain)
+                            Text(asset.name.isEmpty ? asset.source : asset.name)
+                                .font(.caption)
+                                .foregroundColor(.secondary)
+                                .lineLimit(1)
+                            Text("上传时间 \(CardImageSizing.formattedUploadTime(asset.createdAt))")
+                                .font(.caption2)
+                                .foregroundColor(.secondary)
+                                .lineLimit(1)
+                            Text("文件大小 \(CardImageSizing.formattedSize(CardImageSizing.byteCount(asset)))")
+                                .font(.caption2)
+                                .foregroundColor(.secondary)
                         }
+                        .frame(width: 150, alignment: .leading)
                     }
                 }
                 .padding(.vertical, 8)
@@ -575,29 +585,101 @@ struct CardDetailView: View {
             }
         }
     }
+}
 
-    private func uiImage(from asset: CardImageAsset) -> UIImage? {
-        let base64 = asset.data.components(separatedBy: "base64,").last ?? asset.data
-        guard let data = Data(base64Encoded: base64) else { return nil }
-        return UIImage(data: data)
-    }
-
-    private func imageByteSize(_ asset: CardImageAsset) -> Int64 {
-        let base64 = asset.data.components(separatedBy: "base64,").last ?? asset.data
-        return Int64(Data(base64Encoded: base64, options: .ignoreUnknownCharacters)?.count ?? 0)
-    }
-
-    private func formatFileSize(_ bytes: Int64) -> String {
-        ByteCountFormatter.string(fromByteCount: max(0, bytes), countStyle: .file)
-    }
-
-    private func formatImageUploadTime(_ timestamp: Double) -> String {
-        guard timestamp > 0 else { return "未知" }
-        let seconds = timestamp < 1_000_000_000_000 ? timestamp : timestamp / 1000
+enum CardImageSizing {
+    private static let uploadTimeFormatter: DateFormatter = {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "zh_CN")
         formatter.dateFormat = "yyyy-MM-dd HH:mm"
-        return formatter.string(from: Date(timeIntervalSince1970: seconds))
+        return formatter
+    }()
+
+    static func byteCount(_ asset: CardImageAsset) -> Int64 {
+        let value = asset.data.range(of: "base64,").map { asset.data[$0.upperBound...] } ?? asset.data[...]
+        let padding = value.suffix(2).filter { $0 == "=" }.count
+        return Int64(max(0, value.utf8.count * 3 / 4 - padding))
+    }
+
+    static func formattedSize(_ bytes: Int64) -> String {
+        ByteCountFormatter.string(fromByteCount: max(0, bytes), countStyle: .file)
+    }
+
+    static func formattedUploadTime(_ timestamp: Double) -> String {
+        guard timestamp > 0 else { return "未知" }
+        let seconds = timestamp < 1_000_000_000_000 ? timestamp : timestamp / 1000
+        return uploadTimeFormatter.string(from: Date(timeIntervalSince1970: seconds))
+    }
+
+    static func decodeThumbnail(dataString: String, maxPixels: Int) -> UIImage? {
+        let payload = dataString.range(of: "base64,").map { String(dataString[$0.upperBound...]) } ?? dataString
+        guard let data = Data(base64Encoded: payload, options: .ignoreUnknownCharacters) else { return nil }
+        if let source = CGImageSourceCreateWithData(data as CFData, [kCGImageSourceShouldCache: false] as CFDictionary),
+           let cgImage = CGImageSourceCreateThumbnailAtIndex(source, 0, [
+               kCGImageSourceCreateThumbnailFromImageAlways: true,
+               kCGImageSourceCreateThumbnailWithTransform: true,
+               kCGImageSourceThumbnailMaxPixelSize: maxPixels,
+               kCGImageSourceShouldCacheImmediately: true
+           ] as CFDictionary) {
+            return UIImage(cgImage: cgImage)
+        }
+        return UIImage(data: data)
+    }
+}
+
+struct CachedCardThumbnailView: View {
+    let asset: CardImageAsset
+    let width: CGFloat
+    let height: CGFloat
+    @State private var thumbnail: UIImage?
+    @State private var finished = false
+
+    private var cacheKey: String {
+        "\(asset.id)-\(asset.createdAt)-\(asset.data.utf8.count)"
+    }
+
+    var body: some View {
+        ZStack {
+            if let thumbnail {
+                Image(uiImage: thumbnail)
+                    .resizable()
+                    .scaledToFill()
+                    .frame(width: width, height: height)
+                    .clipShape(RoundedRectangle(cornerRadius: 10))
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 10)
+                            .stroke(Color.secondary.opacity(0.25), lineWidth: 1)
+                    }
+            } else if finished {
+                RoundedRectangle(cornerRadius: 10)
+                    .fill(Color.secondary.opacity(0.15))
+                    .frame(width: width, height: height)
+                    .overlay {
+                        Text("无法预览")
+                            .font(.footnote)
+                            .foregroundColor(.secondary)
+                    }
+            } else {
+                RoundedRectangle(cornerRadius: 10)
+                    .fill(Color.secondary.opacity(0.08))
+                    .frame(width: width, height: height)
+                    .overlay { ProgressView().controlSize(.small) }
+            }
+        }
+        .task(id: cacheKey) {
+            let encoded = asset.data
+            let pixels = Int(max(width, height) * 3)
+            let decoded = await Task.detached(priority: .utility) {
+                CardImageSizing.decodeThumbnail(dataString: encoded, maxPixels: pixels)
+            }.value
+            guard !Task.isCancelled else { return }
+            thumbnail = decoded
+            finished = true
+        }
+        .onDisappear {
+            thumbnail = nil
+            finished = false
+        }
     }
 }
 

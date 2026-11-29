@@ -31,10 +31,4 @@ public final class SyncLedgerStore : Sendable {
             return true
         } catch { return false }
     }
-    public func saveInBackground(_ ledger: SyncLedger) { queue.async { [self] in _ = write(ledger) } }
-    public func saveAsync(_ ledger: SyncLedger) async -> Bool {
-        await withCheckedContinuation { continuation in
-            queue.async { [self] in continuation.resume(returning: write(ledger)) }
-        }
-    }
 }

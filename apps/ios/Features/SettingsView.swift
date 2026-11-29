@@ -3,8 +3,8 @@ import LocalAuthentication
 
 struct SettingsView: View {
     @EnvironmentObject private var syncCoordinator: SyncCoordinator
-    @State private var isLockEnabled = false
     @State private var lockPassword = ""
+    @State private var hasUnreadableLockPassword = false
     @State private var passwordInput = ""
     @State private var passwordStep: PasswordStep = .enter
     @State private var passwordStatusMessage = ""
@@ -89,7 +89,7 @@ struct SettingsView: View {
                 refreshStoredConfigState()
                 syncCoordinator.refreshWebDAVConfigurationState()
                 currentIconName = UIApplication.shared.alternateIconName
-                if appLockEnabled && lockPassword.isEmpty {
+                if appLockEnabled && lockPassword.isEmpty && !hasUnreadableLockPassword {
                     appLockEnabled = false
                 }
             }
@@ -100,7 +100,7 @@ struct SettingsView: View {
                 }
             }
             .fullScreenCover(isPresented: $showSetPasswordSheet, onDismiss: {
-                if lockPassword.isEmpty {
+                if lockPassword.isEmpty && !hasUnreadableLockPassword {
                     appLockEnabled = false
                 }
             }) {
@@ -253,14 +253,17 @@ struct SettingsView: View {
             }
             .onChange(of: appLockEnabled) { _, enabled in
                 if enabled {
-                    if lockPassword.isEmpty {
+                    if lockPassword.isEmpty && !hasUnreadableLockPassword {
                         passwordInput = ""
                         passwordStep = .enter
                         passwordStatusMessage = ""
                         showSetPasswordSheet = true
+                    } else if !lockPassword.isEmpty {
+                        AutoLockManager.shared.updatePasswordState(password: lockPassword)
                     }
                 } else {
                     UserDefaults.standard.set(false, forKey: "app_lock_enabled")
+                    AutoLockManager.shared.updatePasswordState(password: nil)
                 }
             }
 
@@ -402,7 +405,7 @@ struct SettingsView: View {
             HStack {
                 Label("版本", systemImage: "info.circle.fill")
                 Spacer()
-                Text("1.0.0")
+                Text(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0.0")
                     .foregroundColor(.secondary)
             }
 
@@ -418,7 +421,7 @@ struct SettingsView: View {
                 }
                 Button("取消", role: .cancel) {}
             } message: {
-                Text("这将删除本机所有卡片数据，无法恢复。")
+                Text("这将删除本机所有卡片数据；开启云同步后，删除记录也会同步到其他设备，且无法恢复。")
             }
         } header: {
             Label("关于", systemImage: "info.circle")
@@ -493,7 +496,14 @@ struct SettingsView: View {
         var error: NSError?
         biometricAvailable = context.canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: &error)
         biometricType = context.biometryType
-        lockPassword = KeychainManager.load(key: "app_lock_password") ?? ""
+        switch KeychainManager.loadResult(key: "app_lock_password") {
+        case .success(let saved):
+            hasUnreadableLockPassword = false
+            lockPassword = saved ?? ""
+        case .failure:
+            hasUnreadableLockPassword = true
+            lockPassword = ""
+        }
     }
 
     private func refreshStoredConfigState() {
@@ -509,8 +519,13 @@ struct SettingsView: View {
     }
 
     private func saveNewPassword(_ password: String) {
-        KeychainManager.save(key: "app_lock_password", value: password)
+        guard case .success = KeychainManager.save(key: "app_lock_password", value: password) else {
+            passwordStatusMessage = "密码保存失败，请重试"
+            return
+        }
+        hasUnreadableLockPassword = false
         lockPassword = password
+        AutoLockManager.shared.updatePasswordState(password: password)
         passwordInput = ""
         passwordStep = .enter
         passwordStatusMessage = ""
@@ -860,7 +875,7 @@ private struct IOSHelpView: View {
                 HelpRow(
                     icon: "lock.shield.fill",
                     title: "本机保护",
-                    detail: "卡片数据在本机加密保存。启用应用锁后，可使用密码或生物识别解锁；忘记密码时可通过本机卡片信息验证。"
+                    detail: "卡片数据在本机加密保存。启用应用锁后，可使用密码或生物识别解锁。"
                 )
                 HelpRow(
                     icon: "externaldrive.fill.badge.checkmark",

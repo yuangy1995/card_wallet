@@ -163,6 +163,7 @@ public enum CardSyncMergeEngine {
         var winningRecords: [String: CardSyncRecord] = [:]
         for record in recordSets.flatMap({ $0 }) {
             guard !record.cardId.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { continue }
+            if record.state == .active && record.card == nil { continue }
             if let existing = winningRecords[record.cardId] {
                 winningRecords[record.cardId] = winner(existing, record)
             } else {
@@ -190,19 +191,40 @@ public struct SyncLedger: Codable, Sendable {
     public var processedWebDAVSnapshotIDs: Set<String>
     public var lastWebDAVSnapshotFilename: String?
     public var pendingWebDAVUpload: Bool
-    public var pendingCloudKitUpload: Bool
+
+    private enum CodingKeys: String, CodingKey {
+        case records
+        case processedWebDAVSnapshotIDs
+        case lastWebDAVSnapshotFilename
+        case pendingWebDAVUpload
+    }
 
     public init(
         records: [CardSyncRecord] = [],
         processedWebDAVSnapshotIDs: Set<String> = [],
         lastWebDAVSnapshotFilename: String? = nil,
-        pendingWebDAVUpload: Bool = false,
-        pendingCloudKitUpload: Bool = false
+        pendingWebDAVUpload: Bool = false
     ) {
         self.records = CardSyncMergeEngine.merge([records])
         self.processedWebDAVSnapshotIDs = processedWebDAVSnapshotIDs
         self.lastWebDAVSnapshotFilename = lastWebDAVSnapshotFilename
         self.pendingWebDAVUpload = pendingWebDAVUpload
-        self.pendingCloudKitUpload = pendingCloudKitUpload
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let records = try container.decodeIfPresent([CardSyncRecord].self, forKey: .records) ?? []
+        self.records = CardSyncMergeEngine.merge([records])
+        self.processedWebDAVSnapshotIDs = try container.decodeIfPresent(Set<String>.self, forKey: .processedWebDAVSnapshotIDs) ?? []
+        self.lastWebDAVSnapshotFilename = try container.decodeIfPresent(String.self, forKey: .lastWebDAVSnapshotFilename)
+        self.pendingWebDAVUpload = try container.decodeIfPresent(Bool.self, forKey: .pendingWebDAVUpload) ?? false
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(records, forKey: .records)
+        try container.encode(processedWebDAVSnapshotIDs, forKey: .processedWebDAVSnapshotIDs)
+        try container.encodeIfPresent(lastWebDAVSnapshotFilename, forKey: .lastWebDAVSnapshotFilename)
+        try container.encode(pendingWebDAVUpload, forKey: .pendingWebDAVUpload)
     }
 }

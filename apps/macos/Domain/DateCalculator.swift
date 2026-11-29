@@ -62,12 +62,6 @@ public class DateCalculator {
         return df
     }()
     
-    /// 将时间戳转换为 YYYY-MM-DD 格式字符串
-    public static func timestampToTime(_ timestamp: Double) -> String {
-        let date = Date(timeIntervalSince1970: timestamp / 1000.0)
-        return isoFormatter.string(from: date)
-    }
-
     public static func timestamp(from date: Date) -> Double {
         date.timeIntervalSince1970 * 1000.0
     }
@@ -98,27 +92,13 @@ public class DateCalculator {
         return dateTimeDisplayFormatter.string(from: date)
     }
     
-    /// 计算两个日期字符串之间的天数差
-    public static func getDaysDifference(date1Str: String, date2Str: String) -> Int {
-        guard let d1 = isoFormatter.date(from: date1Str),
-              let d2 = isoFormatter.date(from: date2Str) else {
-            return 0
-        }
-        let calendar = Calendar.current
-        let d1Start = calendar.startOfDay(for: d1)
-        let d2Start = calendar.startOfDay(for: d2)
-        
-        let components = calendar.dateComponents([.day], from: d1Start, to: d2Start)
-        return abs(components.day ?? 0)
-    }
-    
     /// 补全账单日或还款日：将 "10" 号加上偏移月补全为真实的 YYYY-MM-DD
     /// - Parameters:
     ///   - dayString: 账单日/还款日数字字符串 (如 "10")
     ///   - monthOffset: 月份偏移量 (0 代表本月，1 代表下月，-1 代表上月)
     /// - Returns: 规整的真实 Date
     private static func completeDay(dayString: String, monthOffset: Int) -> Date? {
-        guard let day = Int(dayString) else { return nil }
+        guard let day = dayNumber(dayString) else { return nil }
         
         let calendar = Calendar.current
         let today = Date()
@@ -128,17 +108,19 @@ public class DateCalculator {
             var targetMonth = currentMonth + monthOffset
             var targetYear = components.year ?? 2026
             
-            if targetMonth > 12 {
-                targetMonth = 1
+            while targetMonth > 12 {
+                targetMonth -= 12
                 targetYear += 1
-            } else if targetMonth < 1 {
-                targetMonth = 12
+            }
+            while targetMonth < 1 {
+                targetMonth += 12
                 targetYear -= 1
             }
             
             components.year = targetYear
             components.month = targetMonth
         }
+        components.day = 1
         
         // 获取目标年月的最大天数（例如处理 2 月只有 28 或 29 天的情况，防溢出越界）
         if let targetDate = calendar.date(from: components),
@@ -160,15 +142,13 @@ public class DateCalculator {
     
     /// 还款日补全（返回 YYYY-MM-DD 字符串）
     public static func completeDueDate(accountBillDate: String, dueDate: String, dateType: String = "current") -> String {
-        guard !accountBillDate.isEmpty, !dueDate.isEmpty else { return "" }
+        guard let billDayNum = dayNumber(accountBillDate), let dueDayNum = dayNumber(dueDate) else { return "" }
         
         let offset = dateType == "next" ? 1 : 0
         guard completeDay(dayString: accountBillDate, monthOffset: offset) != nil else { return "" }
         
-        guard let billDayNum = Int(accountBillDate), let dueDayNum = Int(dueDate) else { return "" }
-        
-        // 还款日数字如果小于账单日数字，说明还款日在账单日跨月的下一月
-        let dueMonthOffset = dueDayNum < billDayNum ? offset + 1 : offset
+        // 还款日数字如果小于等于账单日数字，说明还款日在账单日跨月的下一月
+        let dueMonthOffset = dueDayNum <= billDayNum ? offset + 1 : offset
         guard let dueDateObj = completeDay(dayString: dueDate, monthOffset: dueMonthOffset) else { return "" }
         
         return isoFormatter.string(from: dueDateObj)
@@ -180,10 +160,8 @@ public class DateCalculator {
         dueDate: String,
         billingDayToNextBill: Bool = true
     ) -> Int {
-        guard !accountBillDate.isEmpty, !dueDate.isEmpty else { return 0 }
-        
-        guard let billDate = Int(accountBillDate),
-              let dueDateNum = Int(dueDate) else {
+        guard let billDate = dayNumber(accountBillDate),
+              let dueDateNum = dayNumber(dueDate) else {
             return 0
         }
         
@@ -215,20 +193,6 @@ public class DateCalculator {
         WalletCardRules.interestFreeDays(card, today: today)
     }
     
-    /// 计算上期账单还款剩余天数 (对应 Web 端 calculateRemainingDaysForPreviousBill)
-    public static func calculateRemainingDaysForPreviousBill(accountBillDate: String, dueDate: String) -> Int {
-        guard !accountBillDate.isEmpty, !dueDate.isEmpty else { return 0 }
-        
-        let today = Date()
-        let todayString = isoFormatter.string(from: today)
-        let currentDueDate = completeDueDate(accountBillDate: accountBillDate, dueDate: dueDate, dateType: "current")
-        
-        if todayString > currentDueDate {
-            return 0
-        }
-        return getDaysDifference(date1Str: todayString, date2Str: currentDueDate)
-    }
-    
     /// 检查是否接近年费收取时间（60天内）
     public static func isNearAnnualFeeDate(_ nextAnnualFeeDate: String?, warningDays: Int = 60) -> Bool {
         guard let feeDateStr = nextAnnualFeeDate, !feeDateStr.isEmpty else { return false }
@@ -247,17 +211,13 @@ public class DateCalculator {
         
         return remainingDays <= warningDays && remainingDays >= 0
     }
-
-    /// 检查是否接近年费收取时间（60天内）
-    public static func isNearAnnualFeeTimestamp(_ nextAnnualFeeDate: Double?, warningDays: Int = 60) -> Bool {
-        guard let remainingDays = annualFeeRemainingDays(nextAnnualFeeDate) else { return false }
-        return remainingDays <= warningDays && remainingDays >= 0
-    }
     
     /// 按 Web 端 Math.ceil((扣费日 - 当前时间) / 1天) 的方式计算年费剩余天数
     public static func annualFeeRemainingDays(_ nextAnnualFeeDate: Double?, now: Date = Date()) -> Int? {
         guard let targetDate = date(fromTimestamp: nextAnnualFeeDate) else { return nil }
-        return Int(ceil(targetDate.timeIntervalSince(now) / (24 * 60 * 60)))
+        let days = ceil(targetDate.timeIntervalSince(now) / (24 * 60 * 60))
+        guard days.isFinite, days >= Double(Int.min), days < Double(Int.max) else { return nil }
+        return Int(days)
     }
     
     /// Web 端年费检测逻辑：未达标未来卡、60天内临近卡、近60天已过期卡
@@ -301,44 +261,7 @@ public class DateCalculator {
         )
     }
     
-    /// 计算给定日期距今的天数，并返回天数和状态词
-    public static func getDaysFromNow(_ dateStr: String?) -> (days: Int, text: String) {
-        guard let targetStr = dateStr, !targetStr.isEmpty else { return (0, "") }
-        
-        let today = Date()
-        let todayStr = isoFormatter.string(from: today)
-        
-        guard let d1 = isoFormatter.date(from: todayStr),
-              let d2 = isoFormatter.date(from: targetStr) else {
-            return (0, "")
-        }
-        
-        let calendar = Calendar.current
-        let components = calendar.dateComponents([.day], from: d1, to: d2)
-        let diffDays = components.day ?? 0
-        
-        return (abs(diffDays), diffDays >= 0 ? "还有" : "已过")
-    }
-
-    /// 计算给定时间戳距今的天数，并返回天数和状态词
-    public static func getDaysFromNow(_ timestamp: Double?) -> (days: Int, text: String) {
-        guard let targetDate = date(fromTimestamp: timestamp) else { return (0, "") }
-
-        let calendar = Calendar.current
-        let today = calendar.startOfDay(for: Date())
-        let target = calendar.startOfDay(for: targetDate)
-        let components = calendar.dateComponents([.day], from: today, to: target)
-        let diffDays = components.day ?? 0
-
-        return (abs(diffDays), diffDays >= 0 ? "还有" : "已过")
-    }
-    
-    /// 有效期格式 MM/YY 转换
-    public static func formatValidDate(_ dateStr: String?) -> String {
-        return DataMigrationManager.convertValidToMMYY(dateStr)
-    }
-    
-    /// Web 端卡片有效期检测逻辑：MM/YY 按该月第一天作为到期日期，6个月内视为即将到期
+    /// 卡片有效期检测：MM/YY 在到期月份最后一天结束前均有效，跨入次月视为已过期，6个月内视为即将到期
     public static func cardExpiryStatus(valid: String?, now: Date = Date()) -> CardExpiryStatus? {
         let normalized = DataMigrationManager.convertValidToMMYY(valid)
         guard !normalized.isEmpty else { return nil }
@@ -351,20 +274,24 @@ public class DateCalculator {
             return nil
         }
         
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: now)
         var components = DateComponents()
         components.year = 2000 + year
         components.month = month
         components.day = 1
         
-        guard let expiryDate = Calendar.current.date(from: components),
-              let sixMonthsLater = Calendar.current.date(byAdding: .month, value: 6, to: now) else {
+        guard let firstDayOfMonth = calendar.date(from: components),
+              let nextMonthStart = calendar.date(byAdding: .month, value: 1, to: firstDayOfMonth),
+              let lastDayOfMonth = calendar.date(byAdding: .day, value: -1, to: nextMonthStart),
+              let sixMonthsLater = calendar.date(byAdding: .month, value: 6, to: today) else {
             return nil
         }
         
-        if expiryDate < now {
+        if today >= nextMonthStart {
             return .expired
         }
-        if expiryDate < sixMonthsLater {
+        if lastDayOfMonth < sixMonthsLater {
             return .soonExpiring
         }
         return .normal
@@ -523,8 +450,10 @@ public class DateCalculator {
             add("严重", "卡号重复", group.map(cardName).joined(separator: "、"))
         }
 
-        let sharedGroups = Dictionary(grouping: cards.filter { $0.cardCategory != "debit" && $0.isSharedLimit }) { card in
-            "\(card.country)|\(card.bank)|\(card.type ?? "")"
+        let sharedGroups = Dictionary(grouping: cards.filter {
+            $0.cardCategory != "debit" && $0.isSharedLimit && !BankNameNormalizer.normalizedKey($0.bank).isEmpty
+        }) { card in
+            WalletCardRules.pool(card)
         }
 
         for group in sharedGroups.values where group.count > 1 {
@@ -554,17 +483,15 @@ public class DateCalculator {
 
     private static func monthDayDate(day: Int, baseDate: Date, monthOffset: Int = 0) -> Date? {
         let calendar = Calendar.current
-        let baseStart = calendar.startOfDay(for: baseDate)
-        guard let targetMonth = calendar.date(byAdding: .month, value: monthOffset, to: baseStart) else {
+        var baseComponents = calendar.dateComponents([.year, .month], from: baseDate)
+        baseComponents.day = 1
+        guard let firstOfBaseMonth = calendar.date(from: baseComponents),
+              let targetMonth = calendar.date(byAdding: .month, value: monthOffset, to: firstOfBaseMonth),
+              let dayRange = calendar.range(of: .day, in: .month, for: targetMonth) else {
             return nil
         }
 
         var components = calendar.dateComponents([.year, .month], from: targetMonth)
-        guard let firstDay = calendar.date(from: components),
-              let dayRange = calendar.range(of: .day, in: .month, for: firstDay) else {
-            return nil
-        }
-
         components.day = min(day, dayRange.count)
         return calendar.date(from: components).map { calendar.startOfDay(for: $0) }
     }
@@ -594,16 +521,22 @@ public class DateCalculator {
               let dueDay = dayNumber(dueDate) else {
             return nil
         }
-        let dueMonthOffset = monthOffset + (dueDay < billDay ? 1 : 0)
+        let dueMonthOffset = monthOffset + (dueDay <= billDay ? 1 : 0)
         return monthDayDate(day: dueDay, baseDate: now, monthOffset: dueMonthOffset)
     }
 
     private static func nextDueDate(accountBillDate: String?, dueDate: String?, now: Date) -> Date? {
-        guard let current = dueDateForBillMonth(accountBillDate: accountBillDate, dueDate: dueDate, now: now) else {
-            return nil
+        let today = Calendar.current.startOfDay(for: now)
+        for monthOffset in [-1, 0, 1] {
+            if let candidate = dueDateForBillMonth(
+                accountBillDate: accountBillDate,
+                dueDate: dueDate,
+                now: now,
+                monthOffset: monthOffset
+            ), candidate >= today {
+                return candidate
+            }
         }
-        return current >= Calendar.current.startOfDay(for: now)
-            ? current
-            : dueDateForBillMonth(accountBillDate: accountBillDate, dueDate: dueDate, now: now, monthOffset: 1)
+        return nil
     }
 }

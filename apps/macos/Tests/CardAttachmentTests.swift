@@ -4,7 +4,7 @@ import XCTest
 final class CardAttachmentTests: XCTestCase {
     @MainActor
     func testAttachmentDecoderSupportsDataURLsAndRawBase64() async throws {
-        let url = try XCTUnwrap(Bundle.main.url(forResource: "AppIcon", withExtension: "png"))
+        let url = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "AppIcon", withExtension: "png"))
         let payload = try Data(contentsOf: url).base64EncodedString()
         for value in [payload, "data:image/png;base64," + payload] {
             let asset = CardImageAsset(data: value, name: "test-only")

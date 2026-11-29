@@ -18,7 +18,10 @@ struct CardCatalogItem: Identifiable, Sendable {
     init(card: SharedCard) {
         self.card = card
         brand = CardBrand.detect(from: card.cardNumber, level: card.level)
-        if card.cardCategory != "debit", let bill = Int(card.accountBillDate ?? ""), let due = Int(card.dueDate ?? ""), (1...31).contains(bill), (1...31).contains(due) {
+        if card.cardCategory != "debit",
+           let bill = Int((card.accountBillDate ?? "").trimmingCharacters(in: .whitespacesAndNewlines)),
+           let due = Int((card.dueDate ?? "").trimmingCharacters(in: .whitespacesAndNewlines)),
+           (1...31).contains(bill), (1...31).contains(due) {
             interestFreeDays = DateCalculator.calculateInterestFreeDays(card: card)
         } else {
             interestFreeDays = nil

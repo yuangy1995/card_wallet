@@ -13,7 +13,7 @@ final class WalletPresentationTests: XCTestCase {
     }
 
     func testAppIconHasTransparentCornersAndOpaqueArtwork() throws {
-        let url = try XCTUnwrap(Bundle.main.url(forResource: "AppIcon", withExtension: "png"))
+        let url = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "AppIcon", withExtension: "png"))
         let bitmap = try XCTUnwrap(NSBitmapImageRep(data: Data(contentsOf: url)))
         XCTAssertEqual(bitmap.pixelsWide, 1024)
         XCTAssertEqual(bitmap.pixelsHigh, 1024)
@@ -191,6 +191,7 @@ final class WalletPresentationTests: XCTestCase {
     func testCSVQuotesFieldsAndProtectsSpreadsheetFormulas() {
         XCTAssertEqual(CardStatistics.csvRow(["银行,名称", "含\"引号"]), "\"银行,名称\",\"含\"\"引号\"\n")
         XCTAssertEqual(CardStatistics.csvRow(["=1+1", "80000"]), "\"'=1+1\",\"80000\"\n")
+        XCTAssertEqual(CardStatistics.csvRow(["  =1+1", "\t@SUM(A1)"]), "\"'  =1+1\",\"'\t@SUM(A1)\"\n")
     }
 
     @MainActor

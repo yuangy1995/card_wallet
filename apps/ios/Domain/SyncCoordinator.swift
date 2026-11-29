@@ -575,13 +575,6 @@ public final class SyncCoordinator: ObservableObject {
         cancelRequested = true
         WebDAVClient.shared.cancelRequests()
         queuedForceUpload = false
-        let token = session
-        Task { [weak self] in
-            guard let self, self.accepts(token) else { return }
-            try? await WalletSession.$current.withValue(token) {
-                try await self.updateLedger { $0.pendingWebDAVUpload = true }
-            }
-        }
         syncStatus = .warning("正在终止同步，本机未同步修改已保留")
         updateProgress(
             "正在终止",
@@ -685,10 +678,8 @@ public final class SyncCoordinator: ObservableObject {
                     if leftDate != rightDate { return leftDate > rightDate }
                     return $0.filename > $1.filename
                 }
-            // 每份 SyncV4 文件都是完整快照。空本地首次恢复只读取最新一份，
-            // 已有本地数据时仍合并最近 5 份以保留跨设备冲突收敛能力。
-            let snapshotReadLimit = ledger.records.isEmpty ? 1 : Self.maxSnapshotsToMerge
-            let filesToRead = Array(automaticFiles.prefix(snapshotReadLimit))
+            // 读取最近 5 份自动快照，确保空库恢复与多端并发写入均可完整收敛。
+            let filesToRead = Array(automaticFiles.prefix(Self.maxSnapshotsToMerge))
             let isFreshSingleSnapshotRestore = ledger.records.isEmpty &&
                 !ledger.pendingWebDAVUpload &&
                 !forceUpload &&
@@ -815,16 +806,17 @@ public final class SyncCoordinator: ObservableObject {
                 updateProgress("同步完成", step: 6, total: 6, detail: message)
                 finishSync(status: .success, markSuccess: true)
                 if let uploadedFile {
-                    pruneAutomaticSnapshots(from: files.filter { downloadedFiles.contains($0.filename) } + [
-                        WebDAVBackupFile(filename: uploadedFile, size: 0, lastModified: SyncTimestamp.now())
-                    ])
+                    pruneAutomaticSnapshots(
+                        from: files.filter { downloadedFiles.contains($0.filename) },
+                        excluding: uploadedFile
+                    )
                 }
             } else {
                 try await recordProcessedSnapshots(
                     snapshots,
                     newestFilename: automaticFiles.first?.filename,
                     snapshotRevision: snapshotRevision,
-                    allowUpdatingLastFilename: isFreshSingleSnapshotRestore
+                    allowUpdatingLastFilename: true
                 )
                 let message = mergeResult.changedByRemote ? "云端数据已恢复到本机" : "云端与本机已同步"
                 appendSyncHistory(
@@ -843,8 +835,6 @@ public final class SyncCoordinator: ObservableObject {
             guard accepts(token) else { return }
             let message = "同步已终止：本机未同步修改已保留"
             queuedForceUpload = false
-            try? await updateLedger { $0.pendingWebDAVUpload = true }
-            guard accepts(token) else { return }
             appendSyncHistory(
                 status: "warning",
                 message: message,
@@ -858,9 +848,7 @@ public final class SyncCoordinator: ObservableObject {
             finishSync(status: .warning("同步已终止，本机未同步修改已保留"), markSuccess: false, continueQueued: false)
         } catch {
             guard accepts(token) else { return }
-            try? await updateLedger { $0.pendingWebDAVUpload = true }
-            guard accepts(token) else { return }
-            print("[SyncCoordinator] 同步失败，已保留本机待上传状态: \(error.localizedDescription)")
+            print("[SyncCoordinator] 同步失败: \(error.localizedDescription)")
             appendSyncHistory(
                 status: "failure",
                 message: error.localizedDescription,
@@ -1080,8 +1068,8 @@ public final class SyncCoordinator: ObservableObject {
     }
 
     private nonisolated static func amountText(_ value: Double?) -> String {
-        guard let value else { return "空" }
-        if value.rounded() == value {
+        guard let value, value.isFinite else { return "空" }
+        if value.rounded() == value && value >= Double(Int64.min) && value < Double(Int64.max) {
             return String(Int64(value))
         }
         return String(format: "%.2f", value)
@@ -1293,18 +1281,6 @@ public final class SyncCoordinator: ObservableObject {
         }.value
     }
 
-    private nonisolated static func activeCards(from records: [CardSyncRecord]) async -> [SharedCard] {
-        await Task.detached(priority: .utility) {
-            CardSyncMergeEngine.activeCards(from: records)
-        }.value
-    }
-
-    private nonisolated static func writeLocalCards(_ cards: [SharedCard]) async {
-        await Task.detached(priority: .utility) {
-            _ = LocalStorageManager.write(cards: cards)
-        }.value
-    }
-
     private nonisolated static func prepareUploadSnapshot(records: [CardSyncRecord], syncPassword: String) async throws -> PreparedWebDAVUpload {
         let token = WalletSession.current
         return try await Task.detached(priority: .utility) {
@@ -1328,17 +1304,17 @@ public final class SyncCoordinator: ObservableObject {
         return "\(formatter.string(from: Date()))---(\(recordCount))[SyncV4][iOS][自].json"
     }
 
-    private func pruneAutomaticSnapshots(from files: [WebDAVBackupFile]) {
-        let automaticFiles = files
-            .filter { $0.filename.contains("[SyncV4]") && $0.filename.contains("[自]") }
+    private func pruneAutomaticSnapshots(from files: [WebDAVBackupFile], excluding protectedFilename: String) {
+        let otherAutomaticFiles = files
+            .filter { $0.filename != protectedFilename && $0.filename.contains("[SyncV4]") && $0.filename.contains("[自]") }
             .sorted {
                 let leftDate = $0.lastModifiedDate ?? .distantPast
                 let rightDate = $1.lastModifiedDate ?? .distantPast
                 if leftDate != rightDate { return leftDate > rightDate }
                 return $0.filename > $1.filename
             }
-        guard automaticFiles.count > 5 else { return }
-        for file in automaticFiles.dropFirst(5) {
+        guard otherAutomaticFiles.count > 4 else { return }
+        for file in otherAutomaticFiles.dropFirst(4) {
             WebDAVClient.shared.deleteBackup(filename: file.filename) { _ in }
         }
     }
@@ -1371,10 +1347,6 @@ public final class SyncCoordinator: ObservableObject {
         syncElapsedSeconds = 0
         lastSyncDurationSeconds = duration
         return duration
-    }
-
-    private func finishSync(success: Bool, message: String) {
-        finishSync(status: success ? .success : .failure(message), markSuccess: success)
     }
 
     private func finishSync(status: SyncStatus, markSuccess: Bool, continueQueued: Bool = true) {

@@ -1,5 +1,5 @@
 import XCTest
-import CreditCardMac
+@testable import CreditCardMac
 
 final class CryptoTests: XCTestCase {
     
@@ -56,6 +56,39 @@ final class CryptoTests: XCTestCase {
             XCTAssertEqual(decrypted, "CryptoJS-Swift-Bridge-Test")
         } catch {
             XCTFail("CryptoJS 互通兼容性测试失败，无法解密 Web 端生成的数据: \(error.localizedDescription)")
+        }
+    }
+
+    func testSyncV4EnvelopeRoundTripIncludingEmptyPlaintext() throws {
+        let password = "MySyncPassword123!"
+        for payload in ["", "{\"records\":[]}"] {
+            let envelope = try CryptoManager.encryptSyncEnvelopeV4(plainText: payload, password: password)
+            let decrypted = try CryptoManager.decryptSyncEnvelopeV4(envelopeText: envelope, password: password)
+            XCTAssertEqual(decrypted, payload)
+        }
+    }
+
+    func testSyncV4EnvelopeRejectsInvalidKDFSaltIVAndCiphertextBounds() throws {
+        let validSalt = Data(repeating: 1, count: 16).base64EncodedString()
+        let validIV = Data(repeating: 2, count: 12).base64EncodedString()
+        let validCipher = Data(repeating: 3, count: 16).base64EncodedString()
+
+        func envelopeJSON(iterations: Int = 210_000, salt: String = validSalt, iv: String = validIV, ciphertext: String = validCipher) -> String {
+            """
+            {"schemaVersion":"4.0.0","encryption":{"algorithm":"AES-256-GCM","kdf":"PBKDF2-HMAC-SHA256","iterations":\(iterations),"salt":"\(salt)","iv":"\(iv)"},"ciphertext":"\(ciphertext)"}
+            """
+        }
+
+        let cases = [
+            envelopeJSON(iterations: 10_000),
+            envelopeJSON(iterations: 5_000_000),
+            envelopeJSON(salt: Data(repeating: 1, count: 8).base64EncodedString()),
+            envelopeJSON(iv: Data(repeating: 2, count: 8).base64EncodedString()),
+            envelopeJSON(ciphertext: Data(repeating: 3, count: 15).base64EncodedString())
+        ]
+
+        for invalid in cases {
+            XCTAssertThrowsError(try CryptoManager.decryptSyncEnvelopeV4(envelopeText: invalid, password: "MySyncPassword123!"))
         }
     }
 }

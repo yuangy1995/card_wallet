@@ -118,17 +118,45 @@ public final class WebDAVClient: Sendable {
     private static let transferResourceTimeout: TimeInterval = 3600
 
     private let requestRegistry = WebDAVRequestRegistry()
+    private let metadataSession: URLSession = {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.requestCachePolicy = .reloadIgnoringLocalCacheData
+        configuration.urlCache = nil
+        configuration.httpShouldSetCookies = false
+        configuration.httpCookieStorage = nil
+        return URLSession(configuration: configuration)
+    }()
     public func cancelRequests() { requestRegistry.cancelAll() }
     public func setSuspended(_ value: Bool) { requestRegistry.setSuspended(value) }
     private init() {}
 
     private static func transferSessionConfiguration(allowsCellularAccess: Bool) -> URLSessionConfiguration {
-        let configuration = URLSessionConfiguration.default
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.requestCachePolicy = .reloadIgnoringLocalCacheData
+        configuration.urlCache = nil
+        configuration.httpShouldSetCookies = false
+        configuration.httpCookieStorage = nil
         configuration.timeoutIntervalForRequest = transferTimeout
         configuration.timeoutIntervalForResource = transferResourceTimeout
         configuration.waitsForConnectivity = true
         configuration.allowsCellularAccess = allowsCellularAccess
         return configuration
+    }
+
+    private static func validatedBaseURLString(_ rawValue: String) -> String? {
+        let clean = sanitizeBaseURL(rawValue)
+        guard !clean.isEmpty,
+              let components = URLComponents(string: clean),
+              let scheme = components.scheme?.lowercased(),
+              scheme == "http" || scheme == "https",
+              let host = components.host, !host.isEmpty,
+              components.user == nil,
+              components.password == nil,
+              components.query == nil,
+              components.fragment == nil else {
+            return nil
+        }
+        return clean + "/"
     }
 
     public func loadConfig() -> WebDAVConfig? {
@@ -152,9 +180,7 @@ public final class WebDAVClient: Sendable {
     }
 
     public func saveConfig(url: String, username: String, password: String) -> Result<Void, Error> {
-        var cleanURL = sanitizeBaseURL(url)
-        cleanURL += "/"
-        guard URL(string: cleanURL) != nil else { return .failure(WebDAVError.invalidURL) }
+        guard let cleanURL = Self.validatedBaseURLString(url) else { return .failure(WebDAVError.invalidURL) }
 
         switch KeychainManager.save(key: "webdav_username", value: username) {
         case .success:
@@ -175,25 +201,13 @@ public final class WebDAVClient: Sendable {
         return .success(())
     }
 
-    public func testConnection(completion: @escaping @Sendable (Result<Void, Error>) -> Void) {
-        guard let urlStr = UserDefaults.standard.string(forKey: "webdav_url"),
-              let username = KeychainManager.load(key: "webdav_username"),
-              let password = KeychainManager.load(key: "webdav_password") else {
-            completion(.failure(WebDAVError.notConfigured))
-            return
-        }
-        ensureBackupDirectory(baseURLString: urlStr, username: username, password: password, completion: completion)
-    }
-
     public func testConnection(
         url: String,
         username: String,
         password: String,
         completion: @escaping @Sendable (Result<Void, Error>) -> Void
     ) {
-        var cleanURL = sanitizeBaseURL(url)
-        cleanURL += "/"
-        guard URL(string: cleanURL) != nil else {
+        guard let cleanURL = Self.validatedBaseURLString(url) else {
             completion(.failure(WebDAVError.invalidURL))
             return
         }
@@ -232,7 +246,7 @@ public final class WebDAVClient: Sendable {
                 request.setValue("1", forHTTPHeaderField: "Depth")
                 request.setValue(self.authHeader(username: username, password: password), forHTTPHeaderField: "Authorization")
 
-                self.requestRegistry.start(URLSession.shared.dataTask(with: request) { data, response, error in
+                self.requestRegistry.start(self.metadataSession.dataTask(with: request) { data, response, error in
                     if let error {
                         completion(.failure(WebDAVError.networkError(error)))
                         return
@@ -343,7 +357,7 @@ public final class WebDAVClient: Sendable {
         request.httpMethod = "DELETE"
         request.timeoutInterval = Self.requestTimeout
         request.setValue(authHeader(username: username, password: password), forHTTPHeaderField: "Authorization")
-        self.requestRegistry.start(URLSession.shared.dataTask(with: request) { _, response, error in
+        self.requestRegistry.start(self.metadataSession.dataTask(with: request) { _, response, error in
             if let error {
                 completion(.failure(WebDAVError.networkError(error)))
                 return
@@ -504,7 +518,7 @@ public final class WebDAVClient: Sendable {
         request.allowsCellularAccess = allowsCellularAccess
         request.setValue("0", forHTTPHeaderField: "Depth")
         request.setValue(authHeader(username: username, password: password), forHTTPHeaderField: "Authorization")
-        self.requestRegistry.start(URLSession.shared.dataTask(with: request) { _, response, error in
+        self.requestRegistry.start(self.metadataSession.dataTask(with: request) { _, response, error in
             if let error {
                 completion(.failure(WebDAVError.networkError(error)))
                 return
@@ -531,7 +545,7 @@ public final class WebDAVClient: Sendable {
             mkcolRequest.timeoutInterval = Self.requestTimeout
             mkcolRequest.allowsCellularAccess = allowsCellularAccess
             mkcolRequest.setValue(self.authHeader(username: username, password: password), forHTTPHeaderField: "Authorization")
-            self.requestRegistry.start(URLSession.shared.dataTask(with: mkcolRequest) { _, mkcolResponse, mkcolError in
+            self.requestRegistry.start(self.metadataSession.dataTask(with: mkcolRequest) { _, mkcolResponse, mkcolError in
                 if let mkcolError {
                     completion(.failure(WebDAVError.networkError(mkcolError)))
                     return

@@ -207,10 +207,13 @@ public class CryptoManager {
         guard envelope.schemaVersion == syncV4SchemaVersion,
               envelope.encryption.algorithm == "AES-256-GCM",
               envelope.encryption.kdf == "PBKDF2-HMAC-SHA256",
+              (100_000...2_000_000).contains(envelope.encryption.iterations),
               let saltData = Data(base64Encoded: envelope.encryption.salt),
+              saltData.count == syncV4SaltBytes,
               let ivData = Data(base64Encoded: envelope.encryption.iv),
+              ivData.count == syncV4IVBytes,
               let ciphertextAndTag = Data(base64Encoded: envelope.ciphertext),
-              ciphertextAndTag.count > 16 else {
+              ciphertextAndTag.count >= 16 else {
             throw CryptoError.invalidSyncEnvelope
         }
 

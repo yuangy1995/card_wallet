@@ -215,7 +215,7 @@ final class LockMemoryTests: XCTestCase {
     func testImageCacheDropsDecodedImagesAndRefusesLockedReads() async throws {
         var locked = false
         let cache = CardImageCache(readLock: { locked })
-        let url = try XCTUnwrap(Bundle.main.url(forResource: "AppIcon", withExtension: "png"))
+        let url = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "AppIcon", withExtension: "png"))
         let asset = CardImageAsset(data: try Data(contentsOf: url).base64EncodedString(), name: "synthetic")
         var first = await cache.image(for: asset, pixels: 100)
         XCTAssertNotNil(first)
@@ -236,7 +236,7 @@ final class LockMemoryTests: XCTestCase {
     func testLockDuringImageDecodeCannotRefillTheCache() async throws {
         let started = expectation(description: "decoder started")
         let gate = DispatchSemaphore(value: 0)
-        let url = try XCTUnwrap(Bundle.main.url(forResource: "AppIcon", withExtension: "png"))
+        let url = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "AppIcon", withExtension: "png"))
         let asset = CardImageAsset(data: try Data(contentsOf: url).base64EncodedString(), name: "synthetic")
         let decoded = try XCTUnwrap(CardImageCache.decodeThumbnail(asset.data, pixels: 200))
         let cache = CardImageCache(readLock: { false }, decode: { _, _ in

@@ -36,7 +36,6 @@ struct RootView: View {
             lockManager.appWillResignActive()
         }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
-            lockManager.appDidBecomeActive()
             refreshNotifications()
         }
         .onReceive(syncCoordinator.$cards) { cards in
@@ -190,6 +189,7 @@ final class CardSystemNotificationCenter {
     private let center = UNUserNotificationCenter.current()
     private let notificationKey = "card_system_notification_daily_v1"
     private let scheduledPrefix = "card_scheduled_"
+    private let isoDateFormatter = ISO8601DateFormatter()
     private typealias Summary = (repayment: Int, bill: Int, annual: Int, expiry: Int, total: Int)
     private var pendingRefresh: (plans: [PlannedNotification], summary: Summary, session: WalletSession)?
     private var session = WalletSession()
@@ -221,7 +221,7 @@ final class CardSystemNotificationCenter {
         guard !isRefreshing, !Task.isCancelled else { return }
         isRefreshing = true
         defer { isRefreshing = false }
-        while let request = pendingRefresh {
+        while !Task.isCancelled, let request = pendingRefresh {
             pendingRefresh = nil
             await performRefresh(plans: request.plans, summary: request.summary, token: request.session)
         }
@@ -238,7 +238,7 @@ final class CardSystemNotificationCenter {
         guard pendingRefresh == nil, token.isValid, !Task.isCancelled else { return }
         guard summary.total > 0 else { return }
 
-        let today = ISO8601DateFormatter().string(from: Date()).prefix(10)
+        let today = isoDateFormatter.string(from: Date()).prefix(10)
         let fingerprint = "\(today)|\(summary.repayment)|\(summary.bill)|\(summary.annual)|\(summary.expiry)"
         guard UserDefaults.standard.string(forKey: notificationKey) != fingerprint else { return }
 
@@ -387,7 +387,7 @@ final class CardSystemNotificationCenter {
         title: String,
         body: String
     ) -> PlannedNotification {
-        let dateKey = ISO8601DateFormatter().string(from: target).prefix(10)
+        let dateKey = isoDateFormatter.string(from: target).prefix(10)
         return PlannedNotification(
             identifier: "\(scheduledPrefix)\(kind)_\(card.id)_\(dateKey)",
             fireDate: fireDate,

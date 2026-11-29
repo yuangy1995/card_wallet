@@ -355,10 +355,14 @@ struct StorageManagementView: View {
             do {
                 let files = try await withThrowingTaskGroup(of: [WebDAVBackupFile].self) { group in
                     group.addTask {
-                        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<[WebDAVBackupFile], Error>) in
-                            WebDAVClient.shared.getBackupList { result in
-                                continuation.resume(with: result)
+                        try await withTaskCancellationHandler {
+                            try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<[WebDAVBackupFile], Error>) in
+                                WebDAVClient.shared.getBackupList { result in
+                                    continuation.resume(with: result)
+                                }
                             }
+                        } onCancel: {
+                            WebDAVClient.shared.cancelRequests()
                         }
                     }
                     

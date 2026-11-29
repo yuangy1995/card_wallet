@@ -18,12 +18,10 @@ public class LocalStorageManager {
     }
     
     /// 使用本机随机密钥保存 cards.json；不改变导出或云同步格式。
-    /// - Parameters:
-    ///   - cards: 卡片数据数组
-    ///   - password: 自定义密码（可选）
+    /// - Parameter cards: 卡片数据数组
     /// - Returns: 是否写入成功
     @discardableResult
-    public static func write(cards: [SharedCard], password: String? = nil) -> Bool {
+    public static func write(cards: [SharedCard]) -> Bool {
         do {
             let encoder = JSONEncoder()
             encoder.outputFormatting = .prettyPrinted

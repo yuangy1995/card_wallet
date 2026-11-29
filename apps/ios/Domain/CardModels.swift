@@ -53,6 +53,27 @@ public enum CardBrand: String, Codable, CaseIterable, Sendable {
         case .unknown: return "未知"
         }
     }
+
+    public var searchKeywords: String {
+        switch self {
+        case .visa: return "visa 维萨 維薩"
+        case .mastercard: return "mastercard 万事达 萬事達"
+        case .amex: return "amex american express 美国运通 美國運通 运通 運通"
+        case .discover: return "discover 发现 發現"
+        case .dinersClub: return "diners diners club 大莱 大萊"
+        case .unionpay: return "unionpay 银联 銀聯"
+        case .jcb: return "jcb"
+        case .unknown: return ""
+        }
+    }
+}
+
+private struct LossyCardImageAsset: Decodable {
+    let value: CardImageAsset?
+
+    init(from decoder: Decoder) {
+        self.value = try? CardImageAsset(from: decoder)
+    }
 }
 
 /// 卡片图片附件
@@ -199,8 +220,8 @@ public struct SharedCard: Codable, Identifiable, Hashable, Sendable {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         self.id = Self.decodeString(container, forKey: .id) ?? UUID().uuidString
         self.cardCategory = Self.normalizeCardCategory(Self.decodeString(container, forKey: .cardCategory) ?? "credit")
-        self.country = Self.decodeString(container, forKey: .country) ?? "中国"
-        self.bank = Self.decodeString(container, forKey: .bank) ?? "未知银行"
+        self.country = Self.decodeString(container, forKey: .country) ?? ""
+        self.bank = Self.decodeString(container, forKey: .bank) ?? ""
         self.cardNumber = Self.decodeString(container, forKey: .cardNumber) ?? ""
         self.alias = Self.decodeString(container, forKey: .alias)
         self.level = Self.decodeString(container, forKey: .level)
@@ -219,7 +240,11 @@ public struct SharedCard: Codable, Identifiable, Hashable, Sendable {
         self.remark = Self.decodeString(container, forKey: .remark)
         self.lastModifyTime = Self.decodeTimestamp(container, forKey: .lastModifyTime) ?? DataMigrationManager.currentTimestampMilliseconds()
         self.isSharedLimit = Self.decodeBool(container, forKey: .isSharedLimit) ?? true
-        self.cardImages = (try? container.decode([CardImageAsset].self, forKey: .cardImages)) ?? []
+        if let lossyImages = try? container.decode([LossyCardImageAsset].self, forKey: .cardImages) {
+            self.cardImages = lossyImages.compactMap(\.value)
+        } else {
+            self.cardImages = []
+        }
         self.extraFields = try CardFutureFields.decode(from: decoder, known: Self.knownFieldNames)
     }
 
@@ -260,7 +285,10 @@ public struct SharedCard: Codable, Identifiable, Hashable, Sendable {
         if let v = try? container.decode(String.self, forKey: key) { return v }
         if let v = try? container.decode(Int.self, forKey: key) { return String(v) }
         if let v = try? container.decode(Double.self, forKey: key) {
-            return v.rounded() == v ? String(Int64(v)) : String(v)
+            if v.isFinite, v.rounded() == v, v >= Double(Int64.min), v < Double(Int64.max) {
+                return String(Int64(v))
+            }
+            return String(v)
         }
         return nil
     }

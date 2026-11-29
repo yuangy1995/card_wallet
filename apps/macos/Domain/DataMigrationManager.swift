@@ -186,40 +186,6 @@ public class DataMigrationManager {
         return nil
     }
 
-    /// 比较本地与备份版本时间；无法可靠解析时返回 nil，由调用方采用保守策略
-    public static func compareLastModifyTime(local: String, backup: String) -> ComparisonResult? {
-        guard let localDate = parseLastModifyTime(local),
-              let backupDate = parseLastModifyTime(backup) else {
-            return nil
-        }
-
-        return localDate.compare(backupDate)
-    }
-
-    /// 比较本地与备份版本时间；无法可靠解析时返回 nil，由调用方采用保守策略
-    public static func compareLastModifyTime(local: Double, backup: Double) -> ComparisonResult? {
-        guard let localDate = date(fromTimestamp: local),
-              let backupDate = date(fromTimestamp: backup) else {
-            return nil
-        }
-
-        return localDate.compare(backupDate)
-    }
-    
-    /// 💡 递归解析嵌套的 JSON（防范多次转义的字符串与嵌套包裹）
-    public static func recursivelyParseJSON(_ jsonString: String) -> Any? {
-        guard let data = jsonString.data(using: .utf8) else { return nil }
-        do {
-            let parsed = try JSONSerialization.jsonObject(with: data, options: [])
-            if let str = parsed as? String {
-                return recursivelyParseJSON(str)
-            }
-            return parsed
-        } catch {
-            return nil
-        }
-    }
-    
     /// 清洗和规范化单张卡片数据（对应 Web 端 migrateCardData 逻辑）
     /// - Parameter rawDict: 解析 JSON 得到的原始卡片字典
     /// - Returns: 100% 标准化、规整的 SharedCard 模型
@@ -234,8 +200,8 @@ public class DataMigrationManager {
         let cardCategory = rawCardCategory == "debit" ? "debit" : "credit"
         
         // 2. 基本字段规范化为 String
-        let country = (dict["country"] as? String) ?? "中国"
-        let bank = (dict["bank"] as? String) ?? "未知银行"
+        let country = (dict["country"] as? String) ?? ""
+        let bank = (dict["bank"] as? String) ?? ""
         let cardNumber = (dict["cardNumber"] as? String) ?? ""
         let alias = dict["alias"] as? String
         let level = dict["level"] as? String
@@ -248,9 +214,9 @@ public class DataMigrationManager {
         let oldValid = dict["valid"] as? String
         let valid = convertValidToMMYY(oldValid)
         
-        // 4. 账单日和还款日强制统一为 String
-        let accountBillDate = dict["accountBillDate"] != nil ? String(describing: dict["accountBillDate"]!) : ""
-        let dueDate = dict["dueDate"] != nil ? String(describing: dict["dueDate"]!) : ""
+        // 4. 账单日和还款日强制统一为 String（忽略 NSNull，避免出现 "<null>"）
+        let accountBillDate = firstStringValue(in: dict, keys: ["accountBillDate"]) ?? ""
+        let dueDate = firstStringValue(in: dict, keys: ["dueDate"]) ?? ""
         
         // 5. 确保数值类型正确
         let limit = ensureDouble(dict["limit"], defaultValue: 0.0)
@@ -350,65 +316,5 @@ public class DataMigrationManager {
                 extraFields: CardFutureFields.fromJSONObject(dict, known: CardImageAsset.knownFieldNames)
             )
         }
-    }
-
-    public static func cardsFromBackupJSON(_ jsonString: String) -> [SharedCard]? {
-        let cleaned = jsonString.trimmingCharacters(in: .whitespacesAndNewlines)
-        if let cards = decodeV3SnapshotCards(from: cleaned) {
-            return cards
-        }
-
-        guard let parsedObject = recursivelyParseJSON(cleaned) else {
-            return nil
-        }
-
-        if let dict = parsedObject as? [String: Any],
-           dict["schemaVersion"] as? String == WebDAVSyncSnapshotV3.schemaVersion,
-           let data = try? JSONSerialization.data(withJSONObject: dict),
-           let snapshot = try? JSONDecoder().decode(WebDAVSyncSnapshotV3.self, from: data) {
-            return CardSyncMergeEngine.activeCards(from: snapshot.records)
-        }
-
-        var rawCards: [[String: Any]] = []
-        var foundCardContainer = false
-        if let array = parsedObject as? [[String: Any]] {
-            rawCards = array
-            foundCardContainer = true
-        } else if let dict = parsedObject as? [String: Any] {
-            if let cardsArray = dict["cards"] as? [[String: Any]] {
-                rawCards = cardsArray
-                foundCardContainer = true
-            } else if let cardsArray = dict["data"] as? [[String: Any]] {
-                rawCards = cardsArray
-                foundCardContainer = true
-            }
-        }
-
-        guard foundCardContainer else {
-            return nil
-        }
-        return migrateCardsBatch(rawCards)
-    }
-
-    public static func backupJSONIsV3Snapshot(_ jsonString: String) -> Bool {
-        let cleaned = jsonString.trimmingCharacters(in: .whitespacesAndNewlines)
-        if decodeV3SnapshotCards(from: cleaned) != nil {
-            return true
-        }
-        guard let parsedObject = recursivelyParseJSON(cleaned),
-              let dict = parsedObject as? [String: Any],
-              dict["records"] is [[String: Any]] else {
-            return false
-        }
-        return dict["schemaVersion"] as? String == WebDAVSyncSnapshotV3.schemaVersion
-    }
-
-    private static func decodeV3SnapshotCards(from jsonString: String) -> [SharedCard]? {
-        guard let data = jsonString.data(using: .utf8),
-              let snapshot = try? JSONDecoder().decode(WebDAVSyncSnapshotV3.self, from: data),
-              snapshot.schemaVersion == WebDAVSyncSnapshotV3.schemaVersion else {
-            return nil
-        }
-        return CardSyncMergeEngine.activeCards(from: snapshot.records)
     }
 }

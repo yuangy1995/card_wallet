@@ -1,4 +1,5 @@
 import XCTest
+import Security
 @testable import CreditCardIOS
 
 final class LocalParityTests: XCTestCase {
@@ -38,6 +39,142 @@ final class LocalParityTests: XCTestCase {
         let store = SyncLedgerStore(directory: directory)
         XCTAssertThrowsError(try store.load())
         XCTAssertEqual(try Data(contentsOf: file), original)
+    }
+
+    func testCrossMonthNextDueDateAndMonthEndExpiry() throws {
+        let calendar = Calendar.current
+        let sep10 = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 9, day: 10, hour: 12)))
+        let card = SharedCard(
+            id: "cross-month",
+            country: "中国",
+            bank: "招商银行",
+            cardNumber: "4111111111111111",
+            accountBillDate: "25",
+            dueDate: "15"
+        )
+        let repayment = try XCTUnwrap(DateCalculator.billingCycleReminders(for: card, now: sep10).first { $0.kind == .repayment })
+        XCTAssertEqual(repayment.days, 5)
+        let components = calendar.dateComponents([.year, .month, .day], from: repayment.date)
+        XCTAssertEqual(components.year, 2026)
+        XCTAssertEqual(components.month, 9)
+        XCTAssertEqual(components.day, 15)
+
+        let lastDayOfSep = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 9, day: 30, hour: 12)))
+        let firstDayOfOct = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 10, day: 1, hour: 12)))
+        XCTAssertEqual(DateCalculator.cardExpiryStatus(valid: "09/26", now: lastDayOfSep), .soonExpiring)
+        XCTAssertEqual(DateCalculator.cardExpiryStatus(valid: "09/26", now: firstDayOfOct), .expired)
+    }
+
+    @MainActor
+    func testAutoLockManagerKeepsLockEnabledOnKeychainReadFailure() throws {
+        let suiteName = "ios-autolock-test-" + UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        defaults.set(true, forKey: "app_lock_enabled")
+
+        final class Box: @unchecked Sendable {
+            var result: Result<Data?, Error> = .failure(NSError(domain: NSOSStatusErrorDomain, code: Int(errSecInteractionNotAllowed)))
+        }
+        let box = Box()
+        let manager = AutoLockManager(defaults: defaults, loadPasswordData: { box.result })
+        defer { manager.updatePasswordState(password: nil) }
+
+        XCTAssertTrue(manager.isLocked)
+        XCTAssertTrue(manager.credentialAccessFailed)
+        XCTAssertTrue(defaults.bool(forKey: "app_lock_enabled"))
+        XCTAssertFalse(manager.verifyPassword("123456"))
+        XCTAssertTrue(manager.isLocked)
+        XCTAssertTrue(defaults.bool(forKey: "app_lock_enabled"))
+
+        box.result = .success(Data("123456".utf8))
+        manager.retryCredentialAccess()
+        XCTAssertFalse(manager.credentialAccessFailed)
+        XCTAssertTrue(manager.isLocked)
+        XCTAssertTrue(manager.verifyPassword("123456"))
+        XCTAssertFalse(manager.isLocked)
+    }
+
+    func testSyncLedgerDecodesLegacyPendingCloudKitUploadAndDropsMalformedActiveRecord() throws {
+        let json = """
+        {
+          "records": [
+            {
+              "cardId": "broken",
+              "mutationId": "m1",
+              "changedAt": "2026-09-10T00:00:00.000Z",
+              "state": "active"
+            }
+          ],
+          "processedWebDAVSnapshotIDs": ["snap-1"],
+          "pendingCloudKitUpload": true,
+          "pendingWebDAVUpload": true
+        }
+        """
+        let ledger = try JSONDecoder().decode(SyncLedger.self, from: Data(json.utf8))
+        XCTAssertTrue(ledger.records.isEmpty)
+        XCTAssertEqual(ledger.processedWebDAVSnapshotIDs, ["snap-1"])
+        XCTAssertTrue(ledger.pendingWebDAVUpload)
+    }
+
+    func testLossyCardImagesAndEmptyCountryBankDecoding() throws {
+        let json = """
+        {
+          "id": "resilient-card",
+          "cardNumber": "4111111111111111",
+          "cardImages": [
+            {"id": "ok", "data": "data:image/png;base64,AQID", "name": "front.png", "createdAt": 100},
+            "bad-item",
+            {"id": "missing-data"}
+          ]
+        }
+        """
+        let card = try JSONDecoder().decode(SharedCard.self, from: Data(json.utf8))
+        XCTAssertEqual(card.country, "")
+        XCTAssertEqual(card.bank, "")
+        XCTAssertEqual(card.cardImages.map(\.id), ["ok"])
+    }
+
+    func testCardEditingSyncsSharedLimitPreservesPeerLastTimeAndRollsOverAnnualFee() throws {
+        let calendar = Calendar.current
+        let now = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 9, day: 10, hour: 12)))
+        let initialAnnual = DateCalculator.timestamp(from: now.addingTimeInterval(15 * 86400))
+        let peerLastTime = DateCalculator.timestamp(from: now.addingTimeInterval(-30 * 86400))
+        let original = SharedCard(
+            id: "c1", country: "中国", bank: "招商银行", cardNumber: "4111111111110001",
+            type: "CNY", limit: 20_000, isQualified: "2",
+            nextAnnualFeeCollectionTime: initialAnnual, lastTime: nil, isSharedLimit: true
+        )
+        let peer = SharedCard(
+            id: "c2", country: "中国", bank: "招商银行 (Visa)", cardNumber: "4111111111110002",
+            type: "CNY", limit: 20_000, isQualified: "2",
+            nextAnnualFeeCollectionTime: initialAnnual, lastTime: peerLastTime, isSharedLimit: true
+        )
+        var edited = original
+        edited.limit = 50_000
+        edited.isQualified = "1"
+        edited.bank = "招商银行新名"
+
+        let updated = CardEditing.applySubmission(edited, previous: original, to: [original, peer], now: now)
+        let updatedOriginal = try XCTUnwrap(updated.first { $0.id == "c1" })
+        let updatedPeer = try XCTUnwrap(updated.first { $0.id == "c2" })
+
+        XCTAssertEqual(updatedOriginal.nextAnnualFeeCollectionTime, DateCalculator.timestampByAddingOneYear(initialAnnual))
+        XCTAssertEqual(updatedPeer.bank, "招商银行新名")
+        XCTAssertEqual(updatedPeer.limit, 50_000)
+        XCTAssertEqual(updatedPeer.lastTime, peerLastTime)
+    }
+
+    func testCryptoSyncV4EmptyPlaintextAndBoundsValidation() throws {
+        let password = "MySyncPassword123!"
+        let encryptedEmpty = try CryptoManager.encryptSyncEnvelopeV4(plainText: "", password: password)
+        XCTAssertEqual(try CryptoManager.decryptSyncEnvelopeV4(envelopeText: encryptedEmpty, password: password), "")
+
+        let validSalt = Data(repeating: 1, count: 16).base64EncodedString()
+        let validIV = Data(repeating: 2, count: 12).base64EncodedString()
+        let badEnvelope = """
+        {"schemaVersion":"4.0.0","encryption":{"algorithm":"AES-256-GCM","kdf":"PBKDF2-HMAC-SHA256","iterations":5000000,"salt":"\(validSalt)","iv":"\(validIV)"},"ciphertext":"\(Data(repeating: 3, count: 16).base64EncodedString())"}
+        """
+        XCTAssertThrowsError(try CryptoManager.decryptSyncEnvelopeV4(envelopeText: badEnvelope, password: password))
     }
 }
 

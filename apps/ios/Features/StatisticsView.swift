@@ -27,11 +27,12 @@ struct StatisticsView: View {
             BankNameNormalizer.normalizedKey(card.bank)
         }
         var rows: [BankLimit] = []
-        for (bank, bankCards) in grouped {
+        for (bankKey, bankCards) in grouped {
+            let displayName = bankKey.isEmpty ? "未填写银行" : BankNameNormalizer.groupDisplayName(bankCards.map(\.bank))
             let limits: [String: Double] = WalletCardRules.creditLimits(bankCards)
             for (code, amount) in limits {
                 let currencyLabel = code.isEmpty ? "未设置" : code
-                rows.append((bank: "\(bank) (\(currencyLabel))", limit: amount, currency: code))
+                rows.append((bank: "\(displayName) (\(currencyLabel))", limit: amount, currency: code))
             }
         }
         rows.sort { left, right in
@@ -124,7 +125,7 @@ struct StatisticsView: View {
             statCard(title: "储蓄卡", value: "\(debitCards.count)", subtitle: "张", color: Color(hex: "#FFD700"), icon: "banknote.fill")
 
             NavigationLink(destination: StatDetailListView(type: .bank, cards: cards)) {
-                statCard(title: "发卡行", value: "\(Set(cards.map { $0.bank }).count)", subtitle: "家", color: .purple, icon: "building.columns.fill")
+                statCard(title: "发卡行", value: "\(Set(cards.map { BankNameNormalizer.normalizedKey($0.bank) }).count)", subtitle: "家", color: .purple, icon: "building.columns.fill")
             }
             .buttonStyle(.plain)
 
@@ -264,8 +265,15 @@ struct StatisticsView: View {
             .chartXAxis {
                 AxisMarks(values: .automatic(desiredCount: 4)) { value in
                     AxisValueLabel {
-                        if let v = value.as(Double.self) {
-                            Text(v >= 10000 ? "\(Int(v/10000))万" : "\(Int(v))")
+                        if let v = value.as(Double.self), v.isFinite {
+                            let scaled = v >= 10000 ? v / 10000 : v
+                            let text: String = {
+                                if scaled >= Double(Int64.min) && scaled < Double(Int64.max) {
+                                    return v >= 10000 ? "\(Int64(scaled))万" : "\(Int64(scaled))"
+                                }
+                                return v >= 10000 ? "\(String(format: "%.0f", scaled))万" : String(format: "%.0f", scaled)
+                            }()
+                            Text(text)
                                 .font(.system(size: 10))
                         }
                     }
@@ -417,7 +425,10 @@ struct StatisticsView: View {
     private func formatCurrency(_ amount: Double, currency: String) -> String {
         let formatter = NumberFormatter()
         formatter.numberStyle = .decimal
-        let amountString = formatter.string(from: NSNumber(value: amount)) ?? "\(Int(amount))"
+        let fallback = (amount.isFinite && amount >= Double(Int64.min) && amount < Double(Int64.max))
+            ? "\(Int64(amount))"
+            : String(format: "%.0f", amount)
+        let amountString = formatter.string(from: NSNumber(value: amount)) ?? fallback
 
         guard currency != "未设置" else {
             return amountString
@@ -433,11 +444,6 @@ struct StatisticsView: View {
         default: symbol = "\(currency) "
         }
         return "\(symbol)\(amountString)"
-    }
-
-    private func normalizedCurrency(_ value: String?) -> String {
-        let currency = (value ?? "").trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
-        return currency.isEmpty ? "未设置" : currency
     }
 
     private func updateSelectedBrand(from angle: Double?) {

@@ -14,6 +14,7 @@
 		0BBBF193E9C7EB96B425769A /* CardImagePolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B24AA0801409A4887D1FC0C /* CardImagePolicy.swift */; };
 		0DE94E07FC272F3E66DDF876 /* KeychainManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = DACEB93357067D2CA17021E7 /* KeychainManager.swift */; };
 		0E8FC7056EAD0A5BE66573A5 /* wallet-catalog-banks.txt in Resources */ = {isa = PBXBuildFile; fileRef = 050129030B968C1299D7499B /* wallet-catalog-banks.txt */; };
+		101A94A781AF6FE4A2905A61 /* LockScopedValue.swift in Sources */ = {isa = PBXBuildFile; fileRef = FCEBCFD10F3CFDDF9E7B518E /* LockScopedValue.swift */; };
 		14E59C876CC44E770B19903F /* CardAttachmentViewer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8DB0B8DC198EE6B62AF599B6 /* CardAttachmentViewer.swift */; };
 		17BA1E6ADF204D8C72308294 /* WalletChoiceBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6327E733DE12DD67E6D01419 /* WalletChoiceBar.swift */; };
 		198DE8DD44A93011E569BCB6 /* SyncMergeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11DE89E980D44425757FB39C /* SyncMergeTests.swift */; };
@@ -53,7 +54,6 @@
 		93E62000DD7ABF55AA9DC438 /* WalletAppearanceSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = A86FD40765B1619B75056471 /* WalletAppearanceSettings.swift */; };
 		98D632E4BE8B634EE5D721AB /* WalletBrandingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 12635F5225505D1D8EFA9C6D /* WalletBrandingTests.swift */; };
 		993C0ADB9F297F319223F488 /* CreditCardApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = D20F3767139B02295E47C77A /* CreditCardApp.swift */; };
-		9E843F31258561127ECB39F7 /* AppIcon.png in Resources */ = {isa = PBXBuildFile; fileRef = 2E1BEA69AFB1F1626694B014 /* AppIcon.png */; };
 		A1C005E77DC4862E9887CCA9 /* WalletRemindersView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9D7BBD6A9D7C2CABD124AFB2 /* WalletRemindersView.swift */; };
 		AADB37737DE9AA71E6189D0E /* Sparkle in Frameworks */ = {isa = PBXBuildFile; productRef = 0F4657EA9A46326A600FC6A8 /* Sparkle */; };
 		AC34415F142959F1BA9C9EA3 /* SyncModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 852CD8E0C8F1F82A9AC867D7 /* SyncModels.swift */; };
@@ -61,6 +61,9 @@
 		B1D6235EBE68FB39DBD50EB5 /* LocalDataCipher.swift in Sources */ = {isa = PBXBuildFile; fileRef = B88D21DD5D9E7A4D3F875B21 /* LocalDataCipher.swift */; };
 		B526584268FB7AD90F5683C6 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 94D517D0A5F6D0917C20203C /* Localizable.xcstrings */; };
 		B6099858631471B3850F36C9 /* CardEditView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 17B42F329DCF8EE986256FE0 /* CardEditView.swift */; };
+		B79B3050C3BC50E23BA9C695 /* SessionRoundTripTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D87C42869BB6C51DA37A3A65 /* SessionRoundTripTests.swift */; };
+		B8E0579511C44D1411BAEB8F /* WalletStorageExecutor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 86F85366270FBF6370875AE9 /* WalletStorageExecutor.swift */; };
+		BAA3555D9C8C8E81D0E948CC /* AsyncStorageTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 61F24EC9A15D12E869D1F4A9 /* AsyncStorageTests.swift */; };
 		BBABC19884A71C09D31E139E /* WalletLogoCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2C3552AF68C9B6D9F3EFD6C /* WalletLogoCatalog.swift */; };
 		BCBFBE825C1C49CD46465EF0 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1428934F7025C070B87C31B9 /* SettingsView.swift */; };
 		BDE3E956350698CA02697D1F /* SyncCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE381F8A352381E90579DBBB /* SyncCoordinator.swift */; };
@@ -81,12 +84,14 @@
 		DAE2EA9A049B3E1AD9558A3F /* WalletTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 81059BDA44E164D05336B791 /* WalletTheme.swift */; };
 		DC012DCCDDDC6B43D8969ADF /* AutoLockManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = F8CC4D72F0F18F7121E795BC /* AutoLockManager.swift */; };
 		DD84F0DEBBFE70A67AD407DB /* SyncLedgerStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC0FDDFB92ADC90BD0EE7A0D /* SyncLedgerStore.swift */; };
+		DFA916699DF022BDD6DD90BA /* LockMemoryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6831F69CE47736CA2900B123 /* LockMemoryTests.swift */; };
 		E445D01861A9475CA08F3F5D /* SyncPresentation.swift in Sources */ = {isa = PBXBuildFile; fileRef = DCD455D4A3E079F9087E7D13 /* SyncPresentation.swift */; };
 		E5B479A85DD1022AF1515681 /* WalletUpdateSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7632210067D925E584E9BAC8 /* WalletUpdateSettings.swift */; };
 		E771740A830914530EB30321 /* WalletSettingsComponents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 67268BA4D55C80DC0A01BA35 /* WalletSettingsComponents.swift */; };
 		EA0B52EEF8C7B53CDE3D0498 /* LocalParityTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DEFDC7DBBDFEA66CAA0B71C4 /* LocalParityTests.swift */; };
 		EBAF354C03FB20594CFB43ED /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = EAF19E198886B14379EAD841 /* ContentView.swift */; };
 		F105F2AF51ECAE03FA7586DD /* WalletBankLogo.swift in Sources */ = {isa = PBXBuildFile; fileRef = 970771C5D5BFFCDB211C216F /* WalletBankLogo.swift */; };
+		F5023EF1BC3F8EAB03FEC8F8 /* AppIcon.png in Resources */ = {isa = PBXBuildFile; fileRef = 2E1BEA69AFB1F1626694B014 /* AppIcon.png */; };
 		F90F2BCF549D2EEAEC83F36D /* WalletWindowAppearanceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 99AAFD232C9482F7A019905D /* WalletWindowAppearanceTests.swift */; };
 		FAB986A72819BDF5D7C79621 /* BankNameNormalizer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6DCB69F819080E42F97B875A /* BankNameNormalizer.swift */; };
 		FE3CF5414A77B782CC80D2E8 /* CryptoSwift in Frameworks */ = {isa = PBXBuildFile; productRef = 47F951393718AD64162C98B4 /* CryptoSwift */; };
@@ -117,7 +122,6 @@
 		2AA5A6A6F0A930513106C892 /* LocalCardPreferences.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalCardPreferences.swift; sourceTree = "<group>"; };
 		2D617B59755E26915D7B7275 /* AppUpdater.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppUpdater.swift; sourceTree = "<group>"; };
 		2E1BEA69AFB1F1626694B014 /* AppIcon.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = AppIcon.png; sourceTree = "<group>"; };
-		32F787EC39436C1745C35653 /* .gitkeep */ = {isa = PBXFileReference; path = .gitkeep; sourceTree = "<group>"; };
 		3335A637AC44C646EB35A049 /* DateCalculatorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DateCalculatorTests.swift; sourceTree = "<group>"; };
 		376C016D94D93C96DEC12153 /* WalletCardsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WalletCardsView.swift; sourceTree = "<group>"; };
 		3C0278348791C024271E1A98 /* DateCalculator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DateCalculator.swift; sourceTree = "<group>"; };
@@ -127,8 +131,10 @@
 		4E24989B9AFE12D61A76A0E2 /* SyncDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SyncDetailView.swift; sourceTree = "<group>"; };
 		580EA1E3A67161B26D4D2D97 /* CreditCardMac.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = CreditCardMac.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		5E3445658EDF28619952F0B0 /* WalletCardRules.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WalletCardRules.swift; sourceTree = "<group>"; };
+		61F24EC9A15D12E869D1F4A9 /* AsyncStorageTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AsyncStorageTests.swift; sourceTree = "<group>"; };
 		6327E733DE12DD67E6D01419 /* WalletChoiceBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WalletChoiceBar.swift; sourceTree = "<group>"; };
 		67268BA4D55C80DC0A01BA35 /* WalletSettingsComponents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WalletSettingsComponents.swift; sourceTree = "<group>"; };
+		6831F69CE47736CA2900B123 /* LockMemoryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LockMemoryTests.swift; sourceTree = "<group>"; };
 		6D7148A5FEBD67BEC81BDB02 /* CardSystemNotificationCenter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CardSystemNotificationCenter.swift; sourceTree = "<group>"; };
 		6D78F6898B832E20FE139291 /* WalletSyncHistoryList.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WalletSyncHistoryList.swift; sourceTree = "<group>"; };
 		6DCB69F819080E42F97B875A /* BankNameNormalizer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BankNameNormalizer.swift; sourceTree = "<group>"; };
@@ -140,6 +146,7 @@
 		818B6012FF84A10C530D325C /* AppUpdateConfigurationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppUpdateConfigurationTests.swift; sourceTree = "<group>"; };
 		82928716D0CC57C9723C86C7 /* LocalCredentialStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalCredentialStoreTests.swift; sourceTree = "<group>"; };
 		852CD8E0C8F1F82A9AC867D7 /* SyncModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SyncModels.swift; sourceTree = "<group>"; };
+		86F85366270FBF6370875AE9 /* WalletStorageExecutor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WalletStorageExecutor.swift; sourceTree = "<group>"; };
 		8AEEED9B2443B5A1765B0160 /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
 		8D9F6876431AEC1835456828 /* WalletBrandCatalog.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = WalletBrandCatalog.json; sourceTree = "<group>"; };
 		8DB0B8DC198EE6B62AF599B6 /* CardAttachmentViewer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CardAttachmentViewer.swift; sourceTree = "<group>"; };
@@ -175,6 +182,7 @@
 		D0A1B90FE3A877A55BE1524C /* BrandingContractTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrandingContractTests.swift; sourceTree = "<group>"; };
 		D20F3767139B02295E47C77A /* CreditCardApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CreditCardApp.swift; sourceTree = "<group>"; };
 		D702BC6E47CB7D992A30A80A /* fixtures */ = {isa = PBXFileReference; lastKnownFileType = folder; name = fixtures; path = "../../contracts/card-wallet/fixtures"; sourceTree = SOURCE_ROOT; };
+		D87C42869BB6C51DA37A3A65 /* SessionRoundTripTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionRoundTripTests.swift; sourceTree = "<group>"; };
 		DAC18A629811F56DC49D615C /* LocalSyncHistory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalSyncHistory.swift; sourceTree = "<group>"; };
 		DACEB93357067D2CA17021E7 /* KeychainManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeychainManager.swift; sourceTree = "<group>"; };
 		DC0FDDFB92ADC90BD0EE7A0D /* SyncLedgerStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SyncLedgerStore.swift; sourceTree = "<group>"; };
@@ -190,6 +198,7 @@
 		F35E676918A1A88234F2037E /* CredentialReadCache.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CredentialReadCache.swift; sourceTree = "<group>"; };
 		F8CC4D72F0F18F7121E795BC /* AutoLockManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AutoLockManager.swift; sourceTree = "<group>"; };
 		F8CD7F9A820192B10BBAE63C /* WalletCacheStorage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WalletCacheStorage.swift; sourceTree = "<group>"; };
+		FCEBCFD10F3CFDDF9E7B518E /* LockScopedValue.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LockScopedValue.swift; sourceTree = "<group>"; };
 		FE381F8A352381E90579DBBB /* SyncCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SyncCoordinator.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -210,6 +219,7 @@
 			isa = PBXGroup;
 			children = (
 				818B6012FF84A10C530D325C /* AppUpdateConfigurationTests.swift */,
+				61F24EC9A15D12E869D1F4A9 /* AsyncStorageTests.swift */,
 				D0A1B90FE3A877A55BE1524C /* BrandingContractTests.swift */,
 				A17CC448809B50C4710B5B63 /* CardAttachmentTests.swift */,
 				CB2DED09234036292991A9C6 /* CredentialReadCacheTests.swift */,
@@ -218,8 +228,10 @@
 				82928716D0CC57C9723C86C7 /* LocalCredentialStoreTests.swift */,
 				AA276596CDE572F34A77DF79 /* LocalDataCipherTests.swift */,
 				DEFDC7DBBDFEA66CAA0B71C4 /* LocalParityTests.swift */,
+				6831F69CE47736CA2900B123 /* LockMemoryTests.swift */,
 				296C692E0C299CB9F73B31A7 /* PlatformContractTests.swift */,
 				7292B0F647DB883BCB65821A /* SelectiveMergeTests.swift */,
+				D87C42869BB6C51DA37A3A65 /* SessionRoundTripTests.swift */,
 				11DE89E980D44425757FB39C /* SyncMergeTests.swift */,
 				12635F5225505D1D8EFA9C6D /* WalletBrandingTests.swift */,
 				0E9639093BE181A9EE7B9774 /* WalletPresentationTests.swift */,
@@ -249,6 +261,7 @@
 				B88D21DD5D9E7A4D3F875B21 /* LocalDataCipher.swift */,
 				AB9349A3CBC3935C505D2A8C /* LocalStorageManager.swift */,
 				DAC18A629811F56DC49D615C /* LocalSyncHistory.swift */,
+				FCEBCFD10F3CFDDF9E7B518E /* LockScopedValue.swift */,
 				FE381F8A352381E90579DBBB /* SyncCoordinator.swift */,
 				DC0FDDFB92ADC90BD0EE7A0D /* SyncLedgerStore.swift */,
 				852CD8E0C8F1F82A9AC867D7 /* SyncModels.swift */,
@@ -256,6 +269,7 @@
 				F8CD7F9A820192B10BBAE63C /* WalletCacheStorage.swift */,
 				5E3445658EDF28619952F0B0 /* WalletCardRules.swift */,
 				B2C3552AF68C9B6D9F3EFD6C /* WalletLogoCatalog.swift */,
+				86F85366270FBF6370875AE9 /* WalletStorageExecutor.swift */,
 				200646141CEE66C6830FEA09 /* WebDAVBridgeService.swift */,
 				C077E02FD8418BB708DC23A1 /* WebDAVClient.swift */,
 				BEB75B987693926261E40CD4 /* WebDAVRequestRegistry.swift */,
@@ -294,7 +308,6 @@
 		8114CD06DD6834E742227522 /* Resources */ = {
 			isa = PBXGroup;
 			children = (
-				32F787EC39436C1745C35653 /* .gitkeep */,
 				2E1BEA69AFB1F1626694B014 /* AppIcon.png */,
 				EE1DBEB8985D4730F1A74373 /* Assets.xcassets */,
 				41C92BECFAFA8B4024698F6B /* CreditCardMac.entitlements */,
@@ -405,7 +418,7 @@
 			isa = PBXProject;
 			attributes = {
 				BuildIndependentTargetsInParallel = YES;
-				LastUpgradeCheck = 1430;
+				LastUpgradeCheck = 1600;
 				TargetAttributes = {
 					9B980CF56E13D4696D1A7494 = {
 						ProvisioningStyle = Manual;
@@ -443,6 +456,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				F5023EF1BC3F8EAB03FEC8F8 /* AppIcon.png in Resources */,
 				D3029525E9F212BDCE526558 /* fixtures in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -451,7 +465,6 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				9E843F31258561127ECB39F7 /* AppIcon.png in Resources */,
 				7EA895CF0B68DDFDE3993B88 /* Assets.xcassets in Resources */,
 				D9F9F932F827B7F1E8B0DA3D /* InfoPlist.strings in Resources */,
 				B526584268FB7AD90F5683C6 /* Localizable.xcstrings in Resources */,
@@ -474,6 +487,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				AFE2155CC423841F42E213F5 /* AppUpdateConfigurationTests.swift in Sources */,
+				BAA3555D9C8C8E81D0E948CC /* AsyncStorageTests.swift in Sources */,
 				53DA694112A3AAD77F8B116A /* BrandingContractTests.swift in Sources */,
 				D20CADDE068FD61242A67E18 /* CardAttachmentTests.swift in Sources */,
 				77ACA84C830CA15203409347 /* CredentialReadCacheTests.swift in Sources */,
@@ -482,8 +496,10 @@
 				CC82B4FDCA61F8593ECD5D00 /* LocalCredentialStoreTests.swift in Sources */,
 				D38C94BDDFB59143BE0AA8E9 /* LocalDataCipherTests.swift in Sources */,
 				EA0B52EEF8C7B53CDE3D0498 /* LocalParityTests.swift in Sources */,
+				DFA916699DF022BDD6DD90BA /* LockMemoryTests.swift in Sources */,
 				303FE9A30FA4334669CCFE93 /* PlatformContractTests.swift in Sources */,
 				55B423B346C96B7B4B632FC4 /* SelectiveMergeTests.swift in Sources */,
+				B79B3050C3BC50E23BA9C695 /* SessionRoundTripTests.swift in Sources */,
 				198DE8DD44A93011E569BCB6 /* SyncMergeTests.swift in Sources */,
 				98D632E4BE8B634EE5D721AB /* WalletBrandingTests.swift in Sources */,
 				82BC80D1B76C82EB77B2317A /* WalletPresentationTests.swift in Sources */,
@@ -521,6 +537,7 @@
 				B1D6235EBE68FB39DBD50EB5 /* LocalDataCipher.swift in Sources */,
 				CCE833AC18D1300BF9AD3FF8 /* LocalStorageManager.swift in Sources */,
 				0238EF685CCE3EEAD22F019B /* LocalSyncHistory.swift in Sources */,
+				101A94A781AF6FE4A2905A61 /* LockScopedValue.swift in Sources */,
 				0A9B0DA22A4BF770A74C42B4 /* LockScreenView.swift in Sources */,
 				BCBFBE825C1C49CD46465EF0 /* SettingsView.swift in Sources */,
 				7CEBE3188339F7BA759EBB5A /* SidebarView.swift in Sources */,
@@ -541,6 +558,7 @@
 				C8D24617AA831355BB7BBE11 /* WalletScrollTrackAppearance.swift in Sources */,
 				E771740A830914530EB30321 /* WalletSettingsComponents.swift in Sources */,
 				65C044C96DAA5EA28C9CA6B2 /* WalletSheetLayout.swift in Sources */,
+				B8E0579511C44D1411BAEB8F /* WalletStorageExecutor.swift in Sources */,
 				CEC33C511CC2A2EC5F637E6C /* WalletSyncHistoryList.swift in Sources */,
 				DAE2EA9A049B3E1AD9558A3F /* WalletTheme.swift in Sources */,
 				E5B479A85DD1022AF1515681 /* WalletUpdateSettings.swift in Sources */,

@@ -82,7 +82,9 @@ public enum WalletCardRules {
         fields.append(card.equity ?? "")
         fields.append(card.remark ?? "")
         fields.append(String(card.limit ?? 0))
-        fields.append(CardBrand.detect(from: card.cardNumber, level: card.level).displayName)
+        let brand = CardBrand.detect(from: card.cardNumber, level: card.level)
+        fields.append(brand.displayName)
+        fields.append(brand.searchKeywords)
         return fields.joined(separator: "\n").lowercased()
     }
 

@@ -61,8 +61,20 @@ public final class KeychainManager {
     }
 
     public static func load(key: String) -> String? {
-        guard let data = loadData(key: key) else { return nil }
-        return String(data: data, encoding: .utf8)
+        try? loadResult(key: key).get()
+    }
+
+    public static func loadResult(key: String) -> Result<String?, Error> {
+        switch loadDataResult(key: key) {
+        case .success(let data):
+            guard let data else { return .success(nil) }
+            guard let value = String(data: data, encoding: .utf8) else {
+                return .failure(KeychainError.conversionError)
+            }
+            return .success(value)
+        case .failure(let error):
+            return .failure(error)
+        }
     }
 
     public static func loadData(key: String) -> Data? { try? loadDataResult(key: key).get() }
@@ -82,16 +94,6 @@ public final class KeychainManager {
     @discardableResult
     public static func delete(key: String) -> Bool {
         let status = SecItemDelete(baseQuery(key: key) as CFDictionary)
-        return status == errSecSuccess || status == errSecItemNotFound
-    }
-
-    @discardableResult
-    public static func clearAllCredentials() -> Bool {
-        let query: [String: Any] = [
-            kSecClass as String: kSecClassGenericPassword,
-            kSecAttrService as String: serviceName
-        ]
-        let status = SecItemDelete(query as CFDictionary)
         return status == errSecSuccess || status == errSecItemNotFound
     }
 }

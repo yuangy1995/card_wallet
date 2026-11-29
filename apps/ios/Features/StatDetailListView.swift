@@ -7,8 +7,6 @@ struct StatDetailListView: View {
 
     @State private var cardToEdit: SharedCard? = nil
     @State private var selectedCard: SharedCard? = nil
-    @Environment(\.dismiss) private var dismiss
-
 
     enum StatDetailType {
         case bank
@@ -24,8 +22,13 @@ struct StatDetailListView: View {
         }
     }
 
-    private var groupedByBank: [String: [SharedCard]] {
-        Dictionary(grouping: cards, by: { $0.bank })
+    private var groupedByBank: [(key: String, title: String, count: Int)] {
+        let grouped = Dictionary(grouping: cards) { BankNameNormalizer.normalizedKey($0.bank) }
+        return grouped.map { key, items in
+            let title = key.isEmpty ? "未填写银行" : BankNameNormalizer.groupDisplayName(items.map(\.bank))
+            return (key: key, title: title, count: items.count)
+        }
+        .sorted { $0.count != $1.count ? $0.count > $1.count : $0.title < $1.title }
     }
 
     private var groupedByCountry: [String: [SharedCard]] {
@@ -43,10 +46,10 @@ struct StatDetailListView: View {
         List {
             switch type {
             case .bank:
-                ForEach(groupedByBank.keys.sorted(), id: \.self) { bank in
+                ForEach(groupedByBank, id: \.key) { group in
                     StatSummaryRow(
-                        title: bank,
-                        count: groupedByBank[bank]?.count ?? 0,
+                        title: group.title,
+                        count: group.count,
                         iconName: "building.columns.fill",
                         iconColor: .purple
                     )
@@ -54,7 +57,7 @@ struct StatDetailListView: View {
             case .country:
                 ForEach(groupedByCountry.keys.sorted(), id: \.self) { country in
                     StatSummaryRow(
-                        title: country,
+                        title: country.isEmpty ? "未填写国家或地区" : country,
                         count: groupedByCountry[country]?.count ?? 0,
                         iconName: "globe",
                         iconColor: .green
@@ -86,16 +89,16 @@ struct StatDetailListView: View {
             )
         }
         .sheet(item: $cardToEdit) { card in
-            CardEditView(
-                mode: "edit",
-                cardToEdit: card,
-                initialCardCategory: card.cardCategory,
-                existingCards: syncCoordinator.cards
-            ) { updatedCard in
-                _ = try await syncCoordinator.mutateCards { latest in
-                    var current = latest
-                    if let idx = current.firstIndex(where: { $0.id == card.id }) { current[idx] = updatedCard }
-                    return current
+            NavigationStack {
+                CardEditView(
+                    mode: "edit",
+                    cardToEdit: card,
+                    initialCardCategory: card.cardCategory,
+                    existingCards: syncCoordinator.cards
+                ) { updatedCard in
+                    _ = try await syncCoordinator.mutateCards { latest in
+                        CardEditing.applySubmission(updatedCard, previous: card, to: latest)
+                    }
                 }
             }
         }

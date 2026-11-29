@@ -181,6 +181,21 @@ struct CardDetailView: View {
     }
 }
 
+enum SensitivePasteboard {
+    private static let transientType = NSPasteboard.PasteboardType("org.nspasteboard.TransientType")
+    private static let concealedType = NSPasteboard.PasteboardType("org.nspasteboard.ConcealedType")
+
+    static func copy(_ value: String) {
+        let pasteboard = NSPasteboard.general
+        pasteboard.clearContents()
+        let item = NSPasteboardItem()
+        item.setString(value, forType: .string)
+        item.setData(Data(), forType: transientType)
+        item.setData(Data(), forType: concealedType)
+        pasteboard.writeObjects([item])
+    }
+}
+
 struct WalletSensitiveValue: View {
     let title: LocalizedStringKey
     let value: String
@@ -193,8 +208,7 @@ struct WalletSensitiveValue: View {
             Button { visible.toggle() } label: { Image(systemName: visible ? "eye.slash" : "eye") }
                 .buttonStyle(.borderless).help(visible ? "隐藏信息" : "显示五秒").accessibilityLabel(visible ? "隐藏信息" : "显示五秒")
             Button {
-                NSPasteboard.general.clearContents()
-                NSPasteboard.general.setString(value, forType: .string)
+                SensitivePasteboard.copy(value)
                 copied = true
             } label: { Image(systemName: copied ? "checkmark" : "doc.on.doc") }
             .buttonStyle(.borderless).help("复制").accessibilityLabel("复制")
@@ -254,7 +268,9 @@ final class CardImageCache {
         guard let cgImage else {
             let payload = encoded.range(of: "base64,").map { String(encoded[$0.upperBound...]) } ?? encoded
             guard let data = Data(base64Encoded: payload, options: .ignoreUnknownCharacters), let fallback = NSImage(data: data) else { return nil }
-            cache.setObject(fallback, forKey: key, cost: max(data.count, Int(fallback.size.width * fallback.size.height * 4)))
+            let rawCost = fallback.size.width * fallback.size.height * 4
+            let pixelCost = rawCost.isFinite && rawCost > 0 ? Int(min(rawCost, Double(Int.max))) : 0
+            cache.setObject(fallback, forKey: key, cost: max(data.count, pixelCost))
             return fallback
         }
         let image = NSImage(cgImage: cgImage, size: NSSize(width: cgImage.width, height: cgImage.height))

@@ -1,5 +1,5 @@
 import XCTest
-import CreditCardMac
+@testable import CreditCardMac
 
 final class SyncMergeTests: XCTestCase {
     func testNewerEventWinsAndUpdatesActiveCardTimestamp() {
@@ -24,12 +24,12 @@ final class SyncMergeTests: XCTestCase {
     }
 
     func testSnapshotRoundTripIncludesTombstoneWithoutCardPayload() throws {
-        let snapshot = WebDAVSyncSnapshotV3(
+        let snapshot = WebDAVSyncSnapshotV4(
             source: "macos",
             records: [CardSyncRecord.deleted(cardId: "removed", changedAt: "2026-05-26T10:00:00.000Z")]
         )
         let data = try JSONEncoder().encode(snapshot)
-        let decoded = try JSONDecoder().decode(WebDAVSyncSnapshotV3.self, from: data)
+        let decoded = try JSONDecoder().decode(WebDAVSyncSnapshotV4.self, from: data)
 
         XCTAssertEqual(decoded.schemaVersion, "4.0.0")
         XCTAssertEqual(decoded.records[0].state, .deleted)
@@ -60,20 +60,6 @@ final class SyncMergeTests: XCTestCase {
         XCTAssertEqual(decoded.cardId, "web-id")
         XCTAssertEqual(decoded.card?.id, "web-id")
         XCTAssertEqual(decoded.card?.lastModifyTime, DataMigrationManager.timestampMilliseconds(from: "2026-05-26T10:00:00.000Z"))
-    }
-
-    func testBackupJSONParserReadsV3SnapshotCards() throws {
-        let snapshot = WebDAVSyncSnapshotV3(
-            source: "web",
-            records: [CardSyncRecord.active(card("web-id", cardNumber: "6224000000005468"), changedAt: "2026-05-26T10:00:00.000Z")]
-        )
-        let data = try JSONEncoder().encode(snapshot)
-        let json = String(data: data, encoding: .utf8)!
-
-        let cards = DataMigrationManager.cardsFromBackupJSON(json)
-
-        XCTAssertEqual(cards?.count, 1)
-        XCTAssertEqual(cards?.first?.id, "web-id")
     }
 
     func testLegacyMigrationPreservesCardIdAliasInsteadOfGeneratingNewID() {
@@ -178,57 +164,81 @@ final class SyncMergeTests: XCTestCase {
         XCTAssertEqual(ledger.records.first?.card?.bank, "新银行")
     }
 
-    func testBackupJSONParserRejectsUnknownObjects() {
-        let cards = DataMigrationManager.cardsFromBackupJSON(#"{"hello":"world"}"#)
-
-        XCTAssertNil(cards)
-    }
-
-    func testRestoreIdentityReviewCanKeepCurrentCardForSameCardNumber() {
-        let current = card("current-id", bank: "东亚银行", cardNumber: "6224000000005468", limit: 50_000)
-        let incoming = card("generated-id", bank: "东亚银行", cardNumber: "6224 0000 0000 5468", limit: 90_000)
-
-        let resolved = CardRestoreIdentityResolver.resolve(
-            incomingCards: [incoming],
-            existingCards: [current],
-            decide: { _ in .keepCurrent }
+    func testMergeDropsMalformedActiveRecordWithoutCard() {
+        let valid = CardSyncRecord.active(card("valid"), changedAt: "2026-05-27T10:00:00.000Z")
+        let malformed = CardSyncRecord(
+            cardId: "broken",
+            mutationId: "m1",
+            changedAt: "2026-05-27T11:00:00.000Z",
+            state: .active,
+            card: nil
         )
 
-        XCTAssertEqual(resolved?.count, 1)
-        XCTAssertEqual(resolved?.first?.id, "current-id")
-        XCTAssertEqual(resolved?.first?.limit, 50_000)
+        let merged = CardSyncMergeEngine.merge([[valid, malformed]])
+
+        XCTAssertEqual(merged.map(\.cardId), ["valid"])
     }
 
-    func testRestoreIdentityReviewCanKeepIncomingDataUnderCurrentID() {
-        let current = card("current-id", bank: "东亚银行", cardNumber: "6224000000005468", limit: 50_000)
-        let incoming = card("generated-id", bank: "东亚银行", cardNumber: "6224 0000 0000 5468", limit: 90_000)
+    func testLossyCardImagesDecodingKeepsValidImages() throws {
+        let json = """
+        {
+          "id": "card-images-resilient",
+          "country": "中国",
+          "bank": "招商银行",
+          "cardNumber": "4111111111111111",
+          "cardImages": [
+            {"id": "ok-1", "data": "data:image/png;base64,AQID", "name": "front.png", "createdAt": 100},
+            "not-an-object",
+            {"id": "bad-missing-data"},
+            {"id": "ok-2", "data": "data:image/png;base64,BAUG", "name": "back.png", "createdAt": 200}
+          ]
+        }
+        """
 
-        let resolved = CardRestoreIdentityResolver.resolve(
-            incomingCards: [incoming],
-            existingCards: [current],
-            decide: { _ in .keepIncoming }
-        )
+        let decoded = try JSONDecoder().decode(SharedCard.self, from: Data(json.utf8))
 
-        XCTAssertEqual(resolved?.count, 1)
-        XCTAssertEqual(resolved?.first?.id, "current-id")
-        XCTAssertEqual(resolved?.first?.limit, 90_000)
+        XCTAssertEqual(decoded.cardImages.map(\.id), ["ok-1", "ok-2"])
     }
 
-    func testRestoreIdentityReviewCanKeepSameNumberAsSeparateCardWithFreshID() {
-        let current = card("current-id", bank: "东亚银行", cardNumber: "6224000000005468", limit: 50_000)
-        let incoming = card("generated-id", bank: "东亚银行", cardNumber: "6224 0000 0000 5468", limit: 90_000)
+    func testMissingCountryAndBankDecodeAsEmptyStrings() throws {
+        let json = """
+        {
+          "id": "empty-fields",
+          "cardNumber": "4111111111111111",
+          "limit": 10000
+        }
+        """
 
-        let resolved = CardRestoreIdentityResolver.resolve(
-            incomingCards: [incoming],
-            existingCards: [current],
-            makeNewID: { "fresh-id" },
-            decide: { _ in .keepSeparate }
-        )
+        let decoded = try JSONDecoder().decode(SharedCard.self, from: Data(json.utf8))
 
-        XCTAssertEqual(resolved?.count, 2)
-        XCTAssertTrue(resolved?.contains { $0.id == "current-id" && $0.limit == 50_000 } == true)
-        XCTAssertTrue(resolved?.contains { $0.id == "fresh-id" && $0.limit == 90_000 } == true)
-        XCTAssertFalse(resolved?.contains { $0.id == "generated-id" } == true)
+        XCTAssertEqual(decoded.country, "")
+        XCTAssertEqual(decoded.bank, "")
+    }
+
+    func testWebDAVXMLParserPreservesChunkedLastModifiedSpacesAndParsesDate() throws {
+        let parserDelegate = WebDAVXMLParser()
+        let dummy = XMLParser(data: Data())
+        parserDelegate.parser(dummy, didStartElement: "D:response", namespaceURI: nil, qualifiedName: nil)
+        parserDelegate.parser(dummy, didStartElement: "D:href", namespaceURI: nil, qualifiedName: nil)
+        parserDelegate.parser(dummy, foundCharacters: "/credit-card-backup/cards-backup-auto-2026-09-10T12-00-00-000Z.json")
+        parserDelegate.parser(dummy, didEndElement: "D:href", namespaceURI: nil, qualifiedName: nil)
+        parserDelegate.parser(dummy, didStartElement: "D:getlastmodified", namespaceURI: nil, qualifiedName: nil)
+        parserDelegate.parser(dummy, foundCharacters: "Thu, 10 ")
+        parserDelegate.parser(dummy, foundCharacters: "Sep 2026 ")
+        parserDelegate.parser(dummy, foundCharacters: "12:00:00 GMT")
+        parserDelegate.parser(dummy, didEndElement: "D:getlastmodified", namespaceURI: nil, qualifiedName: nil)
+        parserDelegate.parser(dummy, didStartElement: "D:getcontentlength", namespaceURI: nil, qualifiedName: nil)
+        parserDelegate.parser(dummy, foundCharacters: "420")
+        parserDelegate.parser(dummy, didEndElement: "D:getcontentlength", namespaceURI: nil, qualifiedName: nil)
+        parserDelegate.parser(dummy, didEndElement: "D:response", namespaceURI: nil, qualifiedName: nil)
+
+        let file = try XCTUnwrap(parserDelegate.files.first)
+        XCTAssertEqual(file.filename, "cards-backup-auto-2026-09-10T12-00-00-000Z.json")
+        XCTAssertEqual(file.lastModified, "Thu, 10 Sep 2026 12:00:00 GMT")
+        XCTAssertEqual(file.size, 420)
+        let parsedDate = try XCTUnwrap(file.lastModifiedDate)
+        let expectedDate = try XCTUnwrap(ISO8601DateFormatter().date(from: "2026-09-10T12:00:00Z"))
+        XCTAssertEqual(parsedDate.timeIntervalSince1970, expectedDate.timeIntervalSince1970, accuracy: 1)
     }
 
     private func card(

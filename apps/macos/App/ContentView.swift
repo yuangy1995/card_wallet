@@ -37,7 +37,6 @@ struct ContentView: View {
     @AppStorage("wallet_card_group") private var groupBy: GroupOption = .none
     @AppStorage("wallet_card_sort") private var sortBy: SortOption = .limitDesc
     @State private var cardCategoryFilter: CardCategoryFilter = .all
-    @State private var showingFilterPopover = false
     @State private var selectedBank = ""
     @State private var searchFocusRequest = 0
     @State private var settingsSection: WalletSettingsSection = .appearance
@@ -95,7 +94,6 @@ struct ContentView: View {
                                 cardCategoryFilter: $cardCategoryFilter,
                                 groupBy: $groupBy,
                                 sortBy: $sortBy,
-                                showingFilterPopover: $showingFilterPopover,
                                 cardEditRequest: $cardEditRequest,
                                 detailCard: $detailCard,
                                 onDelete: { card in deleteCard(card) },
@@ -336,7 +334,6 @@ struct ContentView: View {
         hasCheckedAnnualFeeStatus = false
         cardEditRequest = nil
         detailCard = nil
-        showingFilterPopover = false
         selectedCardID = nil
         selectedBank = ""
         searchText = ""
@@ -425,14 +422,7 @@ struct ContentView: View {
     private func runUnifiedCardRemindersCheck() {
         let billingReminders = DateCalculator.billingCycleReminderItems(for: cards)
         
-        let annualFeeReminders = cards.filter { card in
-            guard card.cardCategory != "debit",
-                  card.isQualified != "3",
-                  let diffDays = DateCalculator.annualFeeRemainingDays(card.nextAnnualFeeCollectionTime) else {
-                return false
-            }
-            return diffDays <= 60 && diffDays >= 0
-        }
+        let annualFeeReminders = cards.filter { DateCalculator.annualFeeDetection(for: $0) != nil }
         
         let expiryReminders = cards.compactMap { card -> (card: SharedCard, status: DateCalculator.CardExpiryStatus)? in
             guard let status = cardExpiryReminderStatus(for: card) else { return nil }
@@ -460,28 +450,6 @@ struct ContentView: View {
             try? await Task.sleep(nanoseconds: 400_000_000)
             guard !Task.isCancelled, syncCoordinator.isCurrentSession(generation), hasLoadedCards else { return }
             CardSystemNotificationCenter.shared.refresh(cards: cards, locked: false)
-        }
-    }
-
-    private func dataIssueColor(_ severity: String) -> Color {
-        switch severity {
-        case "严重":
-            return Color.red
-        case "警告":
-            return palette.warning
-        default:
-            return palette.accent
-        }
-    }
-
-    private func dataIssueIcon(_ severity: String) -> String {
-        switch severity {
-        case "严重":
-            return "xmark.octagon.fill"
-        case "警告":
-            return "exclamationmark.triangle.fill"
-        default:
-            return "info.circle.fill"
         }
     }
 
@@ -515,10 +483,7 @@ struct ContentView: View {
             }
             if cards[index].cardCategory != "debit" {
                 if let status = request.status {
-                    cards[index].isQualified = status
-                    if status == "3" {
-                        cards[index].nextAnnualFeeCollectionTime = nil
-                    }
+                    cards[index] = WalletCardRules.settingAnnualStatus(status, for: cards[index])
                 }
                 if let annualFee = request.annualFee {
                     cards[index].annualFee = annualFee
@@ -832,6 +797,7 @@ struct MacBatchEditView: View {
 
     private var validText: String {
         let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
         formatter.dateFormat = "MM/yy"
         return formatter.string(from: validDate)
     }

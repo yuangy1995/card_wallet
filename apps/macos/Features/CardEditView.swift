@@ -496,9 +496,9 @@ public struct CardEditView: View {
     }
 
     private func formatEditableAmount(_ value: Double?) -> String {
-        guard let value else { return "" }
-        if value.rounded(.towardZero) == value {
-            return String(Int(value))
+        guard let value, value.isFinite else { return "" }
+        if value.rounded(.towardZero) == value, value >= Double(Int64.min), value < Double(Int64.max) {
+            return String(Int64(value))
         }
         return String(value)
     }

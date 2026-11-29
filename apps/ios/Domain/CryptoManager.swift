@@ -156,7 +156,7 @@ public class CryptoManager {
               let ivData = Data(base64Encoded: envelope.encryption.iv),
               ivData.count == syncV4IVBytes,
               let ciphertextAndTag = Data(base64Encoded: envelope.ciphertext),
-              ciphertextAndTag.count > 16 else { throw CryptoError.invalidSyncEnvelope }
+              ciphertextAndTag.count >= 16 else { throw CryptoError.invalidSyncEnvelope }
         let keyBytes = try deriveSyncV4Key(password: normalizedPassword, salt: Array(saltData), iterations: envelope.encryption.iterations)
         let nonce = try CryptoKit.AES.GCM.Nonce(data: ivData)
         let tagStartIndex = ciphertextAndTag.index(ciphertextAndTag.endIndex, offsetBy: -16)

@@ -18,14 +18,13 @@ struct CloudSyncView: View {
     @State private var isEditingConfig = false
 
     @AppStorage("enable_webdav_sync") private var enableWebDAVSync = false
-    @AppStorage("auto_sync_interval") private var autoSyncInterval = 300.0
     @AppStorage(SyncNetworkPreference.defaultsKey) private var syncNetworkPreference = SyncNetworkPreference.wifiOnly.rawValue
 
     var body: some View {
         Form {
             webdavSection
 
-            if enableWebDAVSync && savedConfigReady {
+            if savedConfigReady {
                 manualSyncSection
             }
         }
@@ -187,9 +186,15 @@ struct CloudSyncView: View {
             HStack {
                 Label("同步密钥", systemImage: "key.fill")
                 Spacer()
-                SecureField("用于加密同步文件", text: $webdavSyncPassword)
+                SecureField("至少 10 位字符", text: $webdavSyncPassword)
                     .multilineTextAlignment(.trailing)
                     .frame(maxWidth: 220)
+            }
+
+            if !cleanSyncPassword.isEmpty && cleanSyncPassword.count < 10 {
+                Label("同步密钥至少需要 10 位字符，以保障云端加密安全", systemImage: "exclamationmark.triangle.fill")
+                    .font(.system(size: 12))
+                    .foregroundColor(.orange)
             }
 
             if !connectionMessage.isEmpty {
@@ -338,7 +343,7 @@ struct CloudSyncView: View {
     }
 
     private var canSaveConfig: Bool {
-        canTestConnection && !cleanSyncPassword.isEmpty
+        canTestConnection && cleanSyncPassword.count >= 10
     }
 
     private var savedConfigReady: Bool {
@@ -380,9 +385,14 @@ struct CloudSyncView: View {
     }
 
     private func saveConfig() {
-        guard canSaveConfig else {
+        guard canTestConnection else {
             connectionSuccess = false
-            connectionMessage = "请完整填写 WebDAV 信息和同步密钥"
+            connectionMessage = "请完整填写 WebDAV 服务器、用户名和密码"
+            return
+        }
+        guard cleanSyncPassword.count >= 10 else {
+            connectionSuccess = false
+            connectionMessage = "同步密钥至少需要 10 位字符"
             return
         }
 
@@ -518,7 +528,8 @@ struct CloudSyncView: View {
     }
 
     private func formatDuration(_ duration: TimeInterval) -> String {
-        let seconds = max(0, Int(duration.rounded()))
+        let rounded = duration.rounded()
+        let seconds = (rounded.isFinite && rounded >= 0 && rounded < Double(Int.max)) ? Int(rounded) : 0
         if seconds >= 60 {
             return "\(seconds / 60)分\(seconds % 60)秒"
         }
@@ -712,7 +723,8 @@ struct SyncHistoryView: View {
     }
 
     private func formatDuration(_ duration: TimeInterval) -> String {
-        let seconds = max(0, Int(duration.rounded()))
+        let rounded = duration.rounded()
+        let seconds = (rounded.isFinite && rounded >= 0 && rounded < Double(Int.max)) ? Int(rounded) : 0
         if seconds >= 60 {
             return "\(seconds / 60)分\(seconds % 60)秒"
         }
@@ -889,7 +901,8 @@ private struct SyncHistoryEntryCard: View {
     }
 
     private func formatDuration(_ duration: TimeInterval) -> String {
-        let seconds = max(0, Int(duration.rounded()))
+        let rounded = duration.rounded()
+        let seconds = (rounded.isFinite && rounded >= 0 && rounded < Double(Int.max)) ? Int(rounded) : 0
         if seconds >= 60 {
             return "\(seconds / 60)分\(seconds % 60)秒"
         }

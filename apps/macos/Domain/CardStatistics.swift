@@ -81,7 +81,8 @@ struct CardStatistics {
 
     static func csvRow(_ fields: [String]) -> String {
         fields.map { field in
-            let safe = ["=", "+", "-", "@"].contains(String(field.prefix(1))) ? "'" + field : field
+            let trimmed = field.drop { $0 == " " || $0 == "\t" || $0 == "\r" || $0 == "\n" }
+            let safe = ["=", "+", "-", "@"].contains(String(trimmed.prefix(1))) ? "'" + field : field
             return "\"" + safe.replacingOccurrences(of: "\"", with: "\"\"") + "\""
         }.joined(separator: ",") + "\n"
     }

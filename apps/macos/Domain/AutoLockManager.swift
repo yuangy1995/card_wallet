@@ -1,4 +1,5 @@
 import Foundation
+import AppKit
 import SwiftUI
 import LocalAuthentication
 
@@ -51,10 +52,8 @@ public class AutoLockManager {
     /// 强制执行手动锁定 (对应 Web 端 manualLock)
     public func lock() {
         guard hasPasswordSet() else { return }
-        DispatchQueue.main.async {
-            self.isLocked = true
-            self.stopInactivityTimer()
-        }
+        self.isLocked = true
+        self.stopInactivityTimer()
     }
     
     /// 验证应用解锁密码
@@ -76,10 +75,8 @@ public class AutoLockManager {
         }
         
         if password == savedPassword {
-            DispatchQueue.main.async {
-                self.isLocked = false
-                self.resetActivity()
-            }
+            self.isLocked = false
+            self.resetActivity()
             return true
         }
         return false
@@ -115,10 +112,8 @@ public class AutoLockManager {
     public func removePassword() {
         guard KeychainManager.delete(key: "app_lock_password") else { return }
         hasPassword = false
-        DispatchQueue.main.async {
-            self.isLocked = false
-            self.stopInactivityTimer()
-        }
+        self.isLocked = false
+        self.stopInactivityTimer()
     }
     
     // ==========================================
@@ -189,6 +184,7 @@ public class AutoLockManager {
     /// 注册 macOS 系统级通知监听（休眠唤醒、应用切回前台）
     private func setupLifecycleListeners() {
         let center = NotificationCenter.default
+        let workspaceCenter = NSWorkspace.shared.notificationCenter
         
         // 1. 监听应用重新回到前台活跃状态
         center.addObserver(forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
@@ -196,13 +192,13 @@ public class AutoLockManager {
         }
         
         // 2. 监听 macOS 系统进入休眠
-        center.addObserver(forName: NSWorkspace.willSleepNotification, object: nil, queue: .main) { [weak self] _ in
+        workspaceCenter.addObserver(forName: NSWorkspace.willSleepNotification, object: nil, queue: .main) { [weak self] _ in
             // 系统将要休眠，直接强制上锁，确保唤醒时处于安全锁定状态
             MainActor.assumeIsolated { self?.lock() }
         }
         
         // 3. 监听 macOS 屏幕进入休眠
-        center.addObserver(forName: NSWorkspace.screensDidSleepNotification, object: nil, queue: .main) { [weak self] _ in
+        workspaceCenter.addObserver(forName: NSWorkspace.screensDidSleepNotification, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.lock() }
         }
     }

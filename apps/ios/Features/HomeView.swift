@@ -11,7 +11,6 @@ struct HomeView: View {
     @State private var categoryFilter: CardCategoryFilter = .all
     @AppStorage("wallet_card_group") private var groupBy: GroupOption = .bank
     @AppStorage("wallet_card_sort") private var sortBy: SortOption = .limitDesc
-    @State private var showingAddMenu = false
     @State private var cardToEdit: SharedCard?
     @State private var isAddingNewCard = false
     @State private var newCardCategory = "credit"
@@ -19,8 +18,6 @@ struct HomeView: View {
     @State private var showFilterSheet = false
     @State private var showSyncHistory = false
     @State private var showCloudSync = false
-    @State private var syncFeedbackText: String?
-    @State private var currentCardIndex = 0
     @State private var showReminderPage = false
     @State private var isSelectionMode = false
     @State private var selectedCardIDs: Set<String> = []
@@ -122,9 +119,6 @@ struct HomeView: View {
             }
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { toolbarContent }
-            .overlay(alignment: .top) {
-                syncFeedbackBanner
-            }
             .searchable(text: $searchText, placement: .navigationBarDrawer(displayMode: .always), prompt: "搜索银行、卡号、备注或权益")
             .navigationDestination(isPresented: $isAddingNewCard) {
                 CardEditView(
@@ -580,41 +574,6 @@ struct HomeView: View {
         }
     }
 
-    private var syncFeedbackBanner: some View {
-        Group {
-            if let syncFeedbackText {
-                HStack(spacing: 8) {
-                    Image(systemName: "arrow.triangle.2.circlepath.icloud.fill")
-                        .font(.system(size: 13, weight: .semibold))
-                    Text(syncFeedbackText)
-                        .font(.system(size: 13, weight: .semibold))
-                }
-                .foregroundStyle(.white)
-                .padding(.horizontal, 14)
-                .padding(.vertical, 9)
-                .background(.blue.gradient, in: Capsule())
-                .shadow(color: Color.blue.opacity(0.25), radius: 10, x: 0, y: 5)
-                .padding(.top, 8)
-                .transition(.move(edge: .top).combined(with: .opacity))
-            }
-        }
-    }
-
-    private func showSyncFeedback(_ text: String) {
-        withAnimation(.spring(duration: 0.25)) {
-            syncFeedbackText = text
-        }
-        Task {
-            try? await Task.sleep(nanoseconds: 1_600_000_000)
-            await MainActor.run {
-                guard syncFeedbackText == text else { return }
-                withAnimation(.easeOut(duration: 0.2)) {
-                    syncFeedbackText = nil
-                }
-            }
-        }
-    }
-
     // MARK: - Helpers
     private func sortCards(_ cards: [SharedCard]) -> [SharedCard] {
         WalletCardRules.sorted(cards, key: sortBy.contractKey, today: calendarDay)
@@ -686,49 +645,7 @@ struct HomeView: View {
 
     private func commitSubmittedCard(_ submittedCard: SharedCard, previousCard: SharedCard?) async throws {
         _ = try await syncCoordinator.mutateCards { latest in
-        var allCards = latest
-        var finalCard = submittedCard
-
-        // 编辑时首次切换为已达标，需要同时完成当前周期并顺延年费日期。
-        if let previousCard, previousCard.isQualified != "1", finalCard.isQualified == "1" {
-            finalCard.nextAnnualFeeCollectionTime = DateCalculator.timestampByAddingOneYear(
-                finalCard.nextAnnualFeeCollectionTime
-            )
-        }
-
-        let now = DataMigrationManager.currentTimestampMilliseconds()
-        finalCard.lastModifyTime = now
-
-        if let index = allCards.firstIndex(where: { $0.id == finalCard.id }) {
-            allCards[index] = finalCard
-        } else {
-            allCards.append(finalCard)
-        }
-
-
-
-        if finalCard.cardCategory != "debit",
-           finalCard.isSharedLimit,
-           !finalCard.bank.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
-           !finalCard.country.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            let finalType = (finalCard.type ?? "").trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
-            for index in allCards.indices where allCards[index].id != finalCard.id {
-                let itemType = (allCards[index].type ?? "").trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
-                guard allCards[index].cardCategory != "debit",
-                      allCards[index].isSharedLimit,
-                      allCards[index].country == finalCard.country,
-                      itemType == finalType,
-                      BankNameNormalizer.namesReferToSameBank(allCards[index].bank, finalCard.bank) else {
-                    continue
-                }
-                allCards[index].limit = finalCard.limit
-                allCards[index].type = finalCard.type
-                allCards[index].lastTime = finalCard.lastTime
-                allCards[index].lastModifyTime = now
-            }
-        }
-
-        return allCards
+            CardEditing.applySubmission(submittedCard, previous: previousCard, to: latest)
         }
     }
 }
@@ -819,7 +736,7 @@ private struct IOSBatchEditView: View {
                             IOSBatchUpdateRequest(
                                 status: updateStatus ? status : nil,
                                 annualFee: updateAnnualFee ? annualFee : nil,
-                                nextAnnualFeeDate: updateAnnualDate && status != "3" ? annualDate.timeIntervalSince1970 * 1000 : nil,
+                                nextAnnualFeeDate: updateAnnualDate && !(updateStatus && status == "3") ? annualDate.timeIntervalSince1970 * 1000 : nil,
                                 valid: updateValid ? validText : nil,
                                 cardCategory: updateCategory ? category : nil
                             )
@@ -838,6 +755,7 @@ private struct IOSBatchEditView: View {
 
     private var validText: String {
         let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
         formatter.dateFormat = "MM/yy"
         return formatter.string(from: validDate)
     }

@@ -11,6 +11,7 @@ struct CreditCardView: View {
     @State private var isShowingCVV = false
     @State private var remainingShowSeconds = 5.0
     @State private var countdownTimer: Timer?
+    @State private var cvvHideTask: Task<Void, Never>?
     @State private var isPressed = false
 
     private var brand: CardBrand {
@@ -185,7 +186,7 @@ struct CreditCardView: View {
                                 .foregroundColor(.white.opacity(0.5))
                                 .tracking(1.5)
                             Button {
-                                withAnimation(.spring(duration: 0.2)) { isShowingCVV.toggle() }
+                                toggleCVVVisibility()
                             } label: {
                                 HStack(spacing: 4) {
                                     Text(isShowingCVV ? (card.cvv ?? "•••") : "•••")
@@ -251,7 +252,9 @@ struct CreditCardView: View {
         )
         .onDisappear {
             countdownTimer?.invalidate(); countdownTimer = nil
+            cvvHideTask?.cancel(); cvvHideTask = nil
             isShowingNumber = false
+            isShowingCVV = false
         }
     }
 
@@ -389,8 +392,26 @@ struct CreditCardView: View {
         }
         let formatter = NumberFormatter()
         formatter.numberStyle = .decimal
-        let amountString = formatter.string(from: NSNumber(value: limit)) ?? "\(Int(limit))"
+        let fallback = (limit.isFinite && limit >= Double(Int64.min) && limit < Double(Int64.max))
+            ? "\(Int64(limit))"
+            : String(format: "%.0f", limit)
+        let amountString = formatter.string(from: NSNumber(value: limit)) ?? fallback
         return "\(symbol)\(amountString)"
+    }
+
+    private func toggleCVVVisibility() {
+        cvvHideTask?.cancel()
+        cvvHideTask = nil
+        withAnimation(.spring(duration: 0.2)) {
+            isShowingCVV.toggle()
+        }
+        if isShowingCVV {
+            cvvHideTask = Task { @MainActor in
+                try? await Task.sleep(for: .seconds(5))
+                guard !Task.isCancelled else { return }
+                withAnimation { isShowingCVV = false }
+            }
+        }
     }
 
     private func toggleNumberVisibility() {
@@ -471,37 +492,14 @@ struct CreditCardMiniView: View {
         .padding(.vertical, 6)
     }
 
-    private var brandGradient: [Color] {
-        switch brand {
-        case .visa:       return [Color(hex: "#1A1F71"), Color(hex: "#2B3DA0")]
-        case .mastercard: return [Color(hex: "#1A1A2E"), Color(hex: "#16213E")]
-        case .amex:       return [Color(hex: "#00416A"), Color(hex: "#007BC1")]
-        case .unionpay:   return [Color(hex: "#8B0000"), Color(hex: "#CC0000")]
-        case .discover:   return [Color(hex: "#8B3A00"), Color(hex: "#CC5500")]
-        case .dinersClub: return [Color(hex: "#1A1A1A"), Color(hex: "#2D2D2D")]
-        case .jcb:        return [Color(hex: "#002266"), Color(hex: "#003399")]
-        case .unknown:    return [Color(hex: "#1C1C3A"), Color(hex: "#2A2A4A")]
-        }
-    }
-
-    private var glowColor: Color {
-        switch brand {
-        case .visa:       return Color(hex: "#4060FF")
-        case .mastercard: return Color(hex: "#FF6B6B")
-        case .amex:       return Color(hex: "#00BFFF")
-        case .unionpay:   return Color(hex: "#FF4444")
-        case .discover:   return Color(hex: "#FF8800")
-        case .dinersClub: return Color.white
-        case .jcb:        return Color(hex: "#4488FF")
-        case .unknown:    return Color.blue
-        }
-    }
-
     private func formatLimit(_ limit: Double) -> String {
         let symbol = currencySymbol(for: card.type ?? "")
         let formatter = NumberFormatter()
         formatter.numberStyle = .decimal
-        let amountString = formatter.string(from: NSNumber(value: limit)) ?? "\(Int(limit))"
+        let fallback = (limit.isFinite && limit >= Double(Int64.min) && limit < Double(Int64.max))
+            ? "\(Int64(limit))"
+            : String(format: "%.0f", limit)
+        let amountString = formatter.string(from: NSNumber(value: limit)) ?? fallback
         return "\(symbol)\(amountString)"
     }
 

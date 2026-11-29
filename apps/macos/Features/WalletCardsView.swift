@@ -9,7 +9,6 @@ struct AllCardsView: View {
     @Binding var cardCategoryFilter: CardCategoryFilter
     @Binding var groupBy: GroupOption
     @Binding var sortBy: SortOption
-    @Binding var showingFilterPopover: Bool
     @Binding var cardEditRequest: CardEditRequest?
     @Binding var detailCard: SharedCard?
     let onDelete: (SharedCard) -> Void
@@ -412,8 +411,7 @@ private struct WalletCardInspector: View {
                 }
                 HStack(spacing: 8) {
                     Button {
-                        NSPasteboard.general.clearContents()
-                        NSPasteboard.general.setString(card.cardNumber, forType: .string)
+                        SensitivePasteboard.copy(card.cardNumber)
                         copied = true
                     } label: { Label(copied ? "已复制" : "复制卡号", systemImage: copied ? "checkmark" : "doc.on.doc") }
                     Button(action: onEdit) { Label("编辑", systemImage: "pencil") }

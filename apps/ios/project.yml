@@ -1,6 +1,7 @@
 name: CreditCardIOS
 options:
   bundleIdPrefix: com.applist
+  developmentLanguage: zh-Hans
   createIntermediateGroups: true
 schemes:
   CreditCardIOS:
@@ -25,8 +26,6 @@ targets:
     sources:
       - path: App
       - path: Domain
-        excludes:
-          - NFCCardReader.swift
       - path: Features
       - path: Resources
     settings:
@@ -44,7 +43,6 @@ targets:
           - AppIcon-Retro
         SWIFT_VERSION: "6.0"
         TARGETED_DEVICE_FAMILY: "1,2"
-        INFOPLIST_KEY_NSCameraUsageDescription: "扫描银行卡"
 
   CreditCardIOSTests:
     type: bundle.unit-test

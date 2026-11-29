@@ -49,22 +49,6 @@
         }
       }
     },
-    "仅看收藏": {
-      "localizations": {
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "僅看收藏"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Favorites only"
-          }
-        }
-      }
-    },
     "全部卡片": {
       "localizations": {
         "zh-Hant": {
@@ -221,6 +205,230 @@
           "stringUnit": {
             "state": "translated",
             "value": "卡片已儲存，部分本機資訊未能更新"
+          }
+        }
+      }
+    },
+    "暂时无法读取锁屏密码，请解锁设备后重试。": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "暫時無法讀取鎖屏密碼，請解鎖裝置後重試。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unable to read the lock password right now. Unlock your device and try again."
+          }
+        }
+      }
+    },
+    "重试读取密码": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重試讀取密碼"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retry"
+          }
+        }
+      }
+    },
+    "暂时无法读取锁屏密码，请重试": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "暫時無法讀取鎖屏密碼，請重試"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unable to read the lock password. Please try again."
+          }
+        }
+      }
+    },
+    "密码保存失败，请重试": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "密碼儲存失敗，請重試"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Failed to save password. Please try again."
+          }
+        }
+      }
+    },
+    "密码错误，请重试": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "密碼錯誤，請重試"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Incorrect password. Please try again."
+          }
+        }
+      }
+    },
+    "同步密钥至少需要 10 位字符": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同步金鑰至少需要 10 個字元"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sync key must be at least 10 characters."
+          }
+        }
+      }
+    },
+    "同步密钥至少需要 10 位字符，以保障云端加密安全": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同步金鑰至少需要 10 個字元，以保障雲端加密安全"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sync key must be at least 10 characters to keep cloud backups secure."
+          }
+        }
+      }
+    },
+    "至少 10 位字符": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "至少 10 個字元"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "At least 10 characters"
+          }
+        }
+      }
+    },
+    "当前免息期": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前免息期"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Current interest-free period"
+          }
+        }
+      }
+    },
+    "卡片数据在本机加密保存。启用应用锁后，可使用密码或生物识别解锁。": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "卡片資料在本機加密儲存。啟用應用鎖後，可使用密碼或生物辨識解鎖。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Card data is encrypted on this device. Enable App Lock to unlock with a passcode or biometrics."
+          }
+        }
+      }
+    },
+    "这将删除本机所有卡片数据；开启云同步后，删除记录也会同步到其他设备，且无法恢复。": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這將刪除本機所有卡片資料；開啟雲同步後，刪除記錄也會同步到其他裝置，且無法復原。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This removes all cards on this device. When cloud sync is enabled, deletions will also sync to other devices and cannot be undone."
+          }
+        }
+      }
+    },
+    "无法预览": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法預覽"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preview unavailable"
+          }
+        }
+      }
+    },
+    "未填写国家或地区": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未填寫國家或地區"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No country or region"
+          }
+        }
+      }
+    },
+    "未填写银行": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未填寫銀行"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No bank"
           }
         }
       }

@@ -351,16 +351,6 @@
         }
       }
     },
-    "AMEX": {
-      "localizations": {
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "AMEX"
-          }
-        }
-      }
-    },
     "B": {
       "localizations": {
         "zh-Hant": {
@@ -387,16 +377,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "CVV 安全碼"
-          }
-        }
-      }
-    },
-    "DISCOVER": {
-      "localizations": {
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "DISCOVER"
           }
         }
       }
@@ -609,17 +589,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "下次收取：%@"
-          }
-        }
-      }
-    },
-    "下载文件": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "下載文件"
           }
         }
       }
@@ -1156,16 +1125,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "其他國家或地區"
-          }
-        }
-      }
-    },
-    "再次输入新密码": {
-      "localizations": {
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "再次輸入新密碼"
           }
         }
       }
@@ -1795,16 +1754,6 @@
         }
       }
     },
-    "回答基于本机卡包数据生成的验证问题": {
-      "localizations": {
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "回答基於本機卡包數據生成的驗證問題"
-          }
-        }
-      }
-    },
     "国家/地区 *": {
       "extractionState": "manual",
       "localizations": {
@@ -2391,26 +2340,6 @@
         }
       }
     },
-    "忘记密码？": {
-      "localizations": {
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "忘記密碼？"
-          }
-        }
-      }
-    },
-    "忘记密码时，可以在锁定页面核对已有卡片信息找回。": {
-      "localizations": {
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "忘記密碼時，可以在鎖定頁面核對已有卡片信息找回。"
-          }
-        }
-      }
-    },
     "成功": {
       "localizations": {
         "zh-Hant": {
@@ -2467,16 +2396,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "批量操作"
-          }
-        }
-      }
-    },
-    "找回密码": {
-      "localizations": {
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "找回密碼"
           }
         }
       }
@@ -2707,16 +2626,6 @@
         }
       }
     },
-    "新密码未保存，请检查密码存储权限后重试。": {
-      "localizations": {
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "新密碼未保存，請檢查密碼存儲權限後重試。"
-          }
-        }
-      }
-    },
     "新的修改已保存在本机，将继续上传到云端。": {
       "localizations": {
         "zh-Hant": {
@@ -2745,16 +2654,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "無別名"
-          }
-        }
-      }
-    },
-    "无法生成验证问题": {
-      "localizations": {
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "無法生成驗證問題"
           }
         }
       }
@@ -4090,33 +3989,12 @@
         }
       }
     },
-    "至少 6 位新密码": {
-      "localizations": {
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "至少 6 位新密碼"
-          }
-        }
-      }
-    },
     "至少六位": {
       "localizations": {
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
             "value": "至少六位"
-          }
-        }
-      }
-    },
-    "解析数据": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "解析數據"
           }
         }
       }
@@ -4237,16 +4115,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "設置密碼後，自動鎖定才會啓用。"
-          }
-        }
-      }
-    },
-    "设置并解锁": {
-      "localizations": {
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "設置並解鎖"
           }
         }
       }
@@ -4581,16 +4449,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "System"
-          }
-        }
-      }
-    },
-    "身份验证已通过，请设置新密码": {
-      "localizations": {
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "身份驗證已通過，請設置新密碼"
           }
         }
       }
@@ -4986,22 +4844,6 @@
         }
       }
     },
-    "问题 %lld：%@": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "new",
-            "value": "问题 %1$lld：%2$@"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "問題 %1$lld：%2$@"
-          }
-        }
-      }
-    },
     "闲置五分钟或设备休眠时，自动保护卡片信息。": {
       "localizations": {
         "zh-Hant": {
@@ -5104,16 +4946,6 @@
         }
       }
     },
-    "验证答案": {
-      "localizations": {
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "驗證答案"
-          }
-        }
-      }
-    },
     "收藏": {
       "localizations": {
         "zh-Hant": {
@@ -5162,38 +4994,6 @@
         }
       }
     },
-    "仅看收藏": {
-      "localizations": {
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "僅看收藏"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Favorites only"
-          }
-        }
-      }
-    },
-    "搜索银行、卡号、备注或权益": {
-      "localizations": {
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "搜尋銀行、卡號、備註或權益"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Search bank, card number, notes or benefits"
-          }
-        }
-      }
-    },
     "银行卡": {
       "localizations": {
         "zh-Hant": {
@@ -5206,22 +5006,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bank card"
-          }
-        }
-      }
-    },
-    "无法读取本地加密数据，原始文件已保留。请检查本机钥匙串或从备份恢复。": {
-      "localizations": {
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "無法讀取本機加密資料，原始檔案已保留。請檢查本機鑰匙圈或從備份還原。"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Unable to read local encrypted data. The original files are unchanged. Check this device’s keychain or restore a backup."
           }
         }
       }
@@ -5254,6 +5038,184 @@
           "stringUnit": {
             "state": "translated",
             "value": "卡片已儲存，部分本機資訊未能更新"
+          }
+        }
+      }
+    },
+    "显示全部卡片": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "顯示全部卡片"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show all cards"
+          }
+        }
+      }
+    },
+    "收藏卡片": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "收藏卡片"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Favorite card"
+          }
+        }
+      }
+    },
+    "已收藏": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已收藏"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Favorited"
+          }
+        }
+      }
+    },
+    "卡包管理": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "卡包管理"
+          }
+        }
+      }
+    },
+    "优惠用卡与提醒": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "優惠用卡與提醒"
+          }
+        }
+      }
+    },
+    "云同步": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "雲同步"
+          }
+        }
+      }
+    },
+    "安全与快捷键": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "安全與快速鍵"
+          }
+        }
+      }
+    },
+    "使用右上角“新增卡片”录入信用卡或储蓄卡。": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用右上角「新增卡片」錄入信用卡或儲蓄卡。"
+          }
+        }
+      }
+    },
+    "搜索支持银行、别名、卡号和卡类别；分组与排序设置位于卡包顶部。": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "搜尋支援銀行、別名、卡號和卡類別；分組與排序設定位於卡包頂部。"
+          }
+        }
+      }
+    },
+    "点击“批量操作”可批量更新年费、有效期、卡类别或删除卡片。": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "點擊「批次操作」可批次更新年費、有效期、卡類別或刪除卡片。"
+          }
+        }
+      }
+    },
+    "卡片提醒涵盖账单日、还款日、年费和有效期。": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "卡片提醒涵蓋帳單日、還款日、年費和有效期。"
+          }
+        }
+      }
+    },
+    "允许系统通知后，提醒会提前排程；即使应用退出，macOS 仍可按计划投递。": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "允許系統通知後，提醒會提前排程；即使應用結束，macOS 仍可按計畫投遞。"
+          }
+        }
+      }
+    },
+    "WebDAV 使用同步密钥加密，四端可共享同一份同步账本。": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "WebDAV 使用同步金鑰加密，四端可共用同一份同步帳本。"
+          }
+        }
+      }
+    },
+    "可开启密码和 Touch ID，保护本机卡片隐私。": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "可開啟密碼和 Touch ID，保護本機卡片隱私。"
+          }
+        }
+      }
+    },
+    "卡片详情中按 ⌘E 编辑，Esc 关闭弹窗。": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "卡片詳情中按 ⌘E 編輯，Esc 關閉彈窗。"
+          }
+        }
+      }
+    },
+    "请勿将同步密钥、完整卡号或 CVV 分享给他人。": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請勿將同步金鑰、完整卡號或 CVV 分享給他人。"
           }
         }
       }

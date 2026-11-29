@@ -3,7 +3,6 @@ import Foundation
 public class LocalStorageManager {
     private static let appFolderName = "CardWallet"
     private static let cardFileName = "cards.json"
-    private static let writeQueue = DispatchQueue(label: "com.applist.credit-card-ios.local-storage", qos: .utility)
 
     private static func getDocumentDirectory() -> URL {
         let paths = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)
@@ -28,12 +27,6 @@ public class LocalStorageManager {
         } catch {
             print("写入本地加密卡片数据失败: \(error.localizedDescription)")
             return false
-        }
-    }
-
-    public static func writeInBackground(cards: [SharedCard]) {
-        writeQueue.async {
-            _ = write(cards: cards)
         }
     }
 

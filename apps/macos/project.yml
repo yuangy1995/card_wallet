@@ -30,6 +30,9 @@ targets:
       - path: Domain
       - path: Features
       - path: Resources
+        excludes:
+          - AppIcon.png
+          - "**/.gitkeep"
     dependencies:
       - package: CryptoSwift
       - package: Sparkle
@@ -56,6 +59,8 @@ targets:
     deploymentTarget: "14.0"
     sources:
       - path: Tests
+      - path: Resources/AppIcon.png
+        buildPhase: resources
       - path: ../../contracts/card-wallet/fixtures
         type: folder
         buildPhase: resources

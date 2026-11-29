@@ -110,7 +110,7 @@ private struct WebDAVStatusPanel: View {
                     if let bytes = bridge.syncProgress.transferredBytes, let total = bridge.syncProgress.totalBytes, total > 0 {
                         Text("\(ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file)) / \(ByteCountFormatter.string(fromByteCount: total, countStyle: .file))")
                     }
-                    Text("已用时 \(Int(bridge.syncElapsedSeconds)) 秒").monospacedDigit()
+                    Text("已用时 \(safeSeconds(bridge.syncElapsedSeconds, roundingUp: false)) 秒").monospacedDigit()
                 }
                 .font(.caption).foregroundStyle(.secondary)
             } else if let date = bridge.lastConvergenceAt {
@@ -141,7 +141,7 @@ private struct SyncHistoryDetail: View {
                 HStack {
                     WalletFieldValue(title: "上传备份", value: entry.uploadedFile == nil ? "0" : "1")
                     WalletFieldValue(title: "读取备份", value: entry.downloadedFiles.count.formatted())
-                    WalletFieldValue(title: "耗时", value: String(localized: "\(Int(ceil(entry.durationSeconds))) 秒"))
+                    WalletFieldValue(title: "耗时", value: String(localized: "\(safeSeconds(entry.durationSeconds, roundingUp: true)) 秒"))
                 }
                 Divider()
                 changeGroup("本机变更", changes: entry.localChanges)
@@ -191,4 +191,10 @@ private struct SyncHistoryDetail: View {
             }
         }
     }
+}
+
+private func safeSeconds(_ value: Double, roundingUp: Bool) -> Int {
+    guard value.isFinite, value > 0 else { return 0 }
+    let rounded = roundingUp ? ceil(value) : floor(value)
+    return Int(min(rounded, Double(Int.max)))
 }

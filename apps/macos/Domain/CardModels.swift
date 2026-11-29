@@ -55,6 +55,27 @@ public enum CardBrand: String, Codable, CaseIterable, Sendable {
         case .unknown: return "未知卡片"
         }
     }
+
+    public var searchKeywords: String {
+        switch self {
+        case .visa: return "visa 维萨 維薩"
+        case .mastercard: return "mastercard 万事达 萬事達"
+        case .amex: return "amex american express 美国运通 美國運通 运通 運通"
+        case .discover: return "discover 发现 發現"
+        case .dinersClub: return "diners diners club 大莱 大萊"
+        case .unionpay: return "unionpay 银联 銀聯"
+        case .jcb: return "jcb"
+        case .unknown: return ""
+        }
+    }
+}
+
+private struct LossyCardImageAsset: Decodable {
+    let value: CardImageAsset?
+
+    init(from decoder: Decoder) {
+        self.value = try? CardImageAsset(from: decoder)
+    }
 }
 
 /// 跨端同步、真正进入主数据模型的卡片实体 (对应 Web 端 SharedCard 规范)
@@ -229,8 +250,8 @@ public struct SharedCard: Codable, Identifiable, Hashable, Sendable {
 
         self.id = Self.decodeString(container, forKey: .id) ?? UUID().uuidString
         self.cardCategory = Self.normalizeCardCategory(Self.decodeString(container, forKey: .cardCategory) ?? "credit")
-        self.country = Self.decodeString(container, forKey: .country) ?? "中国"
-        self.bank = Self.decodeString(container, forKey: .bank) ?? "未知银行"
+        self.country = Self.decodeString(container, forKey: .country) ?? ""
+        self.bank = Self.decodeString(container, forKey: .bank) ?? ""
         self.cardNumber = Self.decodeString(container, forKey: .cardNumber) ?? ""
         self.alias = Self.decodeString(container, forKey: .alias)
         self.level = Self.decodeString(container, forKey: .level)
@@ -249,7 +270,11 @@ public struct SharedCard: Codable, Identifiable, Hashable, Sendable {
         self.remark = Self.decodeString(container, forKey: .remark)
         self.lastModifyTime = Self.decodeTimestamp(container, forKey: .lastModifyTime) ?? DataMigrationManager.currentTimestampMilliseconds()
         self.isSharedLimit = Self.decodeBool(container, forKey: .isSharedLimit) ?? true
-        self.cardImages = (try? container.decode([CardImageAsset].self, forKey: .cardImages)) ?? []
+        if let lossyImages = try? container.decode([LossyCardImageAsset].self, forKey: .cardImages) {
+            self.cardImages = lossyImages.compactMap(\.value)
+        } else {
+            self.cardImages = []
+        }
         self.extraFields = try CardFutureFields.decode(from: decoder, known: Self.knownFieldNames)
     }
 
@@ -289,7 +314,7 @@ public struct SharedCard: Codable, Identifiable, Hashable, Sendable {
             return String(value)
         }
         if let value = try? container.decode(Double.self, forKey: key) {
-            if value.rounded() == value {
+            if value.isFinite, value.rounded() == value, value >= Double(Int64.min), value < Double(Int64.max) {
                 return String(Int64(value))
             }
             return String(value)
@@ -340,41 +365,6 @@ public struct SharedCard: Codable, Identifiable, Hashable, Sendable {
             if ["false", "0", "no"].contains(lower) { return false }
         }
         return nil
-    }
-}
-
-/// 上传到云端的跨端共享备份包结构
-public struct SharedBackupPayload: Codable {
-    public let schemaVersion: String
-    public let exportedAt: String
-    public let source: String
-    public let cards: [SharedCard]
-    public let deletedCardIds: [String]
-    
-    public init(cards: [SharedCard]) {
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.dateFormat = "yyyy-MM-dd HH:mm:ss"
-        
-        self.schemaVersion = "2.0.0"
-        self.exportedAt = formatter.string(from: Date())
-        self.source = "macos"
-        self.cards = cards
-        self.deletedCardIds = []
-    }
-}
-
-/// 客户端本地专有元数据，不随 WebDAV 同步
-public struct CardAppMeta: Codable, Identifiable {
-    public var id: String { cardId }
-    public var cardId: String
-    public var createTime: String?
-    public var localFlags: [String: String]?
-    
-    public init(cardId: String, createTime: String? = nil, localFlags: [String: String]? = nil) {
-        self.cardId = cardId
-        self.createTime = createTime
-        self.localFlags = localFlags
     }
 }
 

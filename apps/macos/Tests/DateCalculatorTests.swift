@@ -1,5 +1,5 @@
 import XCTest
-import CreditCardMac
+@testable import CreditCardMac
 
 final class DateCalculatorTests: XCTestCase {
     
@@ -49,5 +49,47 @@ final class DateCalculatorTests: XCTestCase {
         
         // 3. 空值处理
         XCTAssertFalse(DateCalculator.isNearAnnualFeeDate(nil))
+    }
+
+    func testCrossMonthNextDueDateReminderAndEqualBillDueDay() throws {
+        var calendar = Calendar.current
+        calendar.timeZone = TimeZone.current
+        let sep10 = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 9, day: 10, hour: 12)))
+        let crossMonthCard = SharedCard(
+            id: "cross-month",
+            country: "中国",
+            bank: "招商银行",
+            cardNumber: "4111111111111111",
+            accountBillDate: "25",
+            dueDate: "15"
+        )
+
+        let reminders = DateCalculator.billingCycleReminders(for: crossMonthCard, now: sep10)
+        let repayment = try XCTUnwrap(reminders.first { $0.kind == .repayment })
+        XCTAssertEqual(repayment.days, 5)
+        XCTAssertEqual(DateCalculator.formatDate(repayment.date), "2026-09-15")
+
+        let sep16 = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 9, day: 16, hour: 12)))
+        let sameDayCard = SharedCard(
+            id: "same-day",
+            country: "中国",
+            bank: "招商银行",
+            cardNumber: "4111111111112222",
+            accountBillDate: "15",
+            dueDate: "15"
+        )
+        let oct10 = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 10, day: 10, hour: 12)))
+        XCTAssertTrue(DateCalculator.billingCycleReminders(for: sameDayCard, now: sep16).isEmpty)
+        let octRepayment = try XCTUnwrap(DateCalculator.billingCycleReminders(for: sameDayCard, now: oct10).first { $0.kind == .repayment })
+        XCTAssertEqual(octRepayment.days, 5)
+        XCTAssertEqual(DateCalculator.formatDate(octRepayment.date), "2026-10-15")
+    }
+
+    func testCardExpiryRemainsValidThroughEndOfExpiryMonth() throws {
+        let calendar = Calendar.current
+        let lastDayOfSep = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 9, day: 30, hour: 12)))
+        let firstDayOfOct = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 10, day: 1, hour: 12)))
+        XCTAssertEqual(DateCalculator.cardExpiryStatus(valid: "09/26", now: lastDayOfSep), .soonExpiring)
+        XCTAssertEqual(DateCalculator.cardExpiryStatus(valid: "09/26", now: firstDayOfOct), .expired)
     }
 }

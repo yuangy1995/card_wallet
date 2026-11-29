@@ -2,9 +2,6 @@ import SwiftUI
 import PhotosUI
 import UIKit
 import Vision
-#if ENABLE_NFC_CARD_READER && canImport(CoreNFC)
-import CoreNFC
-#endif
 
 struct CardEditView: View {
     @Environment(\.dismiss) private var dismiss
@@ -16,6 +13,7 @@ struct CardEditView: View {
     var onSubmit: @MainActor (SharedCard) async throws -> Void
 
     // 表单状态
+    @State private var didLoad = false
     @State private var cardCategory = "credit"
     @State private var country = ""
     @State private var bank = ""
@@ -27,7 +25,7 @@ struct CardEditView: View {
     @State private var cvv = ""
     @State private var valid = ""
     @State private var annualFeeText = ""
-    @State private var isQualified = ""
+    @State private var isQualified = "2"
     @State private var isUltimateFreeFee = false
     @State private var nextAnnualFeeCollectionTime: Date?
     @State private var lastTime: Date?
@@ -54,24 +52,12 @@ struct CardEditView: View {
     @State private var feedbackTitle = ""
     @State private var feedbackMessage = ""
     @State private var showFeedbackAlert = false
-    #if ENABLE_NFC_CARD_READER
-    @State private var nfcReader: Any? = nil
-    #endif
 
     enum EditStep {
-        #if ENABLE_NFC_CARD_READER
-        case scanNFC
-        #endif
         case scanCamera
         case form
     }
     @State private var currentStep: EditStep = .form
-    #if ENABLE_NFC_CARD_READER
-    @State private var nfcWaveScale1: CGFloat = 1.0
-    @State private var nfcWaveOpacity1: Double = 1.0
-    @State private var nfcWaveScale2: CGFloat = 1.0
-    @State private var nfcWaveOpacity2: Double = 1.0
-    #endif
 
     @State private var showNextFeeDatePicker = false
     @State private var showLastTimePicker = false
@@ -171,10 +157,6 @@ struct CardEditView: View {
 
     private var navigationTitleText: String {
         switch currentStep {
-        #if ENABLE_NFC_CARD_READER
-        case .scanNFC:
-            return "NFC 刷卡录入"
-        #endif
         case .scanCamera:
             return "相机拍照录入"
         case .form:
@@ -185,10 +167,6 @@ struct CardEditView: View {
     var body: some View {
         Group {
             switch currentStep {
-            #if ENABLE_NFC_CARD_READER
-            case .scanNFC:
-                nfcScanLayoutView
-            #endif
             case .scanCamera:
                 cameraScanLayoutView
             case .form:
@@ -212,11 +190,18 @@ struct CardEditView: View {
                 }
             }
         }
-        .onAppear { isActive = true; viewSession = SyncCoordinator.shared.currentSession; setupInitialValues() }
+        .onAppear {
+            isActive = true
+            viewSession = SyncCoordinator.shared.currentSession
+            if !didLoad {
+                didLoad = true
+                setupInitialValues()
+            }
+        }
         .onDisappear {
             isActive = false
             photoImportTask?.cancel(); scanTask?.cancel(); saveTask?.cancel()
-            selectedPhotoItems = []; scanPhotoItem = nil; cardImages = []
+            selectedPhotoItems = []; scanPhotoItem = nil
         }
         .onChange(of: selectedPhotoItems) { _, newItems in
             photoImportTask?.cancel()
@@ -257,8 +242,10 @@ struct CardEditView: View {
                 financialInfoSection
             }
 
-            // 账单信息
-            billingSection
+            // 账单信息（仅信用卡）
+            if cardCategory != "debit" {
+                billingSection
+            }
 
             // 年费信息（仅信用卡）
             if cardCategory != "debit" {
@@ -285,116 +272,14 @@ struct CardEditView: View {
                 Text("储蓄卡").tag("debit")
             }
             .pickerStyle(.segmented)
-            .onChange(of: cardCategory) { _, _ in
+            .onChange(of: cardCategory) { _, newValue in
+                if newValue != "debit", !isUltimateFreeFee, isQualified.isEmpty {
+                    isQualified = "2"
+                }
                 checkExistingSharedLimit()
             }
         }
     }
-
-    #if ENABLE_NFC_CARD_READER
-    // MARK: - NFC 扫描页面
-    private var nfcScanLayoutView: some View {
-        VStack(spacing: 24) {
-            Spacer()
-            
-            // 顶层动画指示
-            VStack(spacing: 12) {
-                Text("NFC 刷卡录入")
-                    .font(.system(.title2, weight: .bold))
-                    .foregroundColor(.primary)
-                Text("请将您的卡片贴在手机背面 NFC 感应区")
-                    .font(.system(size: 14))
-                    .foregroundColor(.secondary)
-            }
-            
-            Spacer()
-            
-            // NFC 动画与雷达波纹效果
-            ZStack {
-                // 波纹 1
-                Circle()
-                    .stroke(Color.blue.opacity(0.15), lineWidth: 2)
-                    .frame(width: 200, height: 200)
-                    .scaleEffect(nfcWaveScale1)
-                    .opacity(nfcWaveOpacity1)
-                
-                // 波纹 2
-                Circle()
-                    .stroke(Color.blue.opacity(0.25), lineWidth: 2)
-                    .frame(width: 140, height: 140)
-                    .scaleEffect(nfcWaveScale2)
-                    .opacity(nfcWaveOpacity2)
-                
-                // 中心图标
-                ZStack {
-                    Circle()
-                        .fill(Color.blue.opacity(0.1))
-                        .frame(width: 90, height: 90)
-                    Image(systemName: "wave.3.right.circle.fill")
-                        .font(.system(size: 48, weight: .bold))
-                        .foregroundColor(.blue)
-                }
-            }
-            .onAppear {
-                animateNfcWaves()
-            }
-            
-            Spacer()
-            
-            // 操作提示和开始读取按钮
-            VStack(spacing: 16) {
-                if nfcAvailable {
-                    Button {
-                        startNFCSession()
-                    } label: {
-                        Text("点击开始读取 NFC")
-                            .font(.system(.body, weight: .semibold))
-                            .foregroundColor(.white)
-                            .padding(.horizontal, 32)
-                            .padding(.vertical, 14)
-                            .background(Color.blue, in: RoundedRectangle(cornerRadius: 24))
-                    }
-                    .buttonStyle(.plain)
-                } else {
-                    Text("当前设备不支持 NFC（模拟器不可用）")
-                        .font(.system(size: 13, weight: .medium))
-                        .foregroundColor(.orange)
-                        .padding(.horizontal, 16)
-                        .padding(.vertical, 8)
-                        .background(Color.orange.opacity(0.1), in: RoundedRectangle(cornerRadius: 12))
-                }
-            }
-            
-            Spacer()
-            
-            // 底部自由切换行
-            HStack(spacing: 28) {
-                if cameraAvailable {
-                    Button {
-                        withAnimation { currentStep = .scanCamera }
-                    } label: {
-                        Label("📷 相机扫描", systemImage: "camera.viewfinder")
-                            .font(.system(size: 14, weight: .semibold))
-                            .foregroundColor(.blue)
-                    }
-                    .buttonStyle(.plain)
-                }
-                
-                Button {
-                    withAnimation { currentStep = .form }
-                } label: {
-                    Label("✍️ 手动录入", systemImage: "square.and.pencil")
-                        .font(.system(size: 14, weight: .semibold))
-                        .foregroundColor(.blue)
-                }
-                .buttonStyle(.plain)
-            }
-            .padding(.bottom, 32)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Color(.systemGroupedBackground))
-    }
-    #endif
 
     // MARK: - 相机扫描页面
     private var cameraScanLayoutView: some View {
@@ -484,19 +369,6 @@ struct CardEditView: View {
             
             // 底部自由切换行
             HStack(spacing: 28) {
-                #if ENABLE_NFC_CARD_READER
-                if nfcAvailable {
-                    Button {
-                        withAnimation { currentStep = .scanNFC }
-                    } label: {
-                        Label("📶 NFC 扫描", systemImage: "wave.3.right.circle")
-                            .font(.system(size: 14, weight: .semibold))
-                            .foregroundColor(.blue)
-                    }
-                    .buttonStyle(.plain)
-                }
-                #endif
-                
                 Button {
                     withAnimation { currentStep = .form }
                 } label: {
@@ -519,25 +391,6 @@ struct CardEditView: View {
             endPoint: .bottomTrailing
         )
     }
-
-    #if ENABLE_NFC_CARD_READER
-    private func animateNfcWaves() {
-        nfcWaveScale1 = 0.8
-        nfcWaveOpacity1 = 1.0
-        nfcWaveScale2 = 0.8
-        nfcWaveOpacity2 = 1.0
-        
-        withAnimation(.easeOut(duration: 2.0).repeatForever(autoreverses: false)) {
-            nfcWaveScale1 = 1.6
-            nfcWaveOpacity1 = 0.0
-        }
-        
-        withAnimation(.easeOut(duration: 2.0).delay(0.8).repeatForever(autoreverses: false)) {
-            nfcWaveScale2 = 1.6
-            nfcWaveOpacity2 = 0.0
-        }
-    }
-    #endif
 
     // MARK: - 基础信息
     private var basicInfoSection: some View {
@@ -576,32 +429,15 @@ struct CardEditView: View {
                         cardNumber = newValue.filter { $0.isNumber }
                     }
                 
-                if mode == "add" && scanEntryAvailable {
-                    HStack(spacing: 12) {
-                        if cameraAvailable {
-                            Button {
-                                withAnimation { currentStep = .scanCamera }
-                            } label: {
-                                Image(systemName: "camera.viewfinder")
-                                    .foregroundColor(.blue)
-                                    .font(.system(size: 16, weight: .semibold))
-                            }
-                            .buttonStyle(.plain)
-                        }
-                        
-                        #if ENABLE_NFC_CARD_READER
-                        if nfcAvailable {
-                            Button {
-                                withAnimation { currentStep = .scanNFC }
-                            } label: {
-                                Image(systemName: "wave.3.right")
-                                    .foregroundColor(.blue)
-                                    .font(.system(size: 16, weight: .semibold))
-                            }
-                            .buttonStyle(.plain)
-                        }
-                        #endif
+                if mode == "add" && cameraAvailable {
+                    Button {
+                        withAnimation { currentStep = .scanCamera }
+                    } label: {
+                        Image(systemName: "camera.viewfinder")
+                            .foregroundColor(.blue)
+                            .font(.system(size: 16, weight: .semibold))
                     }
+                    .buttonStyle(.plain)
                     .padding(.leading, 8)
                 }
             }
@@ -811,33 +647,14 @@ struct CardEditView: View {
                     .font(.footnote)
                     .foregroundColor(.secondary)
             } else {
-                Text("共 \(cardImages.count) 张图片 · 附件总大小 \(formatFileSize(cardImages.reduce(0) { $0 + imageByteSize($1) }))")
+                Text("共 \(cardImages.count) 张图片 · 附件总大小 \(CardImageSizing.formattedSize(cardImages.reduce(0) { $0 + CardImageSizing.byteCount($1) }))")
                     .font(.footnote)
                     .foregroundColor(.secondary)
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 12) {
                         ForEach(cardImages) { image in
                             VStack(alignment: .leading, spacing: 6) {
-                                if let uiImage = uiImage(from: image) {
-                                    Image(uiImage: uiImage)
-                                        .resizable()
-                                        .scaledToFill()
-                                        .frame(width: 150, height: 96)
-                                        .clipShape(RoundedRectangle(cornerRadius: 10))
-                                        .overlay {
-                                            RoundedRectangle(cornerRadius: 10)
-                                                .stroke(Color.secondary.opacity(0.25), lineWidth: 1)
-                                        }
-                                } else {
-                                    RoundedRectangle(cornerRadius: 10)
-                                        .fill(Color.secondary.opacity(0.15))
-                                        .frame(width: 150, height: 96)
-                                        .overlay {
-                                            Text("无法预览")
-                                                .font(.footnote)
-                                                .foregroundColor(.secondary)
-                                        }
-                                }
+                                CachedCardThumbnailView(asset: image, width: 150, height: 96)
 
                                 HStack(spacing: 8) {
                                     Text(image.name.isEmpty ? image.source : image.name)
@@ -854,11 +671,11 @@ struct CardEditView: View {
                                 }
                                 .frame(width: 150)
 
-                                Text("上传时间 \(formatImageUploadTime(image.createdAt))")
+                                Text("上传时间 \(CardImageSizing.formattedUploadTime(image.createdAt))")
                                     .font(.caption2)
                                     .foregroundColor(.secondary)
                                     .lineLimit(1)
-                                Text("文件大小 \(formatFileSize(imageByteSize(image)))")
+                                Text("文件大小 \(CardImageSizing.formattedSize(CardImageSizing.byteCount(image)))")
                                     .font(.caption2)
                                     .foregroundColor(.secondary)
                             }
@@ -1010,9 +827,9 @@ struct CardEditView: View {
     }
 
     private func formatEditableAmount(_ value: Double?) -> String {
-        guard let value, value > 0 else { return "" }
-        if value.rounded(.towardZero) == value {
-            return String(Int(value))
+        guard let value, value.isFinite, value > 0 else { return "" }
+        if value.rounded(.towardZero) == value, value >= Double(Int64.min), value < Double(Int64.max) {
+            return String(Int64(value))
         }
         return String(value)
     }
@@ -1039,7 +856,7 @@ struct CardEditView: View {
                 mimeType: payload.mimeType,
                 data: "data:\(payload.mimeType);base64,\(payload.data.base64EncodedString())",
                 source: "ios_upload",
-                name: "card_image_\(cardImages.count + imported.count + index + 1).jpg"
+                name: "card_image_\(cardImages.count + index + 1).jpg"
             ))
         }
         guard !Task.isCancelled, isActive, viewSession?.isValid == true else { return }
@@ -1059,30 +876,6 @@ struct CardEditView: View {
     private func normalizedImagePayload(from data: Data) -> (data: Data, mimeType: String)? {
         guard let jpeg = CardImagePolicy.jpeg(from: data) else { return nil }
         return (jpeg, "image/jpeg")
-    }
-
-    private func uiImage(from asset: CardImageAsset) -> UIImage? {
-        let base64 = asset.data.components(separatedBy: "base64,").last ?? asset.data
-        guard let data = Data(base64Encoded: base64) else { return nil }
-        return UIImage(data: data)
-    }
-
-    private func imageByteSize(_ asset: CardImageAsset) -> Int64 {
-        let base64 = asset.data.components(separatedBy: "base64,").last ?? asset.data
-        return Int64(Data(base64Encoded: base64, options: .ignoreUnknownCharacters)?.count ?? 0)
-    }
-
-    private func formatFileSize(_ bytes: Int64) -> String {
-        ByteCountFormatter.string(fromByteCount: max(0, bytes), countStyle: .file)
-    }
-
-    private func formatImageUploadTime(_ timestamp: Double) -> String {
-        guard timestamp > 0 else { return "未知" }
-        let seconds = timestamp < 1_000_000_000_000 ? timestamp : timestamp / 1000
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "zh_CN")
-        formatter.dateFormat = "yyyy-MM-dd HH:mm"
-        return formatter.string(from: Date(timeIntervalSince1970: seconds))
     }
 
     private func scanSelectedPhoto(_ item: PhotosPickerItem?) async {
@@ -1170,66 +963,9 @@ struct CardEditView: View {
         }
     }
 
-    private var scanEntryAvailable: Bool {
-        #if ENABLE_NFC_CARD_READER
-        return cameraAvailable || nfcAvailable
-        #else
-        return cameraAvailable
-        #endif
-    }
-
-    #if ENABLE_NFC_CARD_READER
-    private var nfcAvailable: Bool {
-        #if targetEnvironment(simulator)
-        return false
-        #elseif canImport(CoreNFC)
-        return NFCTagReaderSession.readingAvailable
-        #else
-        return false
-        #endif
-    }
-    #endif
-
     private var cameraAvailable: Bool {
         UIImagePickerController.isSourceTypeAvailable(.camera)
     }
-
-    #if ENABLE_NFC_CARD_READER
-    private func startNFCSession() {
-        #if canImport(CoreNFC)
-        let reader = NFCCardReader()
-        self.nfcReader = reader
-        reader.startReading { result in
-            DispatchQueue.main.async {
-                switch result {
-                case .success(let (pan, exp)):
-                    self.cardNumber = pan
-                    if let exp = exp {
-                        if exp.count == 4 {
-                            let yy = exp.prefix(2)
-                            let mm = exp.suffix(2)
-                            self.valid = "\(mm)/\(yy)"
-                        }
-                    }
-                    showFeedback(title: "读取成功", message: "已成功读取卡片数据。请核对后保存。")
-                    withAnimation {
-                        currentStep = .form
-                    }
-                case .failure(let error):
-                    if let nfcError = error as? NFCReaderError {
-                        if nfcError.code != .readerSessionInvalidationErrorUserCanceled {
-                            showFeedback(title: "读取未完成", message: error.localizedDescription)
-                        }
-                    } else {
-                        showFeedback(title: "读取失败", message: error.localizedDescription)
-                    }
-                }
-                self.nfcReader = nil
-            }
-        }
-        #endif
-    }
-    #endif
 
     private func showFeedback(title: String, message: String) {
         feedbackTitle = title
@@ -1253,21 +989,7 @@ struct CardEditView: View {
     // MARK: - Setup
     private func setupInitialValues() {
         if mode == "add" && currentStep == .form {
-            #if ENABLE_NFC_CARD_READER
-            if nfcAvailable {
-                currentStep = .scanNFC
-            } else if cameraAvailable {
-                currentStep = .scanCamera
-            } else {
-                currentStep = .form
-            }
-            #else
-            if cameraAvailable {
-                currentStep = .scanCamera
-            } else {
-                currentStep = .form
-            }
-            #endif
+            currentStep = cameraAvailable ? .scanCamera : .form
         }
         
         if let card = cardToEdit {
@@ -1282,8 +1004,9 @@ struct CardEditView: View {
             cvv = card.cvv ?? ""
             valid = card.valid ?? ""
             annualFeeText = formatEditableAmount(card.annualFee)
-            isQualified = card.isQualified ?? ""
-            isUltimateFreeFee = card.isQualified == "3"
+            let rawQualified = card.isQualified ?? ""
+            isUltimateFreeFee = rawQualified == "3"
+            isQualified = rawQualified.isEmpty ? (card.cardCategory == "debit" ? "" : "2") : rawQualified
             nextAnnualFeeCollectionTime = DataMigrationManager.date(fromTimestamp: card.nextAnnualFeeCollectionTime)
             lastTime = DataMigrationManager.date(fromTimestamp: card.lastTime)
             accountBillDate = card.accountBillDate ?? ""
@@ -1297,7 +1020,7 @@ struct CardEditView: View {
             cardCategory = initialCardCategory == "debit" ? "debit" : "credit"
             country = ""
             type = ""
-            isQualified = ""
+            isQualified = cardCategory == "debit" ? "" : "2"
             billingDaySpendingToNextBill = true
             isSharedLimit = true
             cardImages = []
@@ -1336,26 +1059,6 @@ private struct DatePickerSheet: View {
         }
         .presentationDetents([.medium])
         .onAppear { selectedDate = date ?? Date() }
-    }
-}
-
-private struct ScanActionLabel: View {
-    let title: String
-    let systemImage: String
-
-    var body: some View {
-        HStack(spacing: 8) {
-            Image(systemName: systemImage)
-                .font(.system(size: 17, weight: .semibold))
-            Text(title)
-                .font(.system(.subheadline, weight: .semibold))
-                .lineLimit(1)
-                .minimumScaleFactor(0.85)
-        }
-        .foregroundStyle(Color.blue)
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 12)
-        .background(Color.blue.opacity(0.11), in: RoundedRectangle(cornerRadius: 14))
     }
 }
 
@@ -1457,7 +1160,7 @@ private enum CardImageTextScanner {
 
     private static func extractExpiry(from lines: [String]) -> String? {
         let joined = lines.joined(separator: " ")
-        let candidates = regexMatches(pattern: "(0[1-9]|1[0-2])\\s*[/\\-]\\s*(\\d{2}|\\d{4})", in: joined)
+        let candidates = regexMatches(pattern: "(0[1-9]|1[0-2])\\s*[/\\-]\\s*(\\d{4}|\\d{2})", in: joined)
         for candidate in candidates {
             let digits = candidate.filter(\.isNumber)
             if digits.count == 4 {

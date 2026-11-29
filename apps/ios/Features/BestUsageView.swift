@@ -16,7 +16,7 @@ struct BestUsageView: View {
             (card: card, days: DateCalculator.calculateInterestFreeDays(card: card, today: today))
         }
         .filter { $0.days != -1 }
-        .sorted { $0.days > $1.days }
+        .sorted { $0.days != $1.days ? $0.days > $1.days : $0.card.id < $1.card.id }
     }
 
     // 未配置账单信息的卡片
@@ -160,41 +160,7 @@ struct BestUsageView: View {
     // MARK: - 数据保存提交
     private func commitSubmittedCard(_ submittedCard: SharedCard, previousCard: SharedCard?) async throws {
         _ = try await syncCoordinator.mutateCards { latest in
-        var allCards = latest
-        var finalCard = submittedCard
-        let now = DataMigrationManager.currentTimestampMilliseconds()
-        finalCard.lastModifyTime = now
-
-        if let index = allCards.firstIndex(where: { $0.id == finalCard.id }) {
-            allCards[index] = finalCard
-        } else {
-            allCards.append(finalCard)
-        }
-
-
-
-        if finalCard.cardCategory != "debit",
-           finalCard.isSharedLimit,
-           !finalCard.bank.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
-           !finalCard.country.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            let finalType = (finalCard.type ?? "").trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
-            for index in allCards.indices where allCards[index].id != finalCard.id {
-                let itemType = (allCards[index].type ?? "").trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
-                guard allCards[index].cardCategory != "debit",
-                      allCards[index].isSharedLimit,
-                      allCards[index].country == finalCard.country,
-                      itemType == finalType,
-                      BankNameNormalizer.namesReferToSameBank(allCards[index].bank, finalCard.bank) else {
-                    continue
-                }
-                allCards[index].limit = finalCard.limit
-                allCards[index].type = finalCard.type
-                allCards[index].lastTime = finalCard.lastTime
-                allCards[index].lastModifyTime = now
-            }
-        }
-
-        return allCards
+            CardEditing.applySubmission(submittedCard, previous: previousCard, to: latest)
         }
     }
 }

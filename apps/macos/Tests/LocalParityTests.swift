@@ -77,9 +77,22 @@ final class CardFutureFieldsTests: XCTestCase {
         XCTAssertEqual(decoded.card?.cardImages, card.cardImages)
     }
     func testLegacyDictionaryBackupImportPreservesOpaqueFields() throws {
-        let cards = try XCTUnwrap(DataMigrationManager.cardsFromBackupJSON("[" + String(decoding: fixtureData(), as: UTF8.self) + "]"))
+        let raw = try XCTUnwrap(try JSONSerialization.jsonObject(with: fixtureData()) as? [String: Any])
+        let migrated = DataMigrationManager.migrateSingleCard(raw)
         let original = try JSONDecoder().decode(SharedCard.self, from: fixtureData())
-        XCTAssertEqual(cards.first?.extraFields, original.extraFields)
-        XCTAssertEqual(cards.first?.cardImages.first?.extraFields, original.cardImages.first?.extraFields)
+        XCTAssertEqual(migrated.extraFields, original.extraFields)
+        XCTAssertEqual(migrated.cardImages.first?.extraFields, original.cardImages.first?.extraFields)
+    }
+    func testMigrationIgnoresNSNullDatesAndUsesEmptyCountryAndBank() {
+        let migrated = DataMigrationManager.migrateSingleCard([
+            "id": "null-dates",
+            "cardNumber": "4111111111111111",
+            "accountBillDate": NSNull(),
+            "dueDate": NSNull()
+        ])
+        XCTAssertEqual(migrated.country, "")
+        XCTAssertEqual(migrated.bank, "")
+        XCTAssertEqual(migrated.accountBillDate, "")
+        XCTAssertEqual(migrated.dueDate, "")
     }
 }
