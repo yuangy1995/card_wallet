@@ -19,4 +19,13 @@ class SyncTimeTest {
             TimeZone.setDefault(originalTimeZone)
         }
     }
+
+    @Test
+    fun parseMillisHandlesOffsetsAndVariableFractionalSeconds() {
+        val utcZero = SyncTime.parseMillis("2026-09-01T00:00:00.000Z")
+        assertEquals(utcZero, SyncTime.parseMillis("2026-09-01T08:00:00+08:00"))
+        assertEquals(utcZero, SyncTime.parseMillis("2026-09-01T08:00:00+0800"))
+        assertEquals(utcZero!! + 500L, SyncTime.parseMillis("2026-09-01T00:00:00.5Z"))
+        assertEquals(utcZero + 123L, SyncTime.parseMillis("2026-09-01T00:00:00.123456Z"))
+    }
 }

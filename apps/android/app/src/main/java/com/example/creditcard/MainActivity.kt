@@ -4,7 +4,9 @@ import android.app.PendingIntent
 import android.content.Intent
 import android.nfc.NfcAdapter
 import android.nfc.Tag
+import android.os.Build
 import android.os.Bundle
+import android.view.WindowManager
 import android.widget.Toast
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -36,7 +38,10 @@ import com.example.creditcard.utils.ThemeManager
 
 import com.example.creditcard.utils.EmvCardReader
 import com.example.creditcard.utils.NfcScannerManager
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * 主页面 Activity，按页面需求启停 NFC 前台事件捕捉与分发
@@ -47,9 +52,14 @@ class MainActivity : FragmentActivity() {
     private var pendingIntent: PendingIntent? = null
     private var isActivityResumed = false
     private var isNfcDispatchEnabled = false
+    private var nfcReadJob: Job? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        window.setFlags(
+            WindowManager.LayoutParams.FLAG_SECURE,
+            WindowManager.LayoutParams.FLAG_SECURE
+        )
 
         // 1. 初始化本地主题偏好及数据仓库
         ThemeManager.init(this)
@@ -61,10 +71,9 @@ class MainActivity : FragmentActivity() {
         // 2. 初始化 NFC 适配器及前台调度意图
         nfcAdapter = NfcAdapter.getDefaultAdapter(this)
         val intent = Intent(this, javaClass).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)
-        pendingIntent = PendingIntent.getActivity(
-            this, 0, intent,
-            PendingIntent.FLAG_MUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
-        )
+        val pendingFlags = PendingIntent.FLAG_UPDATE_CURRENT or
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) PendingIntent.FLAG_MUTABLE else 0
+        pendingIntent = PendingIntent.getActivity(this, 0, intent, pendingFlags)
 
         lifecycleScope.launch {
             NfcScannerManager.readerEnabled.collect {
@@ -73,6 +82,9 @@ class MainActivity : FragmentActivity() {
         }
         lifecycleScope.launch {
             SecurityLockManager.state.collect {
+                if (it.locked) {
+                    CardFormPrefillStore.clear()
+                }
                 SyncCoordinator.setSuspended(applicationContext, it.locked)
                 updateNfcForegroundDispatch()
             }
@@ -158,6 +170,8 @@ class MainActivity : FragmentActivity() {
     }
 
     private fun disableNfcForegroundDispatch() {
+        nfcReadJob?.cancel()
+        nfcReadJob = null
         if (!isNfcDispatchEnabled) return
         try {
             nfcAdapter?.disableForegroundDispatch(this)
@@ -185,40 +199,53 @@ class MainActivity : FragmentActivity() {
             NfcAdapter.ACTION_TECH_DISCOVERED == action ||
             NfcAdapter.ACTION_TAG_DISCOVERED == action) {
             
-            // 1. 获取物理卡片标识 (UID) 或是 EMV 实体
+            // 1. 获取 EMV 实体卡片
             val tag = IntentCompat.getParcelableExtra(intent, NfcAdapter.EXTRA_TAG, Tag::class.java)
-            val tagIdBytes = tag?.id
-            val tagIdHex = tagIdBytes?.joinToString("") { String.format("%02X", it) } ?: "UNKNOWN"
 
             if (tag != null) {
                 // 启动前分发正在读取状态
                 NfcScannerManager.onReadingStarted()
-                // 启动后台子线程进行 IsoDep 卡片 APDU 交互
-                Thread {
-                    val cardInfo = EmvCardReader.readCard(tag)
-                    runOnUiThread {
-                        if (!isActivityResumed || SecurityLockManager.state.value.locked) {
-                            NfcScannerManager.onReadingFinished(false)
-                            return@runOnUiThread
+                nfcReadJob?.cancel()
+                nfcReadJob = lifecycleScope.launch {
+                    var finishedNotified = false
+                    try {
+                        val cardInfo = withContext(Dispatchers.IO) {
+                            EmvCardReader.readCard(tag)
                         }
-                        NfcScannerManager.onReadingFinished(cardInfo != null)
+                        if (!isActivityResumed || SecurityLockManager.state.value.locked) {
+                            NfcScannerManager.onReadingFinished()
+                            finishedNotified = true
+                            return@launch
+                        }
+                        NfcScannerManager.onReadingFinished()
+                        finishedNotified = true
                         if (cardInfo != null) {
                             val (scannedNo, scannedVal) = cardInfo
                             // 将读取到的卡号与有效期分发至全局 Flow，带入界面中
                             NfcScannerManager.onCardScanned(scannedNo, scannedVal)
-                            Toast.makeText(this, "NFC 读卡成功：$scannedNo", Toast.LENGTH_SHORT).show()
+                            val lastFour = scannedNo.filter(Char::isDigit).takeLast(4)
+                            val message = if (lastFour.isNotEmpty()) {
+                                "NFC 读卡成功：尾号 $lastFour"
+                            } else {
+                                "NFC 读卡成功"
+                            }
+                            Toast.makeText(this@MainActivity, message, Toast.LENGTH_SHORT).show()
                         } else {
                             // 触发未支持卡片全局事件流，使 UI 能展示“暂不支持该卡片”
                             NfcScannerManager.onUnsupportedCardDetected()
                             // 回退展示原有读取失败 Toast
                             Toast.makeText(
-                                this,
+                                this@MainActivity,
                                 "未读取到银行卡号，请换个角度重新贴近卡片",
                                 Toast.LENGTH_SHORT
                             ).show()
                         }
+                    } finally {
+                        if (!finishedNotified) {
+                            NfcScannerManager.onReadingFinished()
+                        }
                     }
-                }.start()
+                }
             } else {
                 Toast.makeText(
                     this,

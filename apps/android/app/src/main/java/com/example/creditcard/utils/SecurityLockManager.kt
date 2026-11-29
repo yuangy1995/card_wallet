@@ -1,25 +1,20 @@
 package com.example.creditcard.utils
 
 import android.content.Context
-import com.example.creditcard.data.DatabaseHelper
-import com.example.creditcard.data.SharedCard
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import java.math.BigDecimal
+import android.content.SharedPreferences
 import com.example.creditcard.R
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import android.content.SharedPreferences
 import java.util.concurrent.atomic.AtomicLong
-import kotlinx.coroutines.isActive
-import kotlin.math.roundToLong
-import kotlin.random.Random
 
 data class SecurityLockState(
     val enabled: Boolean = false,
@@ -32,21 +27,6 @@ data class SecurityLockState(
 data class SecurityVerificationResult(
     val success: Boolean,
     val message: String
-)
-
-enum class SecurityRecoveryQuestionType {
-    ANY_CARD_NUMBER,
-    CVV,
-    EXPIRY,
-    LIMIT
-}
-
-data class SecurityRecoveryQuestion(
-    val type: SecurityRecoveryQuestionType,
-    val question: String,
-    val placeholder: String,
-    val acceptedAnswers: List<String> = emptyList(),
-    val expectedAnswer: String = ""
 )
 
 object SecurityLockManager {
@@ -101,11 +81,13 @@ object SecurityLockManager {
 
     fun markInactive(context: Context) {
         securityEpoch.incrementAndGet()
-        if (!hasPassword(context) || state.value.locked) return
-        prefs(context).edit()
-            .putLong(KEY_LAST_ACTIVITY, System.currentTimeMillis())
-            .apply()
-        publishState(context)
+        synchronized(stateGuard) {
+            if (!hasPassword(context) || _state.value.locked) return
+            prefs(context).edit()
+                .putLong(KEY_LAST_ACTIVITY, System.currentTimeMillis())
+                .apply()
+            publishState(context)
+        }
     }
 
     // KDF and durable preference commits run off the UI thread. A lock/leave event invalidates
@@ -129,19 +111,26 @@ object SecurityLockManager {
         val normalized = password.trim()
         if (normalized.length < 6) return@passwordOperation SecurityVerificationResult(false, "数字密码至少需要 6 位")
         if (!normalized.all(Char::isDigit)) return@passwordOperation SecurityVerificationResult(false, "数字密码只能包含数字")
+        val preferences = prefs(context)
         val original = synchronized(stateGuard) {
             if (ticket != securityEpoch.get()) return@passwordOperation retryResult(context)
-            readPinRecord(prefs(context))
+            if (isLockedForPasswordChange(context, preferences)) {
+                return@passwordOperation SecurityVerificationResult(false, "应用已锁定，请先解锁后再修改密码")
+            }
+            readPinRecord(preferences)
         }
         val record = PinCredential.create(normalized)
         val coroutineContext = currentCoroutineContext()
         coroutineContext.ensureActive()
         synchronized(stateGuard) {
             coroutineContext.ensureActive()
-            if (ticket != securityEpoch.get() || readPinRecord(prefs(context)) != original) return@synchronized retryResult(context)
-            if (!savePinRecord(prefs(context), record, original)) return@synchronized storageError(context)
+            if (isLockedForPasswordChange(context, preferences)) {
+                return@synchronized SecurityVerificationResult(false, "应用已锁定，请先解锁后再修改密码")
+            }
+            if (ticket != securityEpoch.get() || readPinRecord(preferences) != original) return@synchronized retryResult(context)
+            if (!savePinRecord(preferences, record, original)) return@synchronized storageError(context)
             if (!coroutineContext.isActive || ticket != securityEpoch.get()) {
-                restorePinRecord(prefs(context), original)
+                restorePinRecord(preferences, original)
                 coroutineContext.ensureActive()
                 return@synchronized retryResult(context)
             }
@@ -149,6 +138,13 @@ object SecurityLockManager {
             unlockState(context)
             SecurityVerificationResult(true, "密码已设置")
         }
+    }
+
+    private fun isLockedForPasswordChange(context: Context, preferences: SharedPreferences): Boolean {
+        if (!hasPassword(context)) return false
+        if (_state.value.locked || preferences.getBoolean(KEY_IS_LOCKED, false)) return true
+        val lastActivity = preferences.getLong(KEY_LAST_ACTIVITY, 0L)
+        return lastActivity <= 0L || System.currentTimeMillis() - lastActivity > AUTO_LOCK_TIMEOUT_MS
     }
 
     suspend fun verifyPassword(context: Context, password: String): SecurityVerificationResult =
@@ -295,94 +291,6 @@ object SecurityLockManager {
         publishState(context)
     }
 
-    fun generateRecoveryQuestions(context: Context): List<SecurityRecoveryQuestion> {
-        val cards = DatabaseHelper(context.applicationContext).use { it.getAllCards() }
-        if (cards.isEmpty()) {
-            throw IllegalStateException("没有找到已保存的卡片数据，无法找回密码")
-        }
-
-        val cardNumbers = cards.mapNotNull { normalizeDigits(it.cardNumber).ifBlank { null } }
-        if (cardNumbers.isEmpty()) {
-            throw IllegalStateException("已保存卡片缺少卡号，无法生成找回问题")
-        }
-
-        val cvvCards = cards.filter { normalizeDigits(it.cvv).isNotBlank() && normalizeDigits(it.cardNumber).isNotBlank() }
-        val expiryCards = cards.filter { parseExpiry(it.valid) != null && normalizeDigits(it.cardNumber).isNotBlank() }
-        val limitCards = cards.filter { it.cardCategory != "debit" && normalizeLimitAnswer(it.limit).isNotBlank() && it.limit > 0.0 }
-        if (cvvCards.isEmpty() && expiryCards.isEmpty()) {
-            throw IllegalStateException("已保存卡片缺少 CVV 或有效期，无法生成找回问题")
-        }
-        if (limitCards.isEmpty()) {
-            throw IllegalStateException("已保存卡片缺少信用额度，无法生成找回问题")
-        }
-
-        val random = Random(System.currentTimeMillis())
-        val questions = mutableListOf<SecurityRecoveryQuestion>()
-        questions += SecurityRecoveryQuestion(
-            type = SecurityRecoveryQuestionType.ANY_CARD_NUMBER,
-            question = "请输入当前正在使用的任意卡片的完整卡号",
-            placeholder = "请输入完整卡号",
-            acceptedAnswers = cardNumbers
-        )
-
-        val askCvv = when {
-            cvvCards.isNotEmpty() && expiryCards.isNotEmpty() -> random.nextBoolean()
-            cvvCards.isNotEmpty() -> true
-            else -> false
-        }
-        if (askCvv) {
-            val card = cvvCards.random(random)
-            questions += SecurityRecoveryQuestion(
-                type = SecurityRecoveryQuestionType.CVV,
-                question = "请输入尾号为 ${lastFourDigits(card.cardNumber)} 的卡片 CVV",
-                placeholder = "请输入 CVV",
-                expectedAnswer = normalizeDigits(card.cvv)
-            )
-        } else {
-            val card = expiryCards.random(random)
-            questions += SecurityRecoveryQuestion(
-                type = SecurityRecoveryQuestionType.EXPIRY,
-                question = "请输入尾号为 ${lastFourDigits(card.cardNumber)} 的卡片有效期",
-                placeholder = "格式：MM/YY，例如 08/30",
-                expectedAnswer = formatExpiryAnswer(card.valid)
-            )
-        }
-
-        val limitCard = limitCards.random(random)
-        questions += SecurityRecoveryQuestion(
-            type = SecurityRecoveryQuestionType.LIMIT,
-            question = "${buildCardDisplayName(limitCard)} 的信用额度是多少？",
-            placeholder = "请输入纯数字金额",
-            expectedAnswer = normalizeLimitAnswer(limitCard.limit)
-        )
-        return questions
-    }
-
-    fun verifyRecoveryAnswer(question: SecurityRecoveryQuestion, answer: String): Boolean {
-        return when (question.type) {
-            SecurityRecoveryQuestionType.ANY_CARD_NUMBER -> {
-                val normalized = normalizeDigits(answer)
-                normalized.isNotBlank() && question.acceptedAnswers.any { it == normalized }
-            }
-            SecurityRecoveryQuestionType.CVV -> normalizeDigits(answer) == question.expectedAnswer
-            SecurityRecoveryQuestionType.EXPIRY -> {
-                val input = parseExpiry(answer)
-                val expected = parseExpiry(question.expectedAnswer)
-                input != null && expected != null && input == expected
-            }
-            SecurityRecoveryQuestionType.LIMIT -> normalizeDigits(answer) == question.expectedAnswer
-        }
-    }
-
-    fun verifyRecoveryAnswers(
-        questions: List<SecurityRecoveryQuestion>,
-        answers: List<String>
-    ): List<Boolean> {
-        return questions.mapIndexed { index, question ->
-            verifyRecoveryAnswer(question, answers.getOrNull(index).orEmpty())
-        }
-    }
-
     fun hasPassword(context: Context): Boolean {
         return prefs(context).let { it.contains(KEY_PASSWORD_HASH) || it.contains(KEY_PIN_RECORD) || it.contains(KEY_PIN_VERSION) }
     }
@@ -401,66 +309,4 @@ object SecurityLockManager {
 
     private fun prefs(context: Context) =
         context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-
-    private fun normalizeDigits(value: String): String = value.filter { it.isDigit() }
-
-    private fun lastFourDigits(cardNumber: String): String {
-        val digits = normalizeDigits(cardNumber)
-        return if (digits.length >= 4) digits.takeLast(4) else digits.padStart(4, '*')
-    }
-
-    private fun buildCardDisplayName(card: SharedCard): String {
-        return listOf(card.country, card.bank, card.alias)
-            .map { it.trim() }
-            .filter { it.isNotBlank() }
-            .ifEmpty { listOf("未知卡片") }
-            .joinToString(" ")
-    }
-
-    private fun normalizeLimitAnswer(limit: Double): String {
-        if (!limit.isFinite() || limit <= 0.0) return ""
-        val whole = limit.roundToLong()
-        val normalized = if (kotlin.math.abs(limit - whole.toDouble()) < 0.000001) {
-            whole.toString()
-        } else {
-            BigDecimal.valueOf(limit).stripTrailingZeros().toPlainString()
-        }
-        return normalizeDigits(normalized)
-    }
-
-    private fun formatExpiryAnswer(value: String): String {
-        val parsed = parseExpiry(value) ?: return value
-        return "${parsed.first.toString().padStart(2, '0')}/${parsed.second.toString().takeLast(2).padStart(2, '0')}"
-    }
-
-    private fun parseExpiry(value: String): Pair<Int, Int>? {
-        val trimmed = value.trim().replace("\\s".toRegex(), "")
-        if (trimmed.isBlank()) return null
-
-        Regex("^(\\d{1,2})/(\\d{2})$").matchEntire(trimmed)?.let { match ->
-            val month = match.groupValues[1].toInt()
-            val year = 2000 + match.groupValues[2].toInt()
-            if (month in 1..12) return month to year
-        }
-
-        Regex("^(\\d{4})-(\\d{1,2})$").matchEntire(trimmed)?.let { match ->
-            val year = match.groupValues[1].toInt()
-            val month = match.groupValues[2].toInt()
-            if (month in 1..12) return month to year
-        }
-
-        Regex("^(\\d{4})(\\d{2})$").matchEntire(trimmed)?.let { match ->
-            val year = match.groupValues[1].toInt()
-            val month = match.groupValues[2].toInt()
-            if (month in 1..12) return month to year
-        }
-
-        Regex("^(\\d{1,2})-(\\d{2})$").matchEntire(trimmed)?.let { match ->
-            val month = match.groupValues[1].toInt()
-            val year = 2000 + match.groupValues[2].toInt()
-            if (month in 1..12) return month to year
-        }
-
-        return null
-    }
 }

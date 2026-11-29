@@ -91,29 +91,37 @@ class DatabaseHelper(
         }
     }
 
-    fun getAllCards(checkCancelled: () -> Unit = {}): List<SharedCard> = readableDatabase.query(TABLE_CARDS, arrayOf(KEY_ID, KEY_FORMAT), null, null, null, null, null).use { cursor ->
-        buildList {
-            while (cursor.moveToNext()) {
-                val id = cursor.getString(0)
-                checkCancelled()
-                val data = readPayload(readableDatabase, TABLE_CARDS, id, cursor.getString(1), checkCancelled)
-                add(AppJson.json.decodeFromString<SharedCard>(data).also { check(it.id == id) })
-            }
-        }.sortedWith(compareBy<SharedCard> { it.bank }.thenBy { it.alias }.thenBy { it.id })
+    fun getAllCards(checkCancelled: () -> Unit = {}): List<SharedCard> = readTransaction { db ->
+        db.query(TABLE_CARDS, arrayOf(KEY_ID, KEY_FORMAT), null, null, null, null, null).use { cursor ->
+            buildList {
+                while (cursor.moveToNext()) {
+                    val id = cursor.getString(0)
+                    checkCancelled()
+                    val data = readPayload(db, TABLE_CARDS, id, cursor.getString(1), checkCancelled)
+                    add(AppJson.json.decodeFromString<SharedCard>(data).also { check(it.id == id) })
+                }
+            }.sortedWith(compareBy<SharedCard> { it.bank }.thenBy { it.alias }.thenBy { it.id })
+        }
     }
-    fun getCardById(id: String): SharedCard? = readableDatabase.query(TABLE_CARDS, arrayOf(KEY_FORMAT), "$KEY_ID = ?", arrayOf(id), null, null, null).use {
-        if (!it.moveToFirst()) null else AppJson.json.decodeFromString<SharedCard>(readPayload(readableDatabase, TABLE_CARDS, id, it.getString(0))).also { card -> check(card.id == id) }
+    fun getCardById(id: String): SharedCard? = readTransaction { db ->
+        db.query(TABLE_CARDS, arrayOf(KEY_FORMAT), "$KEY_ID = ?", arrayOf(id), null, null, null).use {
+            if (!it.moveToFirst()) null else AppJson.json.decodeFromString<SharedCard>(readPayload(db, TABLE_CARDS, id, it.getString(0))).also { card -> check(card.id == id) }
+        }
     }
-    fun getAllSyncRecords(): List<CardSyncRecord> = readableDatabase.query(TABLE_SYNC_RECORDS, arrayOf(KEY_REC_CARD_ID, KEY_FORMAT), null, null, null, null, null).use { cursor ->
-        buildList {
-            while (cursor.moveToNext()) {
-                val id = cursor.getString(0)
-                add(AppJson.json.decodeFromString<CardSyncRecord>(readPayload(readableDatabase, TABLE_SYNC_RECORDS, id, cursor.getString(1))).also { check(it.cardId == id) })
+    fun getAllSyncRecords(): List<CardSyncRecord> = readTransaction { db ->
+        db.query(TABLE_SYNC_RECORDS, arrayOf(KEY_REC_CARD_ID, KEY_FORMAT), null, null, null, null, null).use { cursor ->
+            buildList {
+                while (cursor.moveToNext()) {
+                    val id = cursor.getString(0)
+                    add(AppJson.json.decodeFromString<CardSyncRecord>(readPayload(db, TABLE_SYNC_RECORDS, id, cursor.getString(1))).also { check(it.cardId == id) })
+                }
             }
         }
     }
-    fun getSyncRecordById(id: String): CardSyncRecord? = readableDatabase.query(TABLE_SYNC_RECORDS, arrayOf(KEY_FORMAT), "$KEY_REC_CARD_ID = ?", arrayOf(id), null, null, null).use {
-        if (!it.moveToFirst()) null else AppJson.json.decodeFromString<CardSyncRecord>(readPayload(readableDatabase, TABLE_SYNC_RECORDS, id, it.getString(0)))
+    fun getSyncRecordById(id: String): CardSyncRecord? = readTransaction { db ->
+        db.query(TABLE_SYNC_RECORDS, arrayOf(KEY_FORMAT), "$KEY_REC_CARD_ID = ?", arrayOf(id), null, null, null).use {
+            if (!it.moveToFirst()) null else AppJson.json.decodeFromString<CardSyncRecord>(readPayload(db, TABLE_SYNC_RECORDS, id, it.getString(0)))
+        }
     }
     fun commitLocalChanges(records: List<CardSyncRecord>, cards: List<SharedCard>, deletedIds: Set<String>) = transaction { db ->
         deletedIds.forEach { id ->
@@ -124,15 +132,7 @@ class DatabaseHelper(
     }
     fun saveCard(card: SharedCard) = transaction { putCard(it, card) }
     fun saveCards(cards: List<SharedCard>) = transaction { db -> cards.forEach { putCard(db, it) } }
-    fun saveSyncRecord(record: CardSyncRecord) = transaction { putRecord(it, record) }
     fun saveSyncRecords(records: List<CardSyncRecord>) = transaction { db -> records.forEach { putRecord(db, it) } }
-    fun deleteCardById(id: String) = transaction { db ->
-        db.delete(TABLE_CARDS, "$KEY_ID = ?", arrayOf(id))
-        db.delete(TABLE_PAYLOADS, "kind = ? AND recordId = ?", arrayOf(TABLE_CARDS, id))
-    }
-    fun clearAllCards() = transaction { db -> clearTable(db, TABLE_CARDS) }
-    fun clearAllSyncRecords() = transaction { db -> clearTable(db, TABLE_SYNC_RECORDS) }
-    fun resetDatabase() = transaction { db -> clearTable(db, TABLE_CARDS); clearTable(db, TABLE_SYNC_RECORDS) }
     fun replaceSyncedData(records: List<CardSyncRecord>, cards: List<SharedCard>) = transaction { db ->
         clearTable(db, TABLE_CARDS); clearTable(db, TABLE_SYNC_RECORDS)
         records.forEach { putRecord(db, it) }; cards.forEach { putCard(db, it) }
@@ -140,6 +140,17 @@ class DatabaseHelper(
     private fun clearTable(db: SQLiteDatabase, table: String) {
         db.delete(table, null, null)
         db.delete(TABLE_PAYLOADS, "kind = ?", arrayOf(table))
+    }
+    private fun <T> readTransaction(block: (SQLiteDatabase) -> T): T {
+        val db = readableDatabase
+        db.beginTransactionNonExclusive()
+        return try {
+            val result = block(db)
+            db.setTransactionSuccessful()
+            result
+        } finally {
+            db.endTransaction()
+        }
     }
     private fun transaction(block: (SQLiteDatabase) -> Unit) {
         val db = writableDatabase

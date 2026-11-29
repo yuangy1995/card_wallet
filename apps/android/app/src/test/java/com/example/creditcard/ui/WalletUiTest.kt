@@ -19,10 +19,10 @@ import com.example.creditcard.data.DatabaseHelper
 import com.example.creditcard.data.SharedCard
 import com.example.creditcard.theme.CreditCardTheme
 import com.example.creditcard.ui.components.WalletSection
-import com.example.creditcard.ui.main.CreditCardTile
 import com.example.creditcard.ui.main.MainScreen
 import com.example.creditcard.ui.main.SettingsMainPanel
 import com.example.creditcard.ui.main.ToolsPanel
+import com.example.creditcard.ui.wallet.WalletCardFace
 import com.example.creditcard.ui.update.LocalAppUpdater
 import com.example.creditcard.ui.update.UpdateSettingsPanel
 import com.example.creditcard.update.AppUpdater
@@ -151,7 +151,7 @@ class WalletUiTest {
                     var expanded by remember { mutableStateOf(false) }
                     Column(Modifier.width(320.dp)) {
                         WalletSection("基本信息", expanded, { expanded = it }) { Text("卡片资料") }
-                        CreditCardTile(sample, false, selectionMode = true, selected = true, onClick = {})
+                        WalletCardFace(sample, favorite = false, onFavoriteClick = {}, selectionMode = true, selected = true, onClick = {})
                     }
                 }
             }

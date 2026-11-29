@@ -131,4 +131,21 @@ class SecurityPinMigrationTest {
         assertFalse(SecurityLockManager.hasPassword(context))
         assertFalse(SecurityLockManager.state.value.enabled)
     }
+
+    @Test fun setPasswordRefusesWhileLockedAndAllowsWhenUnlocked() = runBlocking {
+        assertTrue(SecurityLockManager.setPassword(context, "123456").success)
+        SecurityLockManager.lock(context)
+        assertTrue(SecurityLockManager.state.value.locked)
+
+        val blocked = SecurityLockManager.setPassword(context, "654321")
+        assertFalse(blocked.success)
+        assertTrue(SecurityLockManager.state.value.locked)
+        assertFalse(SecurityLockManager.verifyPassword(context, "654321").success)
+        assertTrue(SecurityLockManager.verifyPassword(context, "123456").success)
+        assertFalse(SecurityLockManager.state.value.locked)
+
+        assertTrue(SecurityLockManager.setPassword(context, "654321").success)
+        SecurityLockManager.lock(context)
+        assertTrue(SecurityLockManager.verifyPassword(context, "654321").success)
+    }
 }

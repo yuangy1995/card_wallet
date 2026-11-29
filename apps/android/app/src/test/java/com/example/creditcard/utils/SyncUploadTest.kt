@@ -146,6 +146,68 @@ class SyncUploadTest {
         assertEquals("success", SyncCoordinator.syncStatus.value.type)
     }
 
+    @Test fun nonFirstCorruptSnapshotAbortsSyncWithoutOverwritingLocalData() = withServer { server, dav ->
+        configure(server)
+        val snap1 = SyncSnapshot(
+            generatedAt = "2026-09-15T00:00:00Z",
+            records = listOf(
+                CardSyncRecord(
+                    cardId = "cloud-1",
+                    changedAt = "2026-09-15T00:00:00Z",
+                    state = "active",
+                    card = SharedCard(id = "cloud-1", bank = "云端银行", alias = "快照1")
+                )
+            )
+        )
+        SyncUpload.prepare(directory, snap1, key).use { upload ->
+            dav.files["2026-09-15T00-00-00-000Z---(1)[SyncV4][Web][自].json"] = upload.file.readText()
+        }
+        dav.files["2026-09-14T00-00-00-000Z---(1)[SyncV4][Web][自].json"] = "{corrupt-envelope}"
+
+        runBlocking { SyncCoordinator.synchronize(context, publishLocalChanges = false) }
+        assertEquals(0, dav.puts.get())
+        assertTrue(SyncCoordinator.syncStatus.value.type != "success")
+        DatabaseHelper(context).use { assertTrue(it.getAllCards().isEmpty()) }
+    }
+
+    @Test fun emptyLocalRestoreMergesMultipleSnapshots() = withServer { server, dav ->
+        configure(server)
+        val snap1 = SyncSnapshot(
+            generatedAt = "2026-09-15T00:00:00Z",
+            records = listOf(
+                CardSyncRecord(
+                    cardId = "c1",
+                    changedAt = "2026-09-15T00:00:00Z",
+                    state = "active",
+                    card = SharedCard(id = "c1", bank = "银行A", alias = "卡A")
+                )
+            )
+        )
+        val snap2 = SyncSnapshot(
+            generatedAt = "2026-09-14T00:00:00Z",
+            records = listOf(
+                CardSyncRecord(
+                    cardId = "c2",
+                    changedAt = "2026-09-14T00:00:00Z",
+                    state = "active",
+                    card = SharedCard(id = "c2", bank = "银行B", alias = "卡B")
+                )
+            )
+        )
+        SyncUpload.prepare(directory, snap1, key).use { upload ->
+            dav.files["2026-09-15T00-00-00-000Z---(1)[SyncV4][Web][自].json"] = upload.file.readText()
+        }
+        SyncUpload.prepare(directory, snap2, key).use { upload ->
+            dav.files["2026-09-14T00-00-00-000Z---(1)[SyncV4][Mac][自].json"] = upload.file.readText()
+        }
+
+        runBlocking { SyncCoordinator.synchronize(context, publishLocalChanges = false) }
+        assertEquals("success", SyncCoordinator.syncStatus.value.type)
+        DatabaseHelper(context).use { db ->
+            assertEquals(setOf("c1", "c2"), db.getAllCards().map { it.id }.toSet())
+        }
+    }
+
     private fun configure(server: MockWebServer) {
         SyncCoordinator.saveConfig(context, WebDAVConfig(server.url("/dav/").toString(), "demo", "test", key))
     }

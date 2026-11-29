@@ -184,11 +184,19 @@ class AppUpdater(application: Application) : AndroidViewModel(application) {
         job = viewModelScope.launch {
             try {
                 withContext(Dispatchers.IO) { validatePackage(readyFile, release) }
-                val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", readyFile)
-                activityContext.startActivity(Intent(Intent.ACTION_VIEW).apply {
-                    setDataAndType(uri, "application/vnd.android.package-archive")
-                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                })
+                val installIntent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                    val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", readyFile)
+                    Intent(Intent.ACTION_VIEW).apply {
+                        setDataAndType(uri, "application/vnd.android.package-archive")
+                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    }
+                } else {
+                    val legacyFile = withContext(Dispatchers.IO) { prepareLegacyInstallApk(readyFile) }
+                    Intent(Intent.ACTION_VIEW).apply {
+                        setDataAndType(Uri.fromFile(legacyFile), "application/vnd.android.package-archive")
+                    }
+                }
+                activityContext.startActivity(installIntent)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (failure: Exception) {
@@ -199,6 +207,16 @@ class AppUpdater(application: Application) : AndroidViewModel(application) {
                 ) }
             }
         }
+    }
+
+    private fun prepareLegacyInstallApk(source: File): File {
+        val targetDir = File(context.externalCacheDir ?: downloadDirectory, "app_updates").apply { mkdirs() }
+        val target = File(targetDir, "update.apk")
+        if (target.canonicalPath != source.canonicalPath) {
+            source.copyTo(target, overwrite = true)
+        }
+        target.setReadable(true, false)
+        return target
     }
 
     fun reportPermissionFailure() { _state.update { it.copy(message = R.string.update_install_failed) } }

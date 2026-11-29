@@ -1,0 +1,81 @@
+package com.example.creditcard.utils
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import java.io.IOException
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
+class WebDAVClientTest {
+    @Test
+    fun parseBackupListXmlSupportsPrefixedAndDefaultNamespacesAndPlusInFilename() {
+        val prefixedXml = """
+            <?xml version="1.0" encoding="utf-8"?>
+            <D:multistatus xmlns:D="DAV:">
+              <D:response>
+                <D:href>/dav/credit-card-backup/</D:href>
+                <D:propstat><D:prop><D:getcontentlength>0</D:getcontentlength></D:prop></D:propstat>
+              </D:response>
+              <D:response>
+                <D:href>/dav/credit-card-backup/2026-09-14T10-00-00+08-00---(2)%5BSyncV4%5D%5BAndroid%5D%5B%E8%87%AA%5D.json</D:href>
+                <D:propstat>
+                  <D:prop>
+                    <D:getcontentlength>4096</D:getcontentlength>
+                    <D:getlastmodified>Mon, 14 Sep 2026 02:00:00 GMT</D:getlastmodified>
+                  </D:prop>
+                </D:propstat>
+              </D:response>
+            </D:multistatus>
+        """.trimIndent()
+
+        val prefixed = WebDAVClient.parseBackupListXml(prefixedXml)
+        assertEquals(1, prefixed.size)
+        assertEquals("2026-09-14T10-00-00+08-00---(2)[SyncV4][Android][自].json", prefixed.single().filename)
+        assertEquals(4096L, prefixed.single().size)
+
+        val defaultNsXml = """
+            <?xml version="1.0" encoding="utf-8"?>
+            <multistatus xmlns="DAV:">
+              <response>
+                <href>/dav/credit-card-backup/2026-09-15T12-30-00Z---(3)%5BSyncV4%5D%5BWeb%5D%5B%E8%87%AA%5D.json</href>
+                <propstat>
+                  <prop>
+                    <getcontentlength>2048</getcontentlength>
+                    <getlastmodified>Tue, 15 Sep 2026 12:30:00 GMT</getlastmodified>
+                  </prop>
+                </propstat>
+              </response>
+            </multistatus>
+        """.trimIndent()
+
+        val defaultNs = WebDAVClient.parseBackupListXml(defaultNsXml)
+        assertEquals(1, defaultNs.size)
+        assertEquals("2026-09-15T12-30-00Z---(3)[SyncV4][Web][自].json", defaultNs.single().filename)
+        assertEquals(2048L, defaultNs.single().size)
+    }
+
+    @Test
+    fun decodePercentEncodedPreservesLiteralPlus() {
+        assertEquals("a+b c[自].json", WebDAVClient.decodePercentEncoded("a+b%20c%5B%E8%87%AA%5D.json"))
+    }
+
+    @Test
+    fun validateContentRangeChecksStartAndBounds() {
+        WebDAVClient.validateContentRange("bytes 100-199/200", 100L, "sample.json")
+        WebDAVClient.validateContentRange("bytes 100-199/*", 100L, "sample.json")
+
+        assertThrows(IOException::class.java) {
+            WebDAVClient.validateContentRange(null, 100L, "sample.json")
+        }
+        assertThrows(IOException::class.java) {
+            WebDAVClient.validateContentRange("bytes 0-199/200", 100L, "sample.json")
+        }
+        assertThrows(IOException::class.java) {
+            WebDAVClient.validateContentRange("bytes 100-200/200", 100L, "sample.json")
+        }
+    }
+}

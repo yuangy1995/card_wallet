@@ -78,7 +78,6 @@ object EmvCardReader {
                         )
                     }
 
-                    var gpoSuccess = false
                     for (gpoHex in gpoTemplates) {
                         // 若在上一个模板测试中发生射频断开，确保在测试前已重建底层连接
                         if (!isoDep.isConnected) {
@@ -97,7 +96,6 @@ object EmvCardReader {
                             val gpoResp = isoDep.transceive(gpoCmd)
                             if (isSuccess(gpoResp)) {
                                 responseDataList.add(gpoResp)
-                                gpoSuccess = true
                                 Log.i(TAG, "GPO 指令执行成功，模板: $gpoHex")
                                 break
                             }
@@ -119,11 +117,13 @@ object EmvCardReader {
 
                     // 拓展 SFI 遍历范围至 1..5，Record 遍历范围至 1..12，最大概率检索到磁道数据包
                     for (sfi in 1..5) {
+                        if (!isoDep.isConnected) break
                         // 依照 ISO 7816 规范，READ RECORD 的 P2 字段为 (SFI << 3) | 4
                         val p2 = (sfi shl 3) or 4
                         val p2Hex = String.format("%02X", p2)
                         
                         for (record in 1..12) {
+                            if (!isoDep.isConnected) break
                             val recordHex = String.format("%02X", record)
                             val readRecordCmd = "00B2${recordHex}${p2Hex}00"
                             val recordResp = transceive(isoDep, readRecordCmd)
@@ -279,21 +279,31 @@ object EmvCardReader {
     /**
      * 辅助在全局字节流中扫描有效期字段 (Application Expiration Date - Tag 5F24)
      */
-    private fun findExpiry(hex: String): String {
-        val idx = hex.indexOf("5F24", ignoreCase = true)
-        if (idx != -1 && idx % 2 == 0) {
-            try {
-                val lenHex = hex.substring(idx + 4, idx + 6)
-                val len = lenHex.toInt(16)
-                // 有效期格式通常为 BCD 格式的 YYMMDD (共 3 字节)
-                if (len == 3) {
-                    val expiryYYMMDD = hex.substring(idx + 6, idx + 12)
-                    if (expiryYYMMDD.all { it.isDigit() }) {
-                        return "${expiryYYMMDD.substring(2, 4)}/${expiryYYMMDD.substring(0, 2)}" // YYMMDD -> MM/YY
+    internal fun findExpiry(hex: String): String {
+        var startIndex = 0
+        while (startIndex < hex.length) {
+            val idx = hex.indexOf("5F24", startIndex, ignoreCase = true)
+            if (idx == -1) break
+            if (idx % 2 == 0) {
+                try {
+                    if (idx + 12 <= hex.length) {
+                        val lenHex = hex.substring(idx + 4, idx + 6)
+                        val len = lenHex.toInt(16)
+                        // 有效期格式通常为 BCD 格式的 YYMMDD (共 3 字节)
+                        if (len == 3) {
+                            val expiryYYMMDD = hex.substring(idx + 6, idx + 12)
+                            val month = expiryYYMMDD.substring(2, 4).toIntOrNull()
+                            if (expiryYYMMDD.all { it.isDigit() } && month != null && month in 1..12) {
+                                return "${expiryYYMMDD.substring(2, 4)}/${expiryYYMMDD.substring(0, 2)}" // YYMMDD -> MM/YY
+                            }
+                        }
                     }
+                } catch (_: Exception) {
+                    // 继续向后查找后续 5F24 匹配
                 }
-            } catch (e: Exception) {
-                // 忽略
+                startIndex = idx + 2
+            } else {
+                startIndex = idx + 1
             }
         }
         return ""

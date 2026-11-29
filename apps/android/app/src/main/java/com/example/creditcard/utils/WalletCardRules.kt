@@ -1,6 +1,7 @@
 package com.example.creditcard.utils
 
 import com.example.creditcard.ui.main.getCardBrand
+import com.example.creditcard.ui.wallet.WalletNetwork
 import com.example.creditcard.data.SharedCard
 import java.math.BigDecimal
 import java.math.RoundingMode
@@ -46,7 +47,8 @@ object WalletCardRules {
     fun searchText(card: SharedCard): String = listOf(card.bank, card.alias, card.cardNumber,
         card.level, card.type, card.country, card.equity, card.remark, card.limit.toString(),
         if (card.cardCategory == "debit") "储蓄卡 儲蓄卡 debit" else "信用卡 credit",
-        getCardBrand(card.cardNumber, card.level)).joinToString("\n").lowercase(Locale.ROOT)
+        getCardBrand(card.cardNumber, card.level),
+        WalletNetwork.fromCard(card.cardNumber, card.level).searchKeywords()).joinToString("\n").lowercase(Locale.ROOT)
 
     fun matches(card: SharedCard, query: String, index: String = searchText(card)): Boolean {
         val text = query.trim().lowercase(Locale.ROOT)

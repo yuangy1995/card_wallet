@@ -2,6 +2,7 @@ package com.example.creditcard.utils
 
 import com.example.creditcard.data.SharedCard
 import java.time.LocalDate
+import java.time.YearMonth
 import java.time.temporal.ChronoUnit
 import java.util.Calendar
 import kotlin.math.abs
@@ -247,7 +248,12 @@ object CardReminderRules {
         }
 
         cards.filter { it.cardCategory != "debit" && it.isSharedLimit }
-            .groupBy { "${it.country}|${it.bank}|${it.type}" }
+            .mapNotNull { card ->
+                val normalizedBank = normalizeBankNameForMatch(card.bank)
+                if (normalizedBank.isBlank()) null
+                else "${card.country.trim()}|$normalizedBank|${card.type.trim()}" to card
+            }
+            .groupBy({ it.first }, { it.second })
             .values
             .filter { it.size > 1 }
             .forEach { group ->
@@ -270,12 +276,20 @@ object CardReminderRules {
             var year = mmYy.groupValues[2].toIntOrNull() ?: return null
             if (year < 100) year += 2000
             if (month !in 1..12) return null
-            return LocalDate.of(year, month, 1)
+            return YearMonth.of(year, month).atEndOfMonth()
+        }
+
+        val yyyyMm = Regex("^(\\d{4})-(\\d{1,2})$").matchEntire(trimmed)
+        if (yyyyMm != null) {
+            val year = yyyyMm.groupValues[1].toIntOrNull() ?: return null
+            val month = yyyyMm.groupValues[2].toIntOrNull() ?: return null
+            if (month !in 1..12) return null
+            return YearMonth.of(year, month).atEndOfMonth()
         }
 
         return runCatching {
             val parsed = LocalDate.parse(trimmed)
-            LocalDate.of(parsed.year, parsed.month, 1)
+            YearMonth.of(parsed.year, parsed.month).atEndOfMonth()
         }.getOrNull()
     }
 
@@ -299,12 +313,13 @@ object CardReminderRules {
     private fun dueDateForBillMonth(accountBillDate: String?, dueDate: String?, today: LocalDate, monthOffset: Long = 0): LocalDate? {
         val billDay = dayNumber(accountBillDate) ?: return null
         val dueDay = dayNumber(dueDate) ?: return null
-        val dueMonthOffset = monthOffset + if (dueDay < billDay) 1 else 0
+        val dueMonthOffset = monthOffset + if (dueDay <= billDay) 1L else 0L
         return monthDayDate(dueDay, today, dueMonthOffset)
     }
 
     private fun nextDueDate(accountBillDate: String?, dueDate: String?, today: LocalDate): LocalDate? {
-        val current = dueDateForBillMonth(accountBillDate, dueDate, today) ?: return null
-        return if (!current.isBefore(today)) current else dueDateForBillMonth(accountBillDate, dueDate, today, 1)
+        return listOf(-1L, 0L, 1L)
+            .mapNotNull { offset -> dueDateForBillMonth(accountBillDate, dueDate, today, offset) }
+            .firstOrNull { !it.isBefore(today) }
     }
 }

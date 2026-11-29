@@ -1,22 +1,24 @@
 package com.example.creditcard.utils
 
+import android.util.Xml
 import okhttp3.Credentials
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody
 import okhttp3.RequestBody.Companion.toRequestBody
-import okio.BufferedSink
+import okhttp3.ResponseBody
+import org.xmlpull.v1.XmlPullParser
 import java.io.ByteArrayOutputStream
 import java.io.IOException
-import java.net.URLEncoder
+import java.io.StringReader
 import java.net.SocketTimeoutException
+import java.net.URLEncoder
+import java.security.MessageDigest
 import java.text.SimpleDateFormat
-import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
 import java.util.concurrent.TimeUnit
-import java.util.regex.Pattern
 
 /**
  * 备份文件描述模型
@@ -29,12 +31,15 @@ data class BackupFile(
 
 /**
  * 原生 WebDAV 通讯客户端
- * 采用 OkHttp 高效处理网络连接，利用 Regex 鲁棒提取 DAV 目录信息
+ * 采用 OkHttp 处理网络连接，使用 XmlPullParser 解析 RFC 4918 WebDAV 目录响应
  */
 object WebDAVClient {
 
     private const val MAX_TRANSFER_RETRIES = 4
     private const val TRANSFER_RETRY_DELAY_MS = 1_500L
+    internal const val MAX_BACKUP_RESPONSE_BYTES = 100L * 1024L * 1024L
+    private const val MAX_PROPFIND_RESPONSE_BYTES = 16L * 1024L * 1024L
+    private val CONTENT_RANGE_PATTERN = Regex("^bytes\\s+(\\d+)-(\\d+)/(\\d+|\\*)$", RegexOption.IGNORE_CASE)
 
     private val client = OkHttpClient.Builder()
         .connectTimeout(20, TimeUnit.SECONDS)
@@ -57,25 +62,9 @@ object WebDAVClient {
     private val ensureBackupDirLock = Any()
     @Volatile private var ensuredBackupDirKey: String? = null
 
-    private class ProgressRequestBody(
-        private val bytes: ByteArray,
-        private val mediaType: okhttp3.MediaType,
-        private val onProgress: ((Long) -> Unit)?
-    ) : RequestBody() {
-        override fun contentType() = mediaType
-
-        override fun contentLength(): Long = bytes.size.toLong()
-
-        override fun writeTo(sink: BufferedSink) {
-            val chunkSize = 16 * 1024
-            var offset = 0
-            onProgress?.invoke(0L)
-            while (offset < bytes.size) {
-                val count = minOf(chunkSize, bytes.size - offset)
-                sink.write(bytes, offset, count)
-                offset += count
-                onProgress?.invoke(offset.toLong())
-            }
+    fun clearCachedDirState() {
+        synchronized(ensureBackupDirLock) {
+            ensuredBackupDirKey = null
         }
     }
 
@@ -127,86 +116,150 @@ object WebDAVClient {
             .header("Depth", "1")
             .build()
 
-        val backupFiles = ArrayList<BackupFile>()
-        try {
+        return try {
             client.newCall(request).execute().use { response ->
                 if (!response.isSuccessful && response.code != 207) {
                     throw IOException("备份列表读取失败，HTTP ${response.code}")
                 }
-                val body = response.body?.string() ?: throw IOException("备份列表响应为空")
-                
-                // 使用极其健壮的正则，切分出每个 response 块
-                val responsePattern = Pattern.compile("<[^:]*:response>(.*?)</[^:]*:response>", Pattern.DOTALL)
-                val responseMatcher = responsePattern.matcher(body)
-                
-                while (responseMatcher.find()) {
-                    val responseContent = responseMatcher.group(1) ?: continue
-                    
-                    // 提取 href
-                    val hrefPattern = Pattern.compile("<[^:]*:href>(.*?)</[^:]*:href>")
-                    val hrefMatcher = hrefPattern.matcher(responseContent)
-                    if (!hrefMatcher.find()) continue
-                    val rawHref = hrefMatcher.group(1) ?: continue
-                    
-                    // 解码 URL 并提取文件名
-                    val decodedHref = java.net.URLDecoder.decode(rawHref, "UTF-8")
-                    val filename = decodedHref.substringAfterLast("/")
-                    if (filename.isEmpty() || !filename.endsWith(".json")) continue
-                    
-                    // 提取大小
-                    val sizePattern = Pattern.compile("<[^:]*:getcontentlength>(.*?)</[^:]*:getcontentlength>")
-                    val sizeMatcher = sizePattern.matcher(responseContent)
-                    val size = if (sizeMatcher.find()) sizeMatcher.group(1)?.toLongOrNull() ?: 0L else 0L
-                    
-                    // 提取修改时间
-                    val modPattern = Pattern.compile("<[^:]*:getlastmodified>(.*?)</[^:]*:getlastmodified>")
-                    val modMatcher = modPattern.matcher(responseContent)
-                    val lastModified = if (modMatcher.find()) {
-                        parseHttpDate(modMatcher.group(1) ?: "")
-                    } else {
-                        0L
-                    }
-                    
-                    backupFiles.add(BackupFile(filename, size, lastModified))
-                }
+                val responseBody = response.body ?: throw IOException("备份列表响应为空")
+                val body = readUtf8WithLimit(responseBody, MAX_PROPFIND_RESPONSE_BYTES)
+                parseBackupListXml(body)
             }
         } catch (e: Exception) {
             e.printStackTrace()
             throw IOException("备份列表读取失败: ${e.message ?: "未知网络错误"}", e)
         }
+    }
 
-        // 按最后修改时间倒序排列
+    internal fun parseBackupListXml(body: String): List<BackupFile> {
+        val parser = Xml.newPullParser()
+        parser.setFeature(XmlPullParser.FEATURE_PROCESS_NAMESPACES, true)
+        runCatching { parser.setFeature(XmlPullParser.FEATURE_PROCESS_DOCDECL, false) }
+        parser.setInput(StringReader(body))
+
+        val backupFiles = ArrayList<BackupFile>()
+        var inResponse = false
+        var responseDepth = -1
+        var currentHref: String? = null
+        var currentSize = 0L
+        var currentLastModified = 0L
+
+        var eventType = parser.eventType
+        while (eventType != XmlPullParser.END_DOCUMENT) {
+            when (eventType) {
+                XmlPullParser.START_TAG -> {
+                    val localName = parser.name?.lowercase(Locale.ROOT).orEmpty()
+                    if (!inResponse && localName == "response") {
+                        inResponse = true
+                        responseDepth = parser.depth
+                        currentHref = null
+                        currentSize = 0L
+                        currentLastModified = 0L
+                    } else if (inResponse) {
+                        when (localName) {
+                            "href" -> currentHref = parser.nextText().trim()
+                            "getcontentlength" -> {
+                                val parsed = parser.nextText().trim().toLongOrNull()
+                                if (parsed != null && parsed >= 0L) {
+                                    currentSize = parsed
+                                }
+                            }
+                            "getlastmodified" -> {
+                                val parsed = parseHttpDate(parser.nextText().trim())
+                                if (parsed > 0L) {
+                                    currentLastModified = parsed
+                                }
+                            }
+                        }
+                    }
+                }
+                XmlPullParser.END_TAG -> {
+                    val localName = parser.name?.lowercase(Locale.ROOT).orEmpty()
+                    if (inResponse && localName == "response" && parser.depth == responseDepth) {
+                        currentHref?.let { rawHref ->
+                            val filename = extractBackupFilename(rawHref)
+                            if (filename != null) {
+                                backupFiles.add(BackupFile(filename, currentSize, currentLastModified))
+                            }
+                        }
+                        inResponse = false
+                        responseDepth = -1
+                    }
+                }
+            }
+            eventType = parser.next()
+        }
+
         return backupFiles.sortedByDescending { it.lastModified }
+    }
+
+    internal fun decodePercentEncoded(raw: String): String {
+        val output = ByteArrayOutputStream(raw.length)
+        var index = 0
+        while (index < raw.length) {
+            val ch = raw[index]
+            if (ch == '%' && index + 2 < raw.length) {
+                val high = Character.digit(raw[index + 1], 16)
+                val low = Character.digit(raw[index + 2], 16)
+                if (high >= 0 && low >= 0) {
+                    output.write((high shl 4) or low)
+                    index += 3
+                    continue
+                }
+            }
+            if (ch.code < 0x80) {
+                output.write(ch.code)
+            } else {
+                output.write(ch.toString().toByteArray(Charsets.UTF_8))
+            }
+            index += 1
+        }
+        return output.toString(Charsets.UTF_8.name())
+    }
+
+    private fun extractBackupFilename(rawHref: String): String? {
+        val pathOnly = rawHref.trim().substringBefore('?').substringBefore('#')
+        if (pathOnly.isEmpty() || pathOnly.endsWith("/")) return null
+        val rawSegment = pathOnly.substringAfterLast("/")
+        if (rawSegment.isEmpty()) return null
+        val filename = decodePercentEncoded(rawSegment)
+        if (filename.isEmpty() ||
+            !filename.endsWith(".json") ||
+            filename == "." ||
+            filename == ".." ||
+            filename.contains('/') ||
+            filename.contains('\\')
+        ) {
+            return null
+        }
+        return filename
+    }
+
+    private fun readUtf8WithLimit(body: ResponseBody, maxBytes: Long): String {
+        val advertised = body.contentLength()
+        if (advertised > maxBytes) {
+            throw IOException("服务端响应超出安全大小限制")
+        }
+        val output = ByteArrayOutputStream()
+        val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+        var total = 0L
+        body.byteStream().use { input ->
+            while (true) {
+                val read = input.read(buffer)
+                if (read == -1) break
+                total += read
+                if (total > maxBytes) {
+                    throw IOException("服务端响应超出安全大小限制")
+                }
+                output.write(buffer, 0, read)
+            }
+        }
+        return output.toString(Charsets.UTF_8.name())
     }
 
     fun cancelAll() {
         client.dispatcher.cancelAll()
         transferClient.dispatcher.cancelAll()
-    }
-
-    /**
-     * 上传备份同步快照到云端
-     */
-    fun uploadSyncSnapshot(
-        url: String,
-        user: String,
-        pass: String,
-        filename: String,
-        encryptedJson: String,
-        onProgress: ((Long) -> Unit)? = null
-    ): Boolean {
-        val cleanUrl = sanitizeUrl(url)
-        val credential = Credentials.basic(user, pass)
-        ensureBackupDirExists(cleanUrl, credential)
-
-        val fileUrl = backupFileUrl(cleanUrl, filename)
-        val mediaType = "text/plain; charset=utf-8".toMediaType()
-        val requestBody = ProgressRequestBody(
-            bytes = encryptedJson.toByteArray(Charsets.UTF_8),
-            mediaType = mediaType,
-            onProgress = onProgress
-        )
-        return uploadRequest(fileUrl, credential, requestBody)
     }
 
     internal fun uploadSyncSnapshot(
@@ -230,18 +283,6 @@ object WebDAVClient {
             transferClient.newCall(request).execute().use { response ->
                 response.isSuccessful || response.code == 201 || response.code == 204
             }
-        }
-    }
-
-    /**
-     * 从云端下载备份文件内容
-     */
-    fun restoreBackup(url: String, user: String, pass: String, filename: String): String? {
-        return try {
-            restoreBackupOrThrow(url, user, pass, filename)
-        } catch (e: Exception) {
-            e.printStackTrace()
-            null
         }
     }
 
@@ -274,21 +315,39 @@ object WebDAVClient {
 
             try {
                 transferClient.newCall(requestBuilder.build()).execute().use { response ->
-                    if (startAt > 0L && response.code == 200) {
-                        output.reset()
-                        totalRead = 0L
-                        onProgress?.invoke(0L)
-                    }
-                    if (!response.isSuccessful) {
+                    if (startAt > 0L) {
+                        when (response.code) {
+                            200 -> {
+                                output.reset()
+                                totalRead = 0L
+                                onProgress?.invoke(0L)
+                            }
+                            206 -> {
+                                validateContentRange(response.header("Content-Range"), startAt, filename)
+                            }
+                            else -> {
+                                throw IOException("同步文件续传失败，HTTP ${response.code}: $filename")
+                            }
+                        }
+                    } else if (!response.isSuccessful) {
                         throw IOException("同步文件下载失败，HTTP ${response.code}: $filename")
                     }
+
                     val body = response.body
                         ?: throw IOException("同步文件下载失败，响应为空: $filename")
+                    val contentLength = body.contentLength()
+                    if (contentLength > 0L && totalRead + contentLength > MAX_BACKUP_RESPONSE_BYTES) {
+                        throw IOException("同步文件超出安全大小限制: $filename")
+                    }
+
                     val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
                     body.byteStream().use { input ->
                         while (true) {
                             val read = input.read(buffer)
                             if (read == -1) break
+                            if (totalRead + read > MAX_BACKUP_RESPONSE_BYTES) {
+                                throw IOException("同步文件超出安全大小限制: $filename")
+                            }
                             output.write(buffer, 0, read)
                             totalRead += read
                             onProgress?.invoke(totalRead)
@@ -301,7 +360,7 @@ object WebDAVClient {
                 attempt += 1
                 if (attempt >= MAX_TRANSFER_RETRIES || !isRetriableTransferError(e)) {
                     e.printStackTrace()
-                    throw IOException("同步文件下载失败（网络过慢或连接中断，已重试 ${attempt} 次）: ${e.message ?: "未知网络错误"}", e)
+                    throw IOException("同步文件下载失败（已重试 ${attempt} 次）: ${e.message ?: "未知网络错误"}", e)
                 }
                 try {
                     Thread.sleep(TRANSFER_RETRY_DELAY_MS * attempt)
@@ -314,6 +373,24 @@ object WebDAVClient {
 
         val error = lastError ?: IOException("未知网络错误")
         throw IOException("同步文件下载失败（网络过慢或连接中断，已重试 $MAX_TRANSFER_RETRIES 次）: ${error.message}", error)
+    }
+
+    internal fun validateContentRange(contentRangeHeader: String?, expectedStart: Long, filename: String) {
+        val header = contentRangeHeader?.trim().orEmpty()
+        val match = CONTENT_RANGE_PATTERN.matchEntire(header)
+            ?: throw IOException("服务端分段续传头缺失或格式无效: $filename")
+        val rangeStart = match.groupValues[1].toLongOrNull()
+            ?: throw IOException("服务端分段续传起始位置无效: $filename")
+        val rangeEnd = match.groupValues[2].toLongOrNull()
+            ?: throw IOException("服务端分段续传结束位置无效: $filename")
+        val totalToken = match.groupValues[3]
+        val totalLength = if (totalToken == "*") null else totalToken.toLongOrNull()
+        if (rangeStart != expectedStart ||
+            rangeEnd < rangeStart ||
+            (totalLength != null && (rangeEnd >= totalLength || totalLength > MAX_BACKUP_RESPONSE_BYTES))
+        ) {
+            throw IOException("服务端分段续传范围不匹配: $filename")
+        }
     }
 
     /**
@@ -357,7 +434,11 @@ object WebDAVClient {
 
     private fun backupDirUrl(baseUrl: String): String = "$baseUrl/$BACKUP_DIR/"
 
-    private fun ensureCacheKey(baseUrl: String, credential: String): String = "$baseUrl\n$credential"
+    private fun ensureCacheKey(baseUrl: String, credential: String): String {
+        val digest = MessageDigest.getInstance("SHA-256")
+            .digest("$baseUrl\n$credential".toByteArray(Charsets.UTF_8))
+        return digest.joinToString("") { "%02x".format(it.toInt() and 0xff) }
+    }
 
     private fun backupFileUrl(baseUrl: String, filename: String): String {
         return backupDirUrl(baseUrl) + encodePathSegment(filename)

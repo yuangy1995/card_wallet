@@ -69,7 +69,7 @@ object BiometricAuthHelper {
                 }
 
                 override fun onAuthenticationFailed() {
-                    onError("未能完成生物识别，请重试")
+                    // 单次识别未匹配时系统弹窗会保持打开并允许继续重试，不视为终态错误。
                 }
             }
         )

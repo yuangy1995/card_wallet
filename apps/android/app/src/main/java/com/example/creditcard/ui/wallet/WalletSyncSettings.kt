@@ -40,12 +40,13 @@ import kotlinx.coroutines.withContext
 internal fun WalletSyncSettings(onBack: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var saved by remember { mutableStateOf(SyncCoordinator.loadConfig(context)) }
+    val initialLoad = remember { runCatching { SyncCoordinator.loadConfig(context) } }
+    var saved by remember { mutableStateOf(initialLoad.getOrDefault(WebDAVConfig())) }
     // Do not persist plaintext passwords in a saved-instance-state Bundle.
     var draft by remember { mutableStateOf(saved.copy(isEnabled = true)) }
     var editing by remember { mutableStateOf(!saved.isReadyForSync) }
     var testing by remember { mutableStateOf(false) }
-    var error by remember { mutableStateOf<Int?>(null) }
+    var error by remember { mutableStateOf<Int?>(if (initialLoad.isFailure) R.string.wallet_sync_load_failed else null) }
     var testPassed by remember { mutableStateOf<Boolean?>(null) }
     val status by SyncCoordinator.syncStatus.collectAsState()
     val progress by SyncCoordinator.syncProgress.collectAsState()
@@ -116,6 +117,13 @@ internal fun WalletSyncSettings(onBack: () -> Unit) {
                             label = { Text(stringResource(R.string.wallet_sync_url)) }, singleLine = true,
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Next),
                             enabled = !testing, modifier = Modifier.fillMaxWidth().testTag("sync_url"), shape = RoundedCornerShape(12.dp))
+                        if (draft.url.trim().startsWith("http://", ignoreCase = true)) {
+                            Text(
+                                text = stringResource(R.string.wallet_sync_http_warning),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.error
+                            )
+                        }
                         OutlinedTextField(draft.user, { draft = draft.copy(user = it); error = null; testPassed = null },
                             label = { Text(stringResource(R.string.wallet_sync_user)) }, singleLine = true,
                             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next), enabled = !testing,

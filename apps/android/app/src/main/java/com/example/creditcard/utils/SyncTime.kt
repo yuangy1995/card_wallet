@@ -1,6 +1,8 @@
 package com.example.creditcard.utils
 
 import java.text.SimpleDateFormat
+import java.time.Instant
+import java.time.OffsetDateTime
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
@@ -17,13 +19,7 @@ object SyncTime {
         }
     }
 
-    private val inputFormats = listOf(
-        "yyyy-MM-dd'T'HH:mm:ss.SSSXXX",
-        "yyyy-MM-dd'T'HH:mm:ssXXX",
-        "yyyy-MM-dd'T'HH:mm:ss.SSSX",
-        "yyyy-MM-dd'T'HH:mm:ssX",
-        "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'",
-        "yyyy-MM-dd'T'HH:mm:ss'Z'",
+    private val legacyLocalFormats = listOf(
         "yyyy-MM-dd HH:mm:ss",
         "yyyy-MM-dd",
         "yyyy/MM/dd HH:mm:ss",
@@ -54,11 +50,25 @@ object SyncTime {
 
         trimmed.toDoubleOrNull()?.let { return normalizeNumericTimestamp(it) }
 
-        for (pattern in inputFormats) {
+        parseIsoInstant(trimmed)?.let { return it }
+
+        for (pattern in legacyLocalFormats) {
             val parsed = tryParse(trimmed, pattern)
             if (parsed != null) return parsed
         }
 
+        return null
+    }
+
+    private fun parseIsoInstant(value: String): Long? {
+        runCatching { Instant.parse(value).toEpochMilli() }.getOrNull()?.let { return it }
+        runCatching { OffsetDateTime.parse(value).toInstant().toEpochMilli() }.getOrNull()?.let { return it }
+        // 兼容无冒号偏移量（如 +0800）
+        val compactOffset = Regex("""^(.+[T ]\d{2}:\d{2}:\d{2}(?:\.\d+)?)([+-]\d{2})(\d{2})$""").matchEntire(value)
+        if (compactOffset != null) {
+            val normalized = "${compactOffset.groupValues[1].replace(' ', 'T')}${compactOffset.groupValues[2]}:${compactOffset.groupValues[3]}"
+            runCatching { OffsetDateTime.parse(normalized).toInstant().toEpochMilli() }.getOrNull()?.let { return it }
+        }
         return null
     }
 

@@ -4,6 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
@@ -74,10 +75,17 @@ fun MainNavigation() {
             
             // 4. 新建/修改信用卡表单路由
             entry<CardForm> { key ->
+                val prefill = remember(key) {
+                    if (key.cardId == null && key.hasPrefill) {
+                        CardFormPrefillStore.consume()
+                    } else {
+                        null
+                    }
+                }
                 CardFormScreen(
                     cardId = key.cardId,
-                    prefillCardNumber = key.prefillCardNumber,
-                    prefillValid = key.prefillValid,
+                    prefillCardNumber = prefill?.cardNumber.orEmpty(),
+                    prefillValid = prefill?.valid.orEmpty(),
                     initialCardCategory = key.cardCategory,
                     onBack = popBackStack,
                     onNavigateToDetail = { id -> backStack.add(CardDetail(id)) }

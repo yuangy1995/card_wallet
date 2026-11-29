@@ -55,7 +55,7 @@ object NfcScannerManager {
     /**
      * NFC 读卡结束
      */
-    fun onReadingFinished(success: Boolean) {
+    fun onReadingFinished() {
         _nfcReadingState.tryEmit("FINISHED")
     }
 

@@ -4,7 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 
 if [ "$#" -ne 2 ] || [[ ! "$1" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || [[ ! "$2" =~ ^[1-9][0-9]*$ ]]; then
-    echo "用法: bash prepare-update.sh <版本号，如 1.1.0> <递增版本编号，如 2>" >&2
+    echo "用法: bash prepare-update.sh <version> <version_code>" >&2
     exit 1
 fi
 VERSION="$1"

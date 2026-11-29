@@ -3,7 +3,6 @@ package com.example.creditcard.ui
 import com.example.creditcard.ui.wallet.*
 
 import android.widget.Toast
-import androidx.compose.animation.AnimatedVisibility
 import java.text.SimpleDateFormat
 import java.util.Date
 import androidx.compose.foundation.Image
@@ -20,11 +19,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.ChevronRight
-import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.ExpandLess
-import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.filled.Nfc
@@ -34,7 +30,6 @@ import com.example.creditcard.ui.components.WalletSection
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import android.graphics.BitmapFactory
@@ -60,8 +55,6 @@ import com.example.creditcard.data.DatabaseHelper
 import com.example.creditcard.data.SharedCard
 import com.example.creditcard.theme.*
 import com.example.creditcard.ui.components.AppBackButton
-import com.example.creditcard.ui.main.CreditCardTile
-import com.example.creditcard.ui.main.formatMaskedCardNumber
 import com.example.creditcard.utils.AnnualFeeDetectionKind
 import com.example.creditcard.utils.CardImageCodec
 import com.example.creditcard.utils.CardExpiryStatus
@@ -100,15 +93,15 @@ fun CardDetailScreen(
     }
     val isDark by ThemeManager.isDarkTheme.collectAsState()
     
-    // 加载卡片信息
+    // 优先订阅同步流中的实时卡片数据，编辑返回后可立即刷新；冷测试场景下安全兜底查库。
     val appContext = context.applicationContext
-    val db = remember(appContext) { DatabaseHelper(appContext) }
-    DisposableEffect(db) {
-        onDispose {
-            db.close()
-        }
+    val allCards by SyncCoordinator.cardsFlow.collectAsState()
+    val flowCard = remember(allCards, cardId) { allCards.firstOrNull { it.id == cardId } }
+    val fallbackCard = remember(cardId, flowCard == null) {
+        if (flowCard != null) null
+        else runCatching { DatabaseHelper(appContext).use { it.getCardById(cardId) } }.getOrNull()
     }
-    val card = remember(cardId, db) { db.getCardById(cardId) }
+    val card = flowCard ?: fallbackCard
     
     if (card == null) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -514,8 +507,11 @@ fun CardDetailScreen(
                         .clickable { showFullscreenImage = false }
                 )
 
-                // 监控全局图片缩放因子，若被放大，锁定左右划页
+                // 监控全局图片缩放因子，若被放大，锁定左右划页；翻页后自动复位缩放锁。
                 var isZoomed by remember { mutableStateOf(false) }
+                LaunchedEffect(pagerState.currentPage) {
+                    isZoomed = false
+                }
 
                 HorizontalPager(
                     state = pagerState,
@@ -523,24 +519,35 @@ fun CardDetailScreen(
                     modifier = Modifier.fillMaxSize()
                 ) { page ->
                     val previewImg = previewList[page]
-                    val bitmap by produceState<android.graphics.Bitmap?>(null, previewImg) {
-                        value = withContext(Dispatchers.IO) { decodePreviewBitmap(previewImg) }
+                    val decodeState by produceState<Pair<Boolean, android.graphics.Bitmap?>>(false to null, previewImg) {
+                        value = false to null
+                        val decoded = withContext(Dispatchers.IO) { decodePreviewBitmap(previewImg) }
+                        value = true to decoded
                     }
+                    val (decoded, bitmap) = decodeState
 
-                    if (bitmap != null) {
-                        ZoomableImage(
-                            bitmap = bitmap!!,
-                            contentDescription = "预览图片 ${page + 1}",
-                            onScaleChanged = { scale: Float ->
-                                isZoomed = scale > 1f
-                            },
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(16.dp)
-                        )
-                    } else {
-                        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            Text("图片加载失败", color = MaterialTheme.colorScheme.error)
+                    when {
+                        bitmap != null -> {
+                            ZoomableImage(
+                                bitmap = bitmap,
+                                contentDescription = "预览图片 ${page + 1}",
+                                onScaleChanged = { scale: Float ->
+                                    isZoomed = scale > 1f
+                                },
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(16.dp)
+                            )
+                        }
+                        !decoded -> {
+                            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                CircularProgressIndicator(color = Color.White, strokeWidth = 2.dp)
+                            }
+                        }
+                        else -> {
+                            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                Text("图片加载失败", color = MaterialTheme.colorScheme.error)
+                            }
                         }
                     }
                 }
@@ -548,6 +555,7 @@ fun CardDetailScreen(
                 if (previewList.size > 1) {
                     IconButton(
                         onClick = {
+                            isZoomed = false
                             pagerScope.launch {
                                 val target = if (pagerState.currentPage == 0) previewList.lastIndex else pagerState.currentPage - 1
                                 pagerState.animateScrollToPage(target)
@@ -564,6 +572,7 @@ fun CardDetailScreen(
 
                     IconButton(
                         onClick = {
+                            isZoomed = false
                             pagerScope.launch {
                                 val target = if (pagerState.currentPage == previewList.lastIndex) 0 else pagerState.currentPage + 1
                                 pagerState.animateScrollToPage(target)
@@ -687,101 +696,6 @@ fun CardDetailScreen(
 }
 
 @Composable
-private fun CardNumberInfoRow(
-    cardNumber: String,
-    visible: Boolean,
-    countdownProgress: Float,
-    isDark: Boolean,
-    onToggleVisible: () -> Unit,
-    onCopy: () -> Unit
-) {
-    val displayNumber = if (cardNumber.isBlank()) {
-        "--"
-    } else if (visible) {
-        formatSpacingCardNumber(cardNumber)
-    } else {
-        formatMaskedCardNumber(cardNumber)
-    }
-
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 10.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = "银行卡卡号 *",
-                color = if (isDark) TextGray else TextMuted,
-                fontSize = 12.sp
-            )
-            Spacer(modifier = Modifier.height(4.dp))
-            Row(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(8.dp))
-                    .clickable(enabled = cardNumber.isNotBlank(), onClick = onCopy)
-                    .padding(vertical = 2.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = displayNumber,
-                    color = MaterialTheme.colorScheme.onBackground,
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    fontFamily = FontFamily.Monospace,
-                    letterSpacing = 1.sp
-                )
-                Spacer(modifier = Modifier.width(6.dp))
-                if (cardNumber.isNotBlank()) {
-                    Icon(
-                        imageVector = Icons.Filled.ContentCopy,
-                        contentDescription = "复制卡号",
-                        tint = (if (isDark) NeonCyan else GoldPrimary).copy(alpha = 0.78f),
-                        modifier = Modifier.size(16.dp)
-                    )
-                }
-            }
-            if (cardNumber.isNotBlank()) {
-                Text(
-                    text = "点击卡号复制完整号码",
-                    color = if (isDark) TextGray else TextMuted,
-                    fontSize = 11.sp
-                )
-            }
-        }
-
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            if (visible) {
-                Box(modifier = Modifier.size(24.dp), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(
-                        progress = { countdownProgress },
-                        modifier = Modifier.fillMaxSize(),
-                        color = if (isDark) NeonCyan else GoldPrimary,
-                        strokeWidth = 3.dp
-                    )
-                    Text(
-                        text = "${(countdownProgress * 5).toInt() + 1}s",
-                        fontSize = 8.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = if (isDark) NeonCyan else GoldPrimary
-                    )
-                }
-                Spacer(modifier = Modifier.width(8.dp))
-            }
-
-            IconButton(onClick = onToggleVisible) {
-                Icon(
-                    imageVector = if (visible) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
-                    contentDescription = "卡号可见性",
-                    tint = if (isDark) NeonCyan else GoldPrimary
-                )
-            }
-        }
-    }
-}
-
-@Composable
 private fun SensitiveValueRow(
     label: String,
     value: String,
@@ -838,9 +752,12 @@ private fun MediaThumbnail(
     isDark: Boolean,
     onClick: () -> Unit
 ) {
-    val bitmap by produceState<android.graphics.Bitmap?>(null, preview) {
-        value = withContext(Dispatchers.IO) { decodePreviewBitmap(preview) }
+    val decodeState by produceState<Pair<Boolean, android.graphics.Bitmap?>>(false to null, preview) {
+        value = false to null
+        val decoded = withContext(Dispatchers.IO) { decodePreviewBitmap(preview) }
+        value = true to decoded
     }
+    val (decoded, bitmap) = decodeState
 
     Column(
         modifier = Modifier.width(170.dp),
@@ -861,17 +778,27 @@ private fun MediaThumbnail(
                 .padding(5.dp),
             contentAlignment = Alignment.Center
         ) {
-            if (bitmap != null) {
-                Image(
-                    bitmap = bitmap!!.asImageBitmap(),
-                    contentDescription = "卡片图片 ${index + 1}",
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .clip(RoundedCornerShape(9.dp)),
-                    contentScale = androidx.compose.ui.layout.ContentScale.Fit
-                )
-            } else {
-                Text("无法预览", color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
+            when {
+                bitmap != null -> {
+                    Image(
+                        bitmap = bitmap.asImageBitmap(),
+                        contentDescription = "卡片图片 ${index + 1}",
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .clip(RoundedCornerShape(9.dp)),
+                        contentScale = androidx.compose.ui.layout.ContentScale.Fit
+                    )
+                }
+                !decoded -> {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(20.dp),
+                        strokeWidth = 2.dp,
+                        color = if (isDark) NeonCyan else GoldPrimary
+                    )
+                }
+                else -> {
+                    Text("无法预览", color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
+                }
             }
 
             Box(
@@ -971,7 +898,14 @@ private fun copyCardNumberToClipboard(context: android.content.Context, cardNumb
     }
 
     val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
-    clipboard.setPrimaryClip(android.content.ClipData.newPlainText("银行卡卡号", cleanNumber))
+    val clip = android.content.ClipData.newPlainText("银行卡卡号", cleanNumber).apply {
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+            description.extras = android.os.PersistableBundle().apply {
+                putBoolean(android.content.ClipDescription.EXTRA_IS_SENSITIVE, true)
+            }
+        }
+    }
+    clipboard.setPrimaryClip(clip)
     Toast.makeText(context, "已复制完整卡号", Toast.LENGTH_SHORT).show()
 }
 
@@ -1101,13 +1035,13 @@ private fun ZoomableImage(
     onScaleChanged: (Float) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    var scale by remember { mutableStateOf(1f) }
-    var offset by remember { mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
+    var scale by remember(bitmap) { mutableStateOf(1f) }
+    var offset by remember(bitmap) { mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
 
     Box(
         modifier = modifier
             .clipToBounds()
-            .pointerInput(Unit) {
+            .pointerInput(bitmap) {
                 detectTransformGestures { _, pan, zoom, _ ->
                     val newScale = (scale * zoom).coerceIn(1f, 5f)
                     scale = newScale
@@ -1119,7 +1053,7 @@ private fun ZoomableImage(
                     }
                 }
             }
-            .pointerInput(Unit) {
+            .pointerInput(bitmap) {
                 detectTapGestures(
                     onDoubleTap = {
                         if (scale > 1f) {

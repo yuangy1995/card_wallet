@@ -121,25 +121,4 @@ object CardImageCodec {
         val height = (bitmap.height * scale).toInt().coerceAtLeast(1)
         return Bitmap.createScaledBitmap(bitmap, width, height, true)
     }
-
-    private fun rotateFileBitmapIfNeeded(file: File, bitmap: Bitmap): Bitmap {
-        val orientation = ExifInterface(file.absolutePath).getAttributeInt(
-            ExifInterface.TAG_ORIENTATION,
-            ExifInterface.ORIENTATION_NORMAL
-        )
-        val rotationDegrees = when (orientation) {
-            ExifInterface.ORIENTATION_ROTATE_90 -> 90f
-            ExifInterface.ORIENTATION_ROTATE_180 -> 180f
-            ExifInterface.ORIENTATION_ROTATE_270 -> 270f
-            else -> 0f
-        }
-        if (rotationDegrees == 0f) return bitmap
-
-        val matrix = Matrix().apply { postRotate(rotationDegrees) }
-        val rotated = Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true)
-        if (rotated !== bitmap) {
-            bitmap.recycle()
-        }
-        return rotated
-    }
 }

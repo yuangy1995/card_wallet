@@ -29,6 +29,8 @@
   <string name="wallet_sync_test_success">Connection succeeded. This does not validate the encryption key.</string>
   <string name="wallet_sync_test_failed">Could not connect. Check the address and credentials.</string>
   <string name="wallet_sync_invalid">Enter a valid http(s) address, account, password and encryption key.</string>
+  <string name="wallet_sync_http_warning">HTTP is unencrypted in transit. Prefer HTTPS, or only use HTTP on a trusted local network.</string>
+  <string name="wallet_sync_load_failed">Saved sync settings could not be read. Re-enter and save to restore sync.</string>
   <string name="wallet_sync_test">Test connection</string>
   <string name="wallet_sync_save">Save and sync</string>
   <string name="wallet_sync_short_key">Use an encryption key of at least 10 characters.</string>
@@ -38,5 +40,4 @@
   <string name="wallet_wifi_only">Wi-Fi only</string>
   <string name="wallet_wifi_mobile">Wi-Fi + mobile</string>
   <string name="wallet_sync_network_hint">Automatic sync follows this network choice. Manual sync on mobile data asks for confirmation.</string>
-  <string name="wallet_preview_name">Wallet Preview</string>
 </resources>

@@ -16,7 +16,6 @@ import androidx.camera.core.CameraSelector
 import androidx.camera.core.Preview
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -32,7 +31,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CalendarToday
-import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Nfc
 import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material.icons.filled.Edit
@@ -40,13 +38,12 @@ import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.ExpandLess
-import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import com.example.creditcard.ui.components.WalletSection
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.geometry.Offset
@@ -97,7 +94,6 @@ import com.example.creditcard.utils.CardImageCodec
 import com.example.creditcard.utils.CardReminderRules
 import com.example.creditcard.utils.VibrationUtils
 import com.example.creditcard.utils.bankNamesReferToSameBank
-import com.example.creditcard.utils.displayBankName
 
 import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.ImageCapture
@@ -106,7 +102,6 @@ import androidx.exifinterface.media.ExifInterface
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Matrix
-import android.net.Uri
 import com.google.android.gms.tasks.Tasks
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
@@ -117,6 +112,7 @@ import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.UUID
+import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.atomic.AtomicReference
@@ -146,17 +142,14 @@ fun CardFormScreen(
     val activity = context as? ComponentActivity
     val isDark by ThemeManager.isDarkTheme.collectAsState()
     val appContext = context.applicationContext
-    val db = remember(appContext) { DatabaseHelper(appContext) }
-    DisposableEffect(db) {
-        onDispose {
-            db.close()
-        }
-    }
+    val allCards by SyncCoordinator.cardsFlow.collectAsState()
 
     // 判断是编辑还是新建
     val isEditMode = !cardId.isNullOrEmpty()
-    val originalCard = remember(cardId) {
-        if (cardId.isNullOrEmpty()) null else db.getCardById(cardId)
+    val originalCard = remember(cardId, allCards) {
+        if (cardId.isNullOrEmpty()) null
+        else allCards.firstOrNull { it.id == cardId }
+            ?: runCatching { DatabaseHelper(appContext).use { it.getCardById(cardId) } }.getOrNull()
     }
 
     // ==========================================
@@ -165,11 +158,18 @@ fun CardFormScreen(
     val nfcAdapter = remember { android.nfc.NfcAdapter.getDefaultAdapter(context) }
     val isNfcSupported = remember { nfcAdapter != null }
     
-    // 新建模式下保留临时 ID，用于中途退出时清理未保存扫描原件。
+    // 新建模式下保留临时 ID，用于清理相机扫描生成的临时裁剪原件。
     val tempCardId = remember { UUID.randomUUID().toString() }
-    
-    // 是否已确认成功保存卡片，用于在退出时防空转垃圾回收 (若用户中途退出新建，则静默回收未保存卡片的本地临时扫描原件)
-    var isSaved by remember { mutableStateOf(false) }
+    fun cleanupTempScanImage() {
+        if (!isEditMode) {
+            runCatching {
+                val file = File(File(context.filesDir, "scanned_cards"), "${tempCardId}.jpg")
+                if (file.exists()) {
+                    file.delete()
+                }
+            }
+        }
+    }
 
     // 初始化进入步骤：新建模式下若有 NFC 硬件进入 NFC 雷达扫描，否则降级至相机扫描，编辑模式直接进常规表单
     var currentStep by remember {
@@ -232,16 +232,6 @@ fun CardFormScreen(
     var limitFeeSectionExpanded by remember { mutableStateOf(false) }
     var benefitSectionExpanded by remember { mutableStateOf(false) }
 
-    // 已录入/扫描出的卡片图片路径
-    var scannedImagePath by remember {
-        mutableStateOf<String?>(
-            if (isEditMode) {
-                val file = File(File(context.filesDir, "scanned_cards"), "${cardId}.jpg")
-                if (file.exists()) file.absolutePath else null
-            } else null
-        )
-    }
-
     // ==========================================
     // 重名冲突对话框与拦截状态
     // ==========================================
@@ -266,10 +256,10 @@ fun CardFormScreen(
         }
     }
 
-    var pendingCameraPhotoFile by remember { mutableStateOf<File?>(null) }
+    var pendingCameraPhotoPath by rememberSaveable { mutableStateOf<String?>(null) }
     val cameraPhotoLauncher = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { success ->
-        val photoFile = pendingCameraPhotoFile
-        pendingCameraPhotoFile = null
+        val photoFile = pendingCameraPhotoPath?.let { File(it) }
+        pendingCameraPhotoPath = null
 
         if (success && photoFile != null && photoFile.exists()) {
             imageScope.launch {
@@ -304,11 +294,11 @@ fun CardFormScreen(
             return
         }
 
-        pendingCameraPhotoFile = photoFile
+        pendingCameraPhotoPath = photoFile.absolutePath
         try {
             cameraPhotoLauncher.launch(photoUri)
         } catch (e: Exception) {
-            pendingCameraPhotoFile = null
+            pendingCameraPhotoPath = null
             try { photoFile.delete() } catch (_: Exception) {}
             Toast.makeText(context, "未找到可用的相机应用", Toast.LENGTH_SHORT).show()
         }
@@ -316,9 +306,10 @@ fun CardFormScreen(
 
     DisposableEffect(Unit) {
         onDispose {
-            try {
-                pendingCameraPhotoFile?.delete()
-            } catch (e: Exception) {
+            if (activity?.isChangingConfigurations != true) {
+                runCatching {
+                    pendingCameraPhotoPath?.let { File(it).delete() }
+                }
             }
         }
     }
@@ -337,7 +328,7 @@ fun CardFormScreen(
      * 核心重名冲突拦截比对方法
      */
     fun handleScannedCard(scannedNo: String, scannedVal: String, imagePath: String?, source: String) {
-        val existingCard = db.getAllCards().firstOrNull { it.cardNumber == scannedNo }
+        val existingCard = allCards.firstOrNull { it.cardNumber == scannedNo }
         if (existingCard != null) {
             // 本地已有相同卡号，拉起冲突确认引导弹窗
             scannedTempNumber = scannedNo
@@ -350,7 +341,6 @@ fun CardFormScreen(
             // 无任何重名卡号，直接愉快代入手动表单
             cardNumber = scannedNo
             valid = scannedVal
-            scannedImagePath = imagePath
             appendScannedImage(imagePath, source)
             currentStep = FormStep.MANUAL_FORM
         }
@@ -379,7 +369,6 @@ fun CardFormScreen(
                     // 情况 B：用户同意继续录入，直接代入数据到手动表单
                     cardNumber = CardScanProgressManager.pendingScanCardNumber ?: ""
                     valid = CardScanProgressManager.pendingScanValid ?: ""
-                    scannedImagePath = CardScanProgressManager.pendingScanImagePath
                     appendScannedImage(CardScanProgressManager.pendingScanImagePath, CardScanProgressManager.scanSource)
                     currentStep = FormStep.MANUAL_FORM
                     CardScanProgressManager.clear()
@@ -389,16 +378,10 @@ fun CardFormScreen(
         }
     }
 
-    // 新建模式中途放弃的临时扫描原件垃圾回收
+    // 新建模式退出时统一清理临时扫描原件（保存时图片已编码写入 cardImages，避免留下孤儿文件）
     DisposableEffect(Unit) {
         onDispose {
-            if (!isEditMode && !isSaved) {
-                // 如果是新建模式，且最终用户未保存退出，静默清空本地生成的该卡片图片
-                val file = File(File(context.filesDir, "scanned_cards"), "${tempCardId}.jpg")
-                if (file.exists()) {
-                    file.delete()
-                }
-            }
+            cleanupTempScanImage()
         }
     }
 
@@ -414,10 +397,9 @@ fun CardFormScreen(
     // 共享额度智能联动逻辑
     // ==========================================
     // 查询同国家同银行是否存在其他的“共享额度”卡片，并提取其共享额度
-    val existingSharedLimitCard = remember(cardId, country, bank, type, isSharedLimit, cardCategory) {
+    val existingSharedLimitCard = remember(allCards, cardId, country, bank, type, isSharedLimit, cardCategory) {
         if (!isDebitCard && isSharedLimit && bank.trim().isNotEmpty()) {
-            val all = db.getAllCards()
-            all.firstOrNull {
+            allCards.firstOrNull {
                 it.id != cardId &&
                     it.cardCategory != "debit" &&
                     it.country == country &&
@@ -577,7 +559,7 @@ fun CardFormScreen(
 
                                 // 检测是否发生了共享额度的“全局修改”
                                 val sameGroupCards = if (!isDebitCard && isSharedLimit) {
-                                    db.getAllCards().filter {
+                                    allCards.filter {
                                         it.id != cardId &&
                                             it.cardCategory != "debit" &&
                                             it.country == cleanCountry &&
@@ -591,15 +573,16 @@ fun CardFormScreen(
                                     // 额度发生改变，且存在同组共享卡，拉起全局更新警示
                                     showSharedLimitWarningDialog = true
                                 } else {
-                                    // 直接保存，设置 isSaved = true 避免图片垃圾回收
-                                    isSaved = true
-                                    executeSaveCard(
-                                        context, db, cardId, originalCard, cardCategory, cleanCountry, cleanBank, alias, level,
+                                    val finalCard = buildSavedCard(
+                                        cardId, originalCard, cardCategory, cleanCountry, cleanBank, alias, level,
                                         cleanCardNumber, cvv, cleanValid, parsedLimit, type, isSharedLimit,
                                         accountBillDate, dueDate, billingDaySpendingToNextBill,
                                         parsedAnnualFee, isQualified, nextAnnualFeeCollectionTime, lastTime, equity, remark,
                                         cardImages
                                     )
+                                    SyncCoordinator.commitCardChange(context, finalCard)
+                                    cleanupTempScanImage()
+                                    Toast.makeText(context, "卡片已保存", Toast.LENGTH_SHORT).show()
                                     onBack()
                                 }
                             }) {
@@ -1127,29 +1110,27 @@ fun CardFormScreen(
                         val cleanCardNumber = cardNumber.filter { it.isDigit() }
                         val cleanCountry = country.trim()
                         val cleanBank = bank.trim()
-                        // 批量修改并保存
-                        isSaved = true
-                        executeSaveCard(
-                            context, db, cardId, originalCard, cardCategory, cleanCountry, cleanBank, alias, level,
+                        // 合并当前卡片和同组共享卡片，一次性原子提交，避免新卡重复保存或拆成多次事务
+                        val finalCard = buildSavedCard(
+                            cardId, originalCard, cardCategory, cleanCountry, cleanBank, alias, level,
                             cleanCardNumber, cvv, valid.trim(), parsedLimit, type, isSharedLimit,
                             accountBillDate, dueDate, billingDaySpendingToNextBill,
                             parsedAnnualFee, isQualified, nextAnnualFeeCollectionTime, lastTime, equity, remark,
                             cardImages
                         )
-                        // 批量更新同组其它共享卡片的额度
-                        val otherCards = db.getAllCards().filter {
-                            it.id != cardId &&
-                                it.cardCategory != "debit" &&
-                                it.country == cleanCountry &&
-                                bankNamesReferToSameBank(it.bank, cleanBank) &&
-                                it.type == type &&
-                                it.isSharedLimit
-                        }
-                        for (other in otherCards) {
-                            other.limit = parsedLimit
-                            SyncCoordinator.commitCardChange(context, other)
-                        }
-                        
+                        val updatedOtherCards = allCards
+                            .filter {
+                                it.id != finalCard.id &&
+                                    it.cardCategory != "debit" &&
+                                    it.country == cleanCountry &&
+                                    bankNamesReferToSameBank(it.bank, cleanBank) &&
+                                    it.type == type &&
+                                    it.isSharedLimit
+                            }
+                            .map { it.copy(limit = parsedLimit) }
+                        SyncCoordinator.commitCardChanges(context, listOf(finalCard) + updatedOtherCards)
+                        cleanupTempScanImage()
+
                         Toast.makeText(context, "共享额度已全局同步保存", Toast.LENGTH_SHORT).show()
                         onBack()
                     },
@@ -1199,7 +1180,6 @@ fun CardFormScreen(
                         // 直接强行代入表单
                         cardNumber = scannedTempNumber
                         valid = scannedTempValid
-                        scannedImagePath = scannedTempImagePath
                         appendScannedImage(scannedTempImagePath, scannedTempSource)
                         currentStep = FormStep.MANUAL_FORM
                         Toast.makeText(context, "已强行代入扫描卡号", Toast.LENGTH_SHORT).show()
@@ -1235,8 +1215,11 @@ fun CardFormScreen(
                         .clickable { showFullscreenImage = false }
                 )
 
-                // 监控全局图片缩放因子，若被放大，锁定左右划页
+                // 监控全局图片缩放因子，若被放大，锁定左右划页；切页后自动复位缩放状态。
                 var isZoomed by remember { mutableStateOf(false) }
+                LaunchedEffect(pagerState.currentPage) {
+                    isZoomed = false
+                }
 
                 HorizontalPager(
                     state = pagerState,
@@ -1244,23 +1227,34 @@ fun CardFormScreen(
                     modifier = Modifier.fillMaxSize()
                 ) { page ->
                     val image = cardImages[page]
-                    val bitmap = remember(image.id, image.data) {
-                        CardImageCodec.decodeBitmap(image)
+                    val decodeState by produceState<Pair<Boolean, Bitmap?>>(false to null, image.id, image.data) {
+                        value = false to null
+                        val decoded = withContext(Dispatchers.Default) { CardImageCodec.decodeBitmap(image) }
+                        value = true to decoded
                     }
-                    if (bitmap != null) {
-                        ZoomableImage(
-                            bitmap = bitmap,
-                            contentDescription = "全屏大图预览 ${page + 1}",
-                            onScaleChanged = { scale: Float ->
-                                isZoomed = scale > 1f
-                            },
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(16.dp)
-                        )
-                    } else {
-                        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            Text("图片加载失败", color = MaterialTheme.colorScheme.error)
+                    val (decoded, bitmap) = decodeState
+                    when {
+                        bitmap != null -> {
+                            ZoomableImage(
+                                bitmap = bitmap,
+                                contentDescription = "全屏大图预览 ${page + 1}",
+                                onScaleChanged = { scale: Float ->
+                                    isZoomed = scale > 1f
+                                },
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(16.dp)
+                            )
+                        }
+                        !decoded -> {
+                            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                CircularProgressIndicator(color = Color.White, strokeWidth = 2.dp)
+                            }
+                        }
+                        else -> {
+                            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                Text("图片加载失败", color = MaterialTheme.colorScheme.error)
+                            }
                         }
                     }
                 }
@@ -1268,6 +1262,7 @@ fun CardFormScreen(
                 if (cardImages.size > 1) {
                     IconButton(
                         onClick = {
+                            isZoomed = false
                             pagerScope.launch {
                                 val target = if (pagerState.currentPage == 0) cardImages.lastIndex else pagerState.currentPage - 1
                                 pagerState.animateScrollToPage(target)
@@ -1284,6 +1279,7 @@ fun CardFormScreen(
 
                     IconButton(
                         onClick = {
+                            isZoomed = false
                             pagerScope.launch {
                                 val target = if (pagerState.currentPage == cardImages.lastIndex) 0 else pagerState.currentPage + 1
                                 pagerState.animateScrollToPage(target)
@@ -1319,14 +1315,6 @@ fun CardFormScreen(
             }
         }
     }
-}
-
-/**
- * 表单 Section 区块容器
- */
-@Composable
-fun FormSection(title: String, content: @Composable ColumnScope.() -> Unit) {
-    WalletSection(title = title, content = content)
 }
 
 @Composable
@@ -1529,23 +1517,38 @@ fun CardMediaSection(
                             )
                             .clickable { onImageClick(image) }
                         ) {
-                        val bitmap = remember(image.id, image.data) {
-                            CardImageCodec.decodeBitmap(image)
+                        val decodeState by produceState<Pair<Boolean, Bitmap?>>(false to null, image.id, image.data) {
+                            value = false to null
+                            val decoded = withContext(Dispatchers.Default) { CardImageCodec.decodeBitmap(image) }
+                            value = true to decoded
                         }
-                        if (bitmap != null) {
-                            Image(
-                                bitmap = bitmap.asImageBitmap(),
-                                contentDescription = "卡片图片 ${index + 1}",
-                                modifier = Modifier.fillMaxSize(),
-                                contentScale = ContentScale.Crop
-                            )
-                        } else {
-                            Text(
-                                text = "图片无法预览",
-                                color = MaterialTheme.colorScheme.error,
-                                fontSize = 12.sp,
-                                modifier = Modifier.align(Alignment.Center)
-                            )
+                        val (decoded, bitmap) = decodeState
+                        when {
+                            bitmap != null -> {
+                                Image(
+                                    bitmap = bitmap.asImageBitmap(),
+                                    contentDescription = "卡片图片 ${index + 1}",
+                                    modifier = Modifier.fillMaxSize(),
+                                    contentScale = ContentScale.Crop
+                                )
+                            }
+                            !decoded -> {
+                                CircularProgressIndicator(
+                                    modifier = Modifier
+                                        .size(20.dp)
+                                        .align(Alignment.Center),
+                                    strokeWidth = 2.dp,
+                                    color = if (isDark) NeonCyan else GoldPrimary
+                                )
+                            }
+                            else -> {
+                                Text(
+                                    text = "图片无法预览",
+                                    color = MaterialTheme.colorScheme.error,
+                                    fontSize = 12.sp,
+                                    modifier = Modifier.align(Alignment.Center)
+                                )
+                            }
                         }
 
                         IconButton(
@@ -1638,11 +1641,9 @@ fun getOutlinedTextFieldColors(isDark: Boolean) = OutlinedTextFieldDefaults.colo
 )
 
 /**
- * 实际执行卡片数据保存的方法
+ * 组装待保存的卡片对象
  */
-fun executeSaveCard(
-    context: android.content.Context,
-    db: DatabaseHelper,
+private fun buildSavedCard(
     cardId: String?,
     originalCard: SharedCard?,
     cardCategory: String,
@@ -1666,7 +1667,7 @@ fun executeSaveCard(
     equity: String,
     remark: String,
     cardImages: List<CardImageAsset>
-) {
+): SharedCard {
     // 编辑时首次切换为已达标，需要同时完成当前周期并顺延年费日期。
     val finalNextAnnualFeeTime = if (
         cardCategory != "debit" &&
@@ -1679,7 +1680,7 @@ fun executeSaveCard(
         nextAnnualFeeCollectionTime
     }
 
-    val finalCard = SharedCard(
+    return SharedCard(
         id = cardId ?: UUID.randomUUID().toString(),
         cardCategory = if (cardCategory == "debit") "debit" else "credit",
         country = country.trim(),
@@ -1689,12 +1690,12 @@ fun executeSaveCard(
         cardNumber = cardNumber.trim(),
         cvv = cvv.trim(),
         valid = valid.trim(),
-        limit = limit,
+        limit = if (cardCategory == "debit") 0.0 else limit,
         type = type.trim().uppercase(),
         isSharedLimit = if (cardCategory == "debit") false else isSharedLimit,
-        accountBillDate = accountBillDate,
-        dueDate = dueDate,
-        billingDaySpendingToNextBill = billingDaySpendingToNextBill,
+        accountBillDate = if (cardCategory == "debit") "" else accountBillDate,
+        dueDate = if (cardCategory == "debit") "" else dueDate,
+        billingDaySpendingToNextBill = if (cardCategory == "debit") false else billingDaySpendingToNextBill,
         annualFee = if (cardCategory == "debit") 0.0 else annualFee,
         isQualified = if (cardCategory == "debit") "" else isQualified,
         nextAnnualFeeCollectionTime = if (cardCategory == "debit") null else finalNextAnnualFeeTime,
@@ -1704,11 +1705,6 @@ fun executeSaveCard(
         cardImages = cardImages,
         extraFields = originalCard?.extraFields.orEmpty()
     )
-
-    // 保存至本地账本（自动管理 lastModifyTime 和触发 pendingSync 状态）
-    SyncCoordinator.commitCardChange(context, finalCard)
-
-    Toast.makeText(context, "卡片已保存", Toast.LENGTH_SHORT).show()
 }
 
 private fun formatExpiryInput(input: String, previousValue: String): String {
@@ -1784,8 +1780,6 @@ fun NfcScanLayout(
     onScanSuccess: (String, String) -> Unit
 ) {
     var uiState by remember { mutableStateOf(NfcUiState.WAITING) }
-    var scannedNumber by remember { mutableStateOf("") }
-    var scannedValid by remember { mutableStateOf("") }
 
     DisposableEffect(Unit) {
         NfcScannerManager.beginReaderSession("card-form-nfc")
@@ -1804,9 +1798,6 @@ fun NfcScanLayout(
         }
         launch {
             NfcScannerManager.nfcCardData.collect { (number, valid) ->
-                scannedNumber = number
-                scannedValid = valid
-                
                 // 1. 进入“读取完成，正在解析数据”
                 uiState = NfcUiState.PARSING
                 
@@ -2038,15 +2029,19 @@ fun CameraScanLayout(
     secondaryActionUseNfcIcon: Boolean = false
 ) {
     Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {
+        val disposed = remember { AtomicBoolean(false) }
         val analysisInFlight = remember { AtomicBoolean(false) }
         val lastAnalysisAtMillis = remember { AtomicLong(0L) }
         val cameraProviderRef = remember { AtomicReference<ProcessCameraProvider?>(null) }
+        val analysisExecutor = remember { Executors.newSingleThreadExecutor() }
         val streamTextRecognizer = remember { TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS) }
 
         DisposableEffect(Unit) {
             onDispose {
-                streamTextRecognizer.close()
+                disposed.set(true)
                 cameraProviderRef.getAndSet(null)?.unbindAll()
+                analysisExecutor.shutdownNow()
+                streamTextRecognizer.close()
             }
         }
 
@@ -2092,7 +2087,7 @@ fun CameraScanLayout(
         }
 
         fun takePhotoAndRecognize(ctx: android.content.Context) {
-            if (isCapturing) return
+            if (isCapturing || disposed.get()) return
             isCapturing = true
 
             // 创建大图原件临时存储文件
@@ -2110,21 +2105,39 @@ fun CameraScanLayout(
                 ContextCompat.getMainExecutor(ctx),
                 object : ImageCapture.OnImageSavedCallback {
                     override fun onImageSaved(outputFileResults: ImageCapture.OutputFileResults) {
+                        if (disposed.get()) {
+                            runCatching { rawFile.delete() }
+                            return
+                        }
                         Thread {
-                            val photoTextRecognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
+                            var croppedPath: String? = null
                             val parsed = try {
-                                recognizeCardPhoto(rawFile, photoTextRecognizer)
+                                val photoTextRecognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
+                                try {
+                                    recognizeCardPhoto(rawFile, photoTextRecognizer)
+                                } finally {
+                                    photoTextRecognizer.close()
+                                }
                             } catch (e: Exception) {
                                 e.printStackTrace()
                                 null
                             } finally {
-                                photoTextRecognizer.close()
+                                if (!disposed.get()) {
+                                    croppedPath = cropCardImage(ctx, rawFile, tempCardId)
+                                }
+                                runCatching { rawFile.delete() }
                             }
 
-                            val croppedPath = cropCardImage(ctx, rawFile, tempCardId)
-                            try { rawFile.delete() } catch (e: Exception) {}
+                            if (disposed.get()) {
+                                croppedPath?.let { path -> runCatching { File(path).delete() } }
+                                return@Thread
+                            }
 
-                            (ctx as? android.app.Activity)?.runOnUiThread {
+                            ContextCompat.getMainExecutor(ctx).execute {
+                                if (disposed.get()) {
+                                    croppedPath?.let { path -> runCatching { File(path).delete() } }
+                                    return@execute
+                                }
                                 isCapturing = false
                                 VibrationUtils.vibrate(ctx, 100)
                                 if (parsed != null) {
@@ -2141,6 +2154,8 @@ fun CameraScanLayout(
                     }
 
                     override fun onError(exception: ImageCaptureException) {
+                        runCatching { rawFile.delete() }
+                        if (disposed.get()) return
                         isCapturing = false
                         Toast.makeText(ctx, "拍照快门激活失败: ${exception.message}", Toast.LENGTH_SHORT).show()
                     }
@@ -2156,21 +2171,28 @@ fun CameraScanLayout(
                     }
                     val cameraProviderFuture = ProcessCameraProvider.getInstance(ctx)
                     cameraProviderFuture.addListener({
+                        if (disposed.get()) return@addListener
                         try {
                             val cameraProvider = cameraProviderFuture.get()
+                            if (disposed.get()) {
+                                cameraProvider.unbindAll()
+                                return@addListener
+                            }
                             cameraProviderRef.set(cameraProvider)
                             val preview = Preview.Builder().build().apply {
                                 setSurfaceProvider(previewView.surfaceProvider)
                             }
 
-                            // A. 初始化 ImageAnalysis 帧分析器（保留自动探测，方便瞬间解析）
+                            // A. 初始化 ImageAnalysis 帧分析器（在后台单线程执行，避免阻塞主线程）
                             val imageAnalysis = ImageAnalysis.Builder()
                                 .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
                                 .build()
 
-                            imageAnalysis.setAnalyzer(ContextCompat.getMainExecutor(ctx)) { imageProxy ->
+                            val mainExecutor = ContextCompat.getMainExecutor(ctx)
+                            imageAnalysis.setAnalyzer(analysisExecutor) { imageProxy ->
                                 val now = android.os.SystemClock.elapsedRealtime()
                                 if (
+                                    disposed.get() ||
                                     isScannedTriggered ||
                                     isCapturing ||
                                     analysisInFlight.get() ||
@@ -2185,24 +2207,28 @@ fun CameraScanLayout(
                                     analysisInFlight.set(true)
                                     lastAnalysisAtMillis.set(now)
                                     val inputImage = InputImage.fromMediaImage(mediaImage, imageProxy.imageInfo.rotationDegrees)
-                                    streamTextRecognizer.process(inputImage)
-                                        .addOnSuccessListener { visionText ->
-                                            val text = visionText.text
-                                            val parsed = parseCardInfoFromText(text)
-                                            if (parsed != null && !isScannedTriggered && !isCapturing) {
-                                                isScannedTriggered = true
-                                                val (cardNo, expiry) = parsed
-                                                
-                                                VibrationUtils.vibrate(ctx, 100)
-
-                                                // 自动流解析无法提取裁剪图，代入 null
-                                                onCardScanned(cardNo, expiry, null)
+                                    try {
+                                        streamTextRecognizer.process(inputImage)
+                                            .addOnSuccessListener(mainExecutor) { visionText ->
+                                                if (disposed.get()) return@addOnSuccessListener
+                                                val text = visionText.text
+                                                val parsed = parseCardInfoFromText(text)
+                                                if (parsed != null && !isScannedTriggered && !isCapturing) {
+                                                    isScannedTriggered = true
+                                                    val (cardNo, expiry) = parsed
+                                                    VibrationUtils.vibrate(ctx, 100)
+                                                    // 自动流解析无法提取裁剪图，代入 null
+                                                    onCardScanned(cardNo, expiry, null)
+                                                }
                                             }
-                                        }
-                                        .addOnCompleteListener {
-                                            analysisInFlight.set(false)
-                                            imageProxy.close()
-                                        }
+                                            .addOnCompleteListener {
+                                                analysisInFlight.set(false)
+                                                imageProxy.close()
+                                            }
+                                    } catch (_: Exception) {
+                                        analysisInFlight.set(false)
+                                        imageProxy.close()
+                                    }
                                 } else {
                                     imageProxy.close()
                                 }
@@ -2219,7 +2245,9 @@ fun CameraScanLayout(
                             )
                         } catch (e: Exception) {
                             e.printStackTrace()
-                            cameraBindError = true
+                            if (!disposed.get()) {
+                                cameraBindError = true
+                            }
                         }
                     }, ContextCompat.getMainExecutor(ctx))
                     previewView
@@ -2760,13 +2788,13 @@ private fun ZoomableImage(
     onScaleChanged: (Float) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    var scale by remember { mutableStateOf(1f) }
-    var offset by remember { mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
+    var scale by remember(bitmap) { mutableStateOf(1f) }
+    var offset by remember(bitmap) { mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
 
     Box(
         modifier = modifier
             .clipToBounds()
-            .pointerInput(Unit) {
+            .pointerInput(bitmap) {
                 detectTransformGestures { _, pan, zoom, _ ->
                     val newScale = (scale * zoom).coerceIn(1f, 5f)
                     scale = newScale
@@ -2778,7 +2806,7 @@ private fun ZoomableImage(
                     }
                 }
             }
-            .pointerInput(Unit) {
+            .pointerInput(bitmap) {
                 detectTapGestures(
                     onDoubleTap = {
                         if (scale > 1f) {

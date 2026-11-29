@@ -45,18 +45,6 @@ object ThemeManager {
             .apply()
     }
 
-    /**
-     * 轮转切换深浅色主题，并持久化写入 SharedPreferences
-     */
-    fun toggleTheme(context: Context) {
-        val nextMode = when (_themeMode.value) {
-            AppThemeMode.DARK -> AppThemeMode.LIGHT
-            AppThemeMode.LIGHT -> AppThemeMode.SYSTEM
-            AppThemeMode.SYSTEM -> AppThemeMode.DARK
-        }
-        setThemeMode(context, nextMode)
-    }
-
     private fun updateIsDark(context: Context, mode: AppThemeMode) {
         _isDarkTheme.value = when (mode) {
             AppThemeMode.DARK -> true

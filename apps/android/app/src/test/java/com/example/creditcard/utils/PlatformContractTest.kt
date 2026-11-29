@@ -6,6 +6,7 @@ import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.*
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDate
 
@@ -87,5 +88,55 @@ class PlatformContractTest {
             assertEquals(c.getValue("expectedDate").jsonPrimitive.long,result.nextAnnualFeeCollectionTime)
             assertEquals(card.cardImages,result.cardImages)
         }
+    }
+
+    @Test fun crossMonthDueDateAndEndOfMonthExpiryRules() {
+        val crossMonthCard = SharedCard(
+            id = "cross-month",
+            cardCategory = "credit",
+            accountBillDate = "20",
+            dueDate = "10"
+        )
+        val reminders = CardReminderRules.billingCycleReminders(crossMonthCard, today = LocalDate.of(2026, 1, 5))
+        val repayment = reminders.single { it.kind == BillingCycleReminderKind.REPAYMENT }
+        assertEquals(LocalDate.of(2026, 1, 10), repayment.date)
+        assertEquals(5, repayment.days)
+
+        val sameDayCard = SharedCard(
+            id = "same-day",
+            cardCategory = "credit",
+            accountBillDate = "15",
+            dueDate = "15"
+        )
+        val sameDayReminders = CardReminderRules.billingCycleReminders(sameDayCard, today = LocalDate.of(2026, 3, 15))
+        assertEquals(LocalDate.of(2026, 3, 15), sameDayReminders.single { it.kind == BillingCycleReminderKind.BILL }.date)
+        assertEquals(LocalDate.of(2026, 3, 15), sameDayReminders.single { it.kind == BillingCycleReminderKind.REPAYMENT }.date)
+        val nextDayReminders = CardReminderRules.billingCycleReminders(sameDayCard, today = LocalDate.of(2026, 3, 16))
+        assertTrue(nextDayReminders.isEmpty())
+
+        assertEquals(CardExpiryStatus.SOON_EXPIRING, CardReminderRules.cardExpiryStatus("03/26", LocalDate.of(2026, 3, 31)))
+        assertEquals(CardExpiryStatus.EXPIRED, CardReminderRules.cardExpiryStatus("03/26", LocalDate.of(2026, 4, 1)))
+        assertEquals(CardExpiryStatus.SOON_EXPIRING, CardReminderRules.cardExpiryStatus("2026-03", LocalDate.of(2026, 3, 31)))
+        assertEquals(CardExpiryStatus.EXPIRED, CardReminderRules.cardExpiryStatus("2026-03", LocalDate.of(2026, 4, 1)))
+    }
+
+    @Test fun bilingualNetworkSearchAndEmvExpiryScan() {
+        val visa = SharedCard(id = "v", cardNumber = "4111111111111111")
+        val mc = SharedCard(id = "m", cardNumber = "5500000000000004")
+        val amex = SharedCard(id = "a", cardNumber = "378282246310005")
+        val union = SharedCard(id = "u", cardNumber = "6225888888881234")
+        val discover = SharedCard(id = "d", cardNumber = "6011111111111117")
+        val diners = SharedCard(id = "dn", cardNumber = "30569309025904")
+        val jcb = SharedCard(id = "j", cardNumber = "3530111333300000")
+
+        assertTrue(WalletCardRules.matches(visa, "维萨") && WalletCardRules.matches(visa, "Visa"))
+        assertTrue(WalletCardRules.matches(mc, "万事达") && WalletCardRules.matches(mc, "MasterCard"))
+        assertTrue(WalletCardRules.matches(amex, "美国运通") && WalletCardRules.matches(amex, "Amex"))
+        assertTrue(WalletCardRules.matches(union, "银联") && WalletCardRules.matches(union, "UnionPay"))
+        assertTrue(WalletCardRules.matches(discover, "发现") && WalletCardRules.matches(discover, "Discover"))
+        assertTrue(WalletCardRules.matches(diners, "大莱") && WalletCardRules.matches(diners, "Diners Club"))
+        assertTrue(WalletCardRules.matches(jcb, "JCB"))
+
+        assertEquals("12/29", EmvCardReader.findExpiry("5F2401FF005F24032912319000"))
     }
 }

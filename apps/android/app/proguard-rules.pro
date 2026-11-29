@@ -15,4 +15,13 @@
 -keep class com.google.android.datatransport.** { *; }
 -keepnames class * extends com.google.mlkit.common.sdkinternal.ModelResource
 
+# Keep Navigation3 NavKey routes and kotlinx.serialization serializers under R8 full mode.
+-keep class * implements androidx.navigation3.runtime.NavKey { *; }
+-keep class com.example.creditcard.Main { *; }
+-keep class com.example.creditcard.CardReminders { *; }
+-keep class com.example.creditcard.CardDetail { *; }
+-keep class com.example.creditcard.CardDetail$** { *; }
+-keep class com.example.creditcard.CardForm { *; }
+-keep class com.example.creditcard.CardForm$** { *; }
+
 -keepattributes Signature,InnerClasses,EnclosingMethod,*Annotation*

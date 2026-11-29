@@ -1,6 +1,7 @@
 package com.example.creditcard.utils
 
 import android.content.Context
+import com.example.creditcard.CardFormPrefillStore
 import com.example.creditcard.data.DatabaseHelper
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -31,12 +32,17 @@ data class AppStorageCleanupResult(
 
 object AppStorageManager {
     private const val DATABASE_NAME = "card_wallet.db"
+    private const val SYNC_UPLOAD_CACHE_DIR = "sync-upload"
+    private const val APP_UPDATES_CACHE_DIR = "app_updates"
 
     private val knownPreferenceNames = listOf(
         "credit_card_sync_prefs",
         "credit_card_theme_prefs",
         "tool_menu_preferences",
-        "credit_card_security_prefs"
+        "credit_card_security_prefs",
+        "card_list_preferences",
+        "app_updates",
+        "card_system_notifications"
     )
 
     fun inspect(context: Context): AppStorageSnapshot {
@@ -50,11 +56,10 @@ object AppStorageManager {
             File(databasePath.absolutePath + "-journal")
         ).sumOf { it.safeSize() }
 
-        val cards = try {
+        val cardsResult = runCatching {
             DatabaseHelper(appContext).use { db -> db.getAllCards() }
-        } catch (e: Exception) {
-            emptyList()
         }
+        val cards = cardsResult.getOrDefault(emptyList())
         val inlineImageBytes = cards.sumOf { card ->
             card.cardImages.sumOf { image -> estimateDataUrlBytes(image.data) }
         }
@@ -62,14 +67,18 @@ object AppStorageManager {
 
         val legacyImageDir = File(appContext.filesDir, "scanned_cards")
         val legacyImageBytes = legacyImageDir.safeSize()
-        val activeCardIds = cards.map { it.id }.toSet()
-        val orphanLegacyImageBytes = legacyImageDir.listFiles()
-            ?.filter { file ->
-                file.isFile &&
-                    file.extension.equals("jpg", ignoreCase = true) &&
-                    file.nameWithoutExtension !in activeCardIds
-            }
-            ?.sumOf { it.safeSize() } ?: 0L
+        val orphanLegacyImageBytes = if (cardsResult.isSuccess) {
+            val activeCardIds = cards.map { it.id }.toSet()
+            legacyImageDir.listFiles()
+                ?.filter { file ->
+                    file.isFile &&
+                        file.extension.equals("jpg", ignoreCase = true) &&
+                        file.nameWithoutExtension !in activeCardIds
+                }
+                ?.sumOf { it.safeSize() } ?: 0L
+        } else {
+            0L
+        }
         val filesBytes = appContext.filesDir.safeSize()
         val privateFileBytes = max(0L, filesBytes - legacyImageBytes)
         val preferenceBytes = File(dataDir, "shared_prefs").safeSize()
@@ -110,27 +119,36 @@ object AppStorageManager {
             estimatedCleanedBytes += result.bytes
         }
 
-        addDeleted(appContext.cacheDir.deleteChildrenWithStats())
+        val protectedCacheDirs = buildSet {
+            add(APP_UPDATES_CACHE_DIR)
+            if (SyncCoordinator.syncStatus.value.isSyncing) {
+                add(SYNC_UPLOAD_CACHE_DIR)
+            }
+        }
+        addDeleted(appContext.cacheDir.deleteChildrenWithStats(excludeNames = protectedCacheDirs))
         addDeleted(appContext.codeCacheDir.deleteChildrenWithStats())
         appContext.externalCacheDirs.forEach { dir ->
-            if (dir != null) addDeleted(dir.deleteChildrenWithStats())
+            if (dir != null) {
+                addDeleted(dir.deleteChildrenWithStats(excludeNames = setOf(APP_UPDATES_CACHE_DIR)))
+            }
         }
 
-        val activeCardIds = try {
+        val activeCardIdsResult = runCatching {
             DatabaseHelper(appContext).use { db -> db.getAllCards().map { it.id }.toSet() }
-        } catch (e: Exception) {
-            emptySet()
         }
-        val legacyImageDir = File(appContext.filesDir, "scanned_cards")
-        legacyImageDir.listFiles()
-            ?.filter { file ->
-                file.isFile &&
-                    file.extension.equals("jpg", ignoreCase = true) &&
-                    file.nameWithoutExtension !in activeCardIds
-            }
-            ?.forEach { file ->
-                addDeleted(file.safeDeleteWithStats())
-            }
+        if (activeCardIdsResult.isSuccess) {
+            val activeCardIds = activeCardIdsResult.getOrThrow()
+            val legacyImageDir = File(appContext.filesDir, "scanned_cards")
+            legacyImageDir.listFiles()
+                ?.filter { file ->
+                    file.isFile &&
+                        file.extension.equals("jpg", ignoreCase = true) &&
+                        file.nameWithoutExtension !in activeCardIds
+                }
+                ?.forEach { file ->
+                    addDeleted(file.safeDeleteWithStats())
+                }
+        }
 
         val afterBytes = inspect(appContext).totalBytes
         val measuredCleanedBytes = max(0L, beforeBytes - afterBytes)
@@ -144,38 +162,49 @@ object AppStorageManager {
         val appContext = context.applicationContext
         val dataDir = File(appContext.applicationInfo.dataDir)
 
-        try {
-            DatabaseHelper(appContext).close()
-        } catch (e: Exception) {
-            // Continue clearing the remaining sandbox data.
-        }
-        try {
-            appContext.deleteDatabase(DATABASE_NAME)
-        } catch (e: Exception) {
-            // Sidecar cleanup below handles partially deleted databases.
-        }
+        SyncCoordinator.resetAllStateUnderLock(appContext) {
+            try {
+                DatabaseHelper(appContext).close()
+            } catch (_: Exception) {
+                // Continue clearing the remaining sandbox data.
+            }
+            try {
+                appContext.deleteDatabase(DATABASE_NAME)
+            } catch (_: Exception) {
+                // Sidecar cleanup below handles partially deleted databases.
+            }
 
-        val databasePath = appContext.getDatabasePath(DATABASE_NAME)
-        listOf(
-            databasePath,
-            File(databasePath.absolutePath + "-wal"),
-            File(databasePath.absolutePath + "-shm"),
-            File(databasePath.absolutePath + "-journal")
-        ).forEach { it.safeDeleteRecursively() }
+            val databasePath = appContext.getDatabasePath(DATABASE_NAME)
+            listOf(
+                databasePath,
+                File(databasePath.absolutePath + "-wal"),
+                File(databasePath.absolutePath + "-shm"),
+                File(databasePath.absolutePath + "-journal")
+            ).forEach { it.safeDeleteRecursively() }
 
-        knownPreferenceNames.forEach { name ->
-            appContext.getSharedPreferences(name, Context.MODE_PRIVATE)
-                .edit()
-                .clear()
-                .commit()
+            val sharedPrefsDir = File(dataDir, "shared_prefs")
+            val discoveredPrefNames = sharedPrefsDir.listFiles()
+                ?.filter { it.isFile && it.name.endsWith(".xml") }
+                ?.map { it.name.removeSuffix(".xml") }
+                .orEmpty()
+            (knownPreferenceNames + discoveredPrefNames).distinct().forEach { name ->
+                appContext.getSharedPreferences(name, Context.MODE_PRIVATE)
+                    .edit()
+                    .clear()
+                    .commit()
+            }
+            sharedPrefsDir.deleteChildren()
+            appContext.filesDir.deleteChildren()
+            appContext.cacheDir.deleteChildren()
+            appContext.codeCacheDir.deleteChildren()
+            File(dataDir, "no_backup").deleteChildren()
+            appContext.externalCacheDirs.forEach { it?.deleteChildren() }
+            appContext.getExternalFilesDirs(null).forEach { it?.deleteChildren() }
+
+            CardFormPrefillStore.clear()
+            WebDAVClient.clearCachedDirState()
+            SecurityLockManager.init(appContext)
         }
-        File(dataDir, "shared_prefs").deleteChildren()
-        appContext.filesDir.deleteChildren()
-        appContext.cacheDir.deleteChildren()
-        appContext.codeCacheDir.deleteChildren()
-        File(dataDir, "no_backup").deleteChildren()
-        appContext.externalCacheDirs.forEach { it?.deleteChildren() }
-        appContext.getExternalFilesDirs(null).forEach { it?.deleteChildren() }
     }
 
     private fun estimateDataUrlBytes(data: String): Long {
@@ -201,11 +230,12 @@ object AppStorageManager {
         val files: Int
     )
 
-    private fun File.deleteChildrenWithStats(): DeleteResult {
+    private fun File.deleteChildrenWithStats(excludeNames: Set<String> = emptySet()): DeleteResult {
         if (!exists() || !isDirectory) return DeleteResult(0L, 0)
         var bytes = 0L
         var files = 0
         listFiles()?.forEach { file ->
+            if (file.name in excludeNames) return@forEach
             val result = file.safeDeleteWithStats()
             bytes += result.bytes
             files += result.files

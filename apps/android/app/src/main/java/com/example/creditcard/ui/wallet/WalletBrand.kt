@@ -59,6 +59,17 @@ internal enum class WalletNetwork(val code: String, val label: String) {
     JCB("jcb", "JCB"), DISCOVER("discover", "Discover"), DINERS("diners", "Diners Club"),
     UNKNOWN("unknown", "");
 
+    fun searchKeywords(): String = when (this) {
+        VISA -> "Visa 维萨 維薩"
+        MASTERCARD -> "MasterCard Mastercard 万事达 萬事達"
+        AMEX -> "Amex American Express 美国运通 美國運通 运通 運通"
+        UNIONPAY -> "UnionPay 银联 銀聯"
+        JCB -> "JCB"
+        DISCOVER -> "Discover 发现 發現"
+        DINERS -> "Diners Club 大莱 大萊"
+        UNKNOWN -> ""
+    }
+
     companion object {
         /** An unambiguous level hint wins; multiple hints fall back to the number. */
         fun fromCard(number: String, level: String = ""): WalletNetwork {
@@ -67,7 +78,7 @@ internal enum class WalletNetwork(val code: String, val label: String) {
             val hints = mutableSetOf<WalletNetwork>()
             if (value.contains("银联") || value.contains("銀聯") || "unionpay" in words) hints.add(UNIONPAY)
             if ("discover" in words || value.contains("发现") || value.contains("發現")) hints.add(DISCOVER)
-            if ("visa" in words) hints.add(VISA)
+            if ("visa" in words || value.contains("维萨") || value.contains("維薩")) hints.add(VISA)
             if ("mastercard" in words || value.contains("万事达") || value.contains("萬事達")) hints.add(MASTERCARD)
             if ("jcb" in words) hints.add(JCB)
             if ("amex" in words || "ae" in words || value.contains("american express") || value.contains("运通") || value.contains("運通")) hints.add(AMEX)

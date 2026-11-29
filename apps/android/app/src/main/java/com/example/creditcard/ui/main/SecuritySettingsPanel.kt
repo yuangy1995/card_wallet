@@ -116,7 +116,7 @@ fun SettingsSecurityPanel(
             Column(modifier = Modifier.weight(1f)) {
                 Text("安全设置", style = MaterialTheme.typography.headlineSmall)
                 Text(
-                    text = "数字密码、生物识别解锁与找回密码",
+                    text = "数字密码与生物识别解锁",
                     fontSize = 12.sp,
                     color = accent,
                     fontWeight = FontWeight.SemiBold
@@ -167,7 +167,7 @@ fun SettingsSecurityPanel(
         if (!state.enabled) {
             DetailSection(title = "开启安全锁") {
                 Text(
-                    text = "设置至少 6 位数字密码后，应用会在再次进入时要求解锁。找回密码会从已保存卡片数据中随机出题。",
+                    text = "设置至少 6 位数字密码后，应用会在再次进入时要求解锁，请妥善保管密码。",
                     fontSize = 12.sp,
                     lineHeight = 17.sp,
                     color = if (isDark) TextGray else TextMuted
@@ -349,7 +349,7 @@ fun SettingsSecurityPanel(
                     }
                     HorizontalDivider(color = (if (isDark) TextGray else TextMuted).copy(alpha = 0.14f))
                     Text(
-                        text = "忘记密码时，可在解锁界面点击“忘记密码？重新设置”，通过已保存卡片数据随机问题验证后设置新密码。",
+                        text = "请妥善保管安全锁密码；如忘记密码，可通过云同步备份后在系统设置中清除应用数据重新配置。",
                         fontSize = 11.sp,
                         lineHeight = 16.sp,
                         color = if (isDark) TextGray else TextMuted,

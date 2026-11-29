@@ -16,6 +16,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -28,6 +29,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
@@ -123,6 +125,7 @@ object SyncCoordinator {
     private const val KEY_LAST_WEBDAV_SNAPSHOT = "last_webdav_snapshot_filename"
     private const val PROGRESS_UI_INTERVAL_MS = 250L
     private const val MAX_SNAPSHOTS_TO_MERGE = 5
+    private val SNAPSHOT_UTC_PREFIX = Regex("^(\\d{4}-\\d{2}-\\d{2})T(\\d{2})-(\\d{2})-(\\d{2})(?:-(\\d{1,3}))?Z")
 
     // 用 MutableStateFlow 进行全局同步状态发布，Compose 侧可极其优雅地消费它
     private val _syncStatus = MutableStateFlow(SyncStatus())
@@ -145,8 +148,9 @@ object SyncCoordinator {
     private val syncMutex = Mutex()
     private val dbWriteLock = Any()
     private val backgroundSyncLock = Any()
+    private val activeSyncJobs = mutableSetOf<Job>()
+    private var lastNetworkCapabilitiesState: Triple<Boolean, Boolean, Boolean>? = null
     @Volatile private var cancelRequested = false
-    @Volatile private var activeSyncJob: Job? = null
     @Volatile private var backgroundSyncScheduled = false
     @Volatile private var backgroundSyncPublishLocalChanges = false
     @Volatile private var syncStartedAtMillis = 0L
@@ -171,13 +175,14 @@ object SyncCoordinator {
         val changed = isSuspended != locked
         isSuspended = locked
         if (locked) {
+            WebDAVClient.clearCachedDirState()
             localLoader.lock {
                 _needsCellularSyncConfirmation.value = false
                 _cardsFlow.value = emptyList()
                 _syncHistory.value = emptyList()
                 _syncConfigured.value = false
             }
-            cancelCurrentSync(context)
+            cancelCurrentSync(context, onlyIfRunning = true)
         } else if (changed || !localDataReady) {
             initLocalData(context)
         }
@@ -254,6 +259,10 @@ object SyncCoordinator {
         val editor = prefs.edit()
         values.forEach { (key, value) -> if (value.isNotEmpty() || key == KEY_URL || key == KEY_USER) editor.putString(key, value) }
         check(editor.putBoolean(KEY_ENABLED, true).putString(KEY_NETWORK_PREFERENCE, config.networkPreference.storedValue).commit()) { "未能保存同步配置，请重试" }
+        WebDAVClient.clearCachedDirState()
+        synchronized(backgroundSyncLock) {
+            lastNetworkCapabilitiesState = null
+        }
         localLoader.withUnlocked { _syncConfigured.value = config.isReadyForSync }
         updateStatus("云同步配置已保存", "info", isPending(context))
     }
@@ -291,8 +300,7 @@ object SyncCoordinator {
         prefs.edit().putBoolean(KEY_PENDING, pending).apply()
         
         // 同时更新状态
-        val cur = _syncStatus.value
-        _syncStatus.value = cur.copy(pending = pending)
+        _syncStatus.update { it.copy(pending = pending) }
     }
 
     private fun isPending(context: Context): Boolean {
@@ -335,10 +343,14 @@ object SyncCoordinator {
         type: String,
         pending: Boolean,
         isSyncing: Boolean = false,
-        elapsedMs: Long = if (isSyncing) _syncStatus.value.elapsedMs else 0L,
-        lastDurationMs: Long = _syncStatus.value.lastDurationMs
+        elapsedMs: Long? = null,
+        lastDurationMs: Long? = null
     ) {
-        _syncStatus.value = SyncStatus(msg, type, isSyncing, pending, elapsedMs.coerceAtLeast(0L), lastDurationMs.coerceAtLeast(0L))
+        _syncStatus.update { current ->
+            val resolvedElapsed = (elapsedMs ?: if (isSyncing) current.elapsedMs else 0L).coerceAtLeast(0L)
+            val resolvedLastDuration = (lastDurationMs ?: current.lastDurationMs).coerceAtLeast(0L)
+            SyncStatus(msg, type, isSyncing, pending, resolvedElapsed, resolvedLastDuration)
+        }
     }
 
     private fun updateProgress(
@@ -366,11 +378,13 @@ object SyncCoordinator {
         syncElapsedJob = syncScope.launch {
             while (true) {
                 delay(1000)
-                val elapsed = (SyncTime.nowMillis() - syncStartedAtMillis).coerceAtLeast(0L)
-                _syncStatus.value = _syncStatus.value.copy(
-                    isSyncing = true,
-                    elapsedMs = elapsed
-                )
+                val started = syncStartedAtMillis
+                if (started <= 0L) break
+                val elapsed = (SyncTime.nowMillis() - started).coerceAtLeast(0L)
+                _syncStatus.update { current ->
+                    if (!current.isSyncing) current
+                    else current.copy(elapsedMs = elapsed)
+                }
             }
         }
     }
@@ -388,11 +402,13 @@ object SyncCoordinator {
         syncElapsedJob?.cancel()
         syncElapsedJob = null
         syncStartedAtMillis = 0L
-        _syncStatus.value = _syncStatus.value.copy(
-            isSyncing = false,
-            elapsedMs = 0L,
-            lastDurationMs = normalizedDuration
-        )
+        _syncStatus.update { current ->
+            current.copy(
+                isSyncing = false,
+                elapsedMs = 0L,
+                lastDurationMs = normalizedDuration
+            )
+        }
         return normalizedDuration
     }
 
@@ -442,9 +458,33 @@ object SyncCoordinator {
             .apply()
     }
 
-    private fun recordPendingMutation(context: Context, detail: CardChangeDetail?) {
-        if (detail == null) return
-        savePendingMutations(context, loadPendingMutations(context) + detail)
+    private fun clearLastWebDAVSnapshotFilename(context: Context) {
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .edit()
+            .remove(KEY_LAST_WEBDAV_SNAPSHOT)
+            .commit()
+    }
+
+    internal fun snapshotUtcTimestamp(file: BackupFile): Long {
+        val match = SNAPSHOT_UTC_PREFIX.find(file.filename)
+        if (match != null) {
+            val date = match.groupValues[1]
+            val hour = match.groupValues[2]
+            val minute = match.groupValues[3]
+            val second = match.groupValues[4]
+            val millis = match.groupValues[5].takeIf { it.isNotEmpty() }?.padEnd(3, '0')
+            val iso = if (millis != null) {
+                "${date}T${hour}:${minute}:${second}.${millis}Z"
+            } else {
+                "${date}T${hour}:${minute}:${second}Z"
+            }
+            SyncTime.parseMillis(iso)?.let { return it }
+        }
+        return file.lastModified
+    }
+
+    private fun safeLoadPendingMutations(context: Context): List<CardChangeDetail> {
+        return runCatching { loadPendingMutations(context) }.getOrElse { emptyList() }
     }
 
     private fun collapseCardChanges(items: List<CardChangeDetail>): CardChangeDetail {
@@ -716,20 +756,23 @@ object SyncCoordinator {
             val startedAtMillis = SyncTime.nowMillis()
             val startedAt = SyncTime.isoFromMillis(startedAtMillis)
             startSyncElapsedTicker(startedAtMillis)
-            val pendingLocalChangesAtStart = loadPendingMutations(appContext)
-            var localChangesForHistory = pendingLocalChangesAtStart
+            var pendingLocalChangesAtStart = emptyList<CardChangeDetail>()
+            var localChangesForHistory = emptyList<CardChangeDetail>()
             var downloadedFilenames = emptyList<String>()
             var uploadedFilename = ""
             var remoteChangeDetails = emptyList<CardChangeDetail>()
             var needsFollowUpSync = false
 
-            withContext(Dispatchers.Main) {
-                updateStatus("正在同步云端数据...", "info", isPending(appContext), isSyncing = true, elapsedMs = 0L, lastDurationMs = 0L)
-                updateProgress("准备同步", 1, 6, "正在整理本机修改")
-            }
-
             val db = DatabaseHelper(appContext)
             try {
+                pendingLocalChangesAtStart = safeLoadPendingMutations(appContext)
+                localChangesForHistory = pendingLocalChangesAtStart
+
+                withContext(Dispatchers.Main) {
+                    updateStatus("正在同步云端数据...", "info", isPending(appContext), isSyncing = true, elapsedMs = 0L, lastDurationMs = 0L)
+                    updateProgress("准备同步", 1, 6, "正在整理本机修改")
+                }
+
                 val localRecordsAtStart = synchronized(dbWriteLock) {
                     loadMergedLocalRecords(db)
                 }
@@ -744,19 +787,19 @@ object SyncCoordinator {
                 ensureSyncNotCancelled()
                 val automaticFiles = rawFiles.filter { file ->
                     file.filename.contains("[SyncV4]") && file.filename.contains("[自]")
-                }.sortedWith(compareByDescending<BackupFile> { it.lastModified }.thenByDescending { it.filename })
-                // 每份 SyncV4 文件都是完整快照。全新/空本地恢复时先读取最新一份，
-                // 避免在移动网络上同时拉取 5 份大文件；已有本地数据时仍合并最近 5 份。
-                val snapshotReadLimit = if (
-                    localRecordsAtStart.isEmpty() && pendingLocalChangesAtStart.isEmpty()
-                ) 1 else MAX_SNAPSHOTS_TO_MERGE
-                val filesToRead = automaticFiles.take(snapshotReadLimit)
+                }.sortedWith(
+                    compareByDescending<BackupFile> { snapshotUtcTimestamp(it) }
+                        .thenByDescending { it.lastModified }
+                        .thenByDescending { it.filename }
+                )
+                val filesToRead = automaticFiles.take(MAX_SNAPSHOTS_TO_MERGE)
                 val isFreshSingleSnapshotRestore = localRecordsAtStart.isEmpty() &&
                     pendingLocalChangesAtStart.isEmpty() &&
                     filesToRead.size == 1
                 downloadedFilenames = filesToRead.map { it.filename }
                 val newestFilename = automaticFiles.firstOrNull()?.filename.orEmpty()
-                val canSkipSnapshotDownload = !isPending(appContext) &&
+                val canSkipSnapshotDownload = !publishLocalChanges &&
+                    !isPending(appContext) &&
                     newestFilename.isNotBlank() &&
                     newestFilename == lastWebDAVSnapshotFilename(appContext)
 
@@ -942,8 +985,8 @@ object SyncCoordinator {
                 var remoteRecords = emptyList<CardSyncRecord>()
                 filesToRead.forEachIndexed { index, file ->
                     val result = readSnapshot(index, file)
-                    if (index == 0 && result.failed) {
-                        throw IllegalArgumentException(result.failureMessage ?: "最新云同步文件读取失败，请稍后重试")
+                    if (result.failed) {
+                        throw IllegalArgumentException(result.failureMessage ?: "云同步文件读取失败，请稍后重试")
                     }
                     result.snapshot?.let { remote ->
                         remoteRecords = SyncMergeEngine.merge(remoteRecords, remote.records)
@@ -961,16 +1004,18 @@ object SyncCoordinator {
 
                 // 4/5. 落库前重新读取最新本地账本，防止同步期间新编辑被旧快照覆盖。
                 synchronized(dbWriteLock) {
+                    ensureSyncNotCancelled()
                     val beforeActiveCards = db.getAllCards()
                     val latestLocalRecords = loadMergedLocalRecords(db)
                     mergedRecords = SyncMergeEngine.merge(latestLocalRecords, remoteRecords)
                     changedByRemote = latestLocalRecords != mergedRecords
 
                     activeCards = SyncMergeEngine.extractActiveCards(mergedRecords)
+                    ensureSyncNotCancelled()
                     db.replaceSyncedData(mergedRecords, activeCards)
                     remoteChangeDetails = diffCards(beforeActiveCards, activeCards)
                     snapshotRevision = mutationRevision(appContext)
-                    localChangesForHistory = loadPendingMutations(appContext)
+                    localChangesForHistory = safeLoadPendingMutations(appContext)
                 }
                 ensureSyncNotCancelled()
 
@@ -984,7 +1029,8 @@ object SyncCoordinator {
                 val shouldUploadMergedSnapshot =
                     hasPending ||
                         (changedByRemote && !isFreshSingleSnapshotRestore) ||
-                        (automaticFiles.isEmpty() && mergedRecords.isNotEmpty())
+                        (automaticFiles.isEmpty() && mergedRecords.isNotEmpty()) ||
+                        (publishLocalChanges && mergedRecords != remoteRecords && mergedRecords.isNotEmpty())
                 if (shouldUploadMergedSnapshot) {
                     val isoNow = SyncTime.nowIso()
                     val snapshot = SyncSnapshot(
@@ -1019,23 +1065,42 @@ object SyncCoordinator {
                     ensureSyncNotCancelled()
                     if (uploadSuccess) {
                         uploadedFilename = filename
-                        saveLastWebDAVSnapshotFilename(appContext, filename)
-                        if (mutationRevision(appContext) == snapshotRevision) {
-                            markPending(appContext, false)
-                            clearPendingMutations(appContext)
-                        } else {
-                            needsFollowUpSync = true
-                            markPending(appContext, true)
+                        synchronized(dbWriteLock) {
+                            saveLastWebDAVSnapshotFilename(appContext, filename)
+                            if (mutationRevision(appContext) == snapshotRevision) {
+                                markPending(appContext, false)
+                                clearPendingMutations(appContext)
+                            } else {
+                                needsFollowUpSync = true
+                                markPending(appContext, true)
+                            }
                         }
 
-                        // 7. 冗余文件清理：删除超过 5 个的老自动同步文件
+                        // 7. 冗余文件清理：显式排除本次刚上传文件，仅按 UTC 时间戳保留最新 5 份且不误删并发新上传
+                        val knownAtStart = automaticFiles.mapTo(HashSet()) { it.filename }
                         val updatedFiles = WebDAVClient.getBackupList(config.url, config.user, config.pass)
                         ensureSyncNotCancelled()
                         val oldAutoFiles = updatedFiles.filter { file ->
                             file.filename.contains("[SyncV4]") && file.filename.contains("[自]")
-                        }.sortedWith(compareByDescending<BackupFile> { it.lastModified }.thenByDescending { it.filename })
-                        if (oldAutoFiles.size > 5) {
-                            val filesToDelete = oldAutoFiles.subList(5, oldAutoFiles.size)
+                        }.sortedWith(
+                            compareByDescending<BackupFile> { snapshotUtcTimestamp(it) }
+                                .thenByDescending { it.lastModified }
+                                .thenByDescending { it.filename }
+                        )
+                        val keepFilenames = buildSet {
+                            add(filename)
+                            oldAutoFiles.forEach { file ->
+                                if (size < MAX_SNAPSHOTS_TO_MERGE) {
+                                    add(file.filename)
+                                }
+                            }
+                        }
+                        val filesToDelete = oldAutoFiles.filter { file ->
+                            file.filename != filename &&
+                                file.filename !in keepFilenames &&
+                                file.filename in knownAtStart
+                        }
+                        if (filesToDelete.isNotEmpty()) {
                             coroutineScope {
                                 filesToDelete.map { fileDel ->
                                     async(Dispatchers.IO) {
@@ -1048,10 +1113,14 @@ object SyncCoordinator {
                     } else {
                         throw IOException("云端上传同步文件失败")
                     }
-                } else if (mutationRevision(appContext) != snapshotRevision) {
-                    needsFollowUpSync = true
-                } else if (newestFilename.isNotBlank()) {
-                    saveLastWebDAVSnapshotFilename(appContext, newestFilename)
+                } else {
+                    synchronized(dbWriteLock) {
+                        if (mutationRevision(appContext) != snapshotRevision) {
+                            needsFollowUpSync = true
+                        } else if (newestFilename.isNotBlank()) {
+                            saveLastWebDAVSnapshotFilename(appContext, newestFilename)
+                        }
+                    }
                 }
 
                 appendSyncHistory(
@@ -1099,28 +1168,7 @@ object SyncCoordinator {
                 }
 
             } catch (e: CancellationException) {
-                appendSyncHistory(
-                    appContext,
-                    SyncHistoryEntry(
-                        id = UUID.randomUUID().toString(),
-                        startedAt = startedAt,
-                        finishedAt = SyncTime.nowIso(),
-                        status = "warning",
-                        message = "同步已终止：本机未同步修改已保留",
-                        durationMs = syncDurationSince(startedAtMillis),
-                        uploadedFile = uploadedFilename,
-                        downloadedFiles = downloadedFilenames,
-                        localChanges = loadPendingMutations(appContext),
-                        remoteChanges = remoteChangeDetails
-                    )
-                )
-                withContext(Dispatchers.Main) {
-                    val durationMs = stopSyncElapsedTicker(syncDurationSince(startedAtMillis))
-                    updateStatus("同步已终止，本机未同步修改已保留", "warning", isPending(appContext), lastDurationMs = durationMs)
-                    updateProgress("已终止", 0, 0, "本次已运行 ${formatDurationText(durationMs)}，可重新点击立即同步")
-                }
-            } catch (e: Exception) {
-                if (cancelRequested) {
+                withContext(NonCancellable) {
                     appendSyncHistory(
                         appContext,
                         SyncHistoryEntry(
@@ -1132,7 +1180,7 @@ object SyncCoordinator {
                             durationMs = syncDurationSince(startedAtMillis),
                             uploadedFile = uploadedFilename,
                             downloadedFiles = downloadedFilenames,
-                            localChanges = loadPendingMutations(appContext),
+                            localChanges = safeLoadPendingMutations(appContext),
                             remoteChanges = remoteChangeDetails
                         )
                     )
@@ -1140,6 +1188,32 @@ object SyncCoordinator {
                         val durationMs = stopSyncElapsedTicker(syncDurationSince(startedAtMillis))
                         updateStatus("同步已终止，本机未同步修改已保留", "warning", isPending(appContext), lastDurationMs = durationMs)
                         updateProgress("已终止", 0, 0, "本次已运行 ${formatDurationText(durationMs)}，可重新点击立即同步")
+                    }
+                }
+                throw e
+            } catch (e: Exception) {
+                if (cancelRequested) {
+                    withContext(NonCancellable) {
+                        appendSyncHistory(
+                            appContext,
+                            SyncHistoryEntry(
+                                id = UUID.randomUUID().toString(),
+                                startedAt = startedAt,
+                                finishedAt = SyncTime.nowIso(),
+                                status = "warning",
+                                message = "同步已终止：本机未同步修改已保留",
+                                durationMs = syncDurationSince(startedAtMillis),
+                                uploadedFile = uploadedFilename,
+                                downloadedFiles = downloadedFilenames,
+                                localChanges = safeLoadPendingMutations(appContext),
+                                remoteChanges = remoteChangeDetails
+                            )
+                        )
+                        withContext(Dispatchers.Main) {
+                            val durationMs = stopSyncElapsedTicker(syncDurationSince(startedAtMillis))
+                            updateStatus("同步已终止，本机未同步修改已保留", "warning", isPending(appContext), lastDurationMs = durationMs)
+                            updateProgress("已终止", 0, 0, "本次已运行 ${formatDurationText(durationMs)}，可重新点击立即同步")
+                        }
                     }
                     return@withLock
                 }
@@ -1155,7 +1229,7 @@ object SyncCoordinator {
                         durationMs = syncDurationSince(startedAtMillis),
                         uploadedFile = uploadedFilename,
                         downloadedFiles = downloadedFilenames,
-                        localChanges = loadPendingMutations(appContext).ifEmpty { pendingLocalChangesAtStart },
+                        localChanges = safeLoadPendingMutations(appContext).ifEmpty { pendingLocalChangesAtStart },
                         remoteChanges = remoteChangeDetails
                     )
                 )
@@ -1166,17 +1240,25 @@ object SyncCoordinator {
                     updateProgress("同步失败", 0, 0, "耗时 ${formatDurationText(durationMs)}；${e.message ?: "未知错误"}")
                 }
             } finally {
+                if (syncElapsedJob != null || _syncStatus.value.isSyncing) {
+                    stopSyncElapsedTicker(syncDurationSince(startedAtMillis))
+                }
                 db.close()
             }
         }
     }
 
-    // ==========================================
-    // 内部时间戳格式化辅助方法
-    // ==========================================
-
-    fun getIsoTimestamp(): String {
-        return SyncTime.nowIso()
+    private fun launchTrackedSync(block: suspend () -> Unit): Job {
+        val job = syncScope.launch { block() }
+        synchronized(backgroundSyncLock) {
+            activeSyncJobs.add(job)
+        }
+        job.invokeOnCompletion {
+            synchronized(backgroundSyncLock) {
+                activeSyncJobs.remove(job)
+            }
+        }
+        return job
     }
 
     fun requestManualSync(context: Context) {
@@ -1195,7 +1277,7 @@ object SyncCoordinator {
             _needsCellularSyncConfirmation.value = true
             return
         }
-        syncScope.launch {
+        launchTrackedSync {
             synchronize(appContext, publishLocalChanges = true, manualRequest = true)
         }
     }
@@ -1203,7 +1285,7 @@ object SyncCoordinator {
     fun confirmCellularSync(context: Context) {
         _needsCellularSyncConfirmation.value = false
         val appContext = context.applicationContext
-        syncScope.launch {
+        launchTrackedSync {
             synchronize(
                 appContext,
                 publishLocalChanges = true,
@@ -1234,21 +1316,40 @@ object SyncCoordinator {
         val connectivityManager =
             context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
         val callback = object : ConnectivityManager.NetworkCallback() {
-                override fun onCapabilitiesChanged(
-                    network: Network,
-                    networkCapabilities: NetworkCapabilities
-                ) {
-                    if (isSuspended || SecurityLockManager.state.value.locked) return
-                    val config = configForSync(context) ?: return
-                    if (!config.isReadyForSync) return
-                    val canAutoSync =
-                        networkCapabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ||
-                            config.networkPreference == SyncNetworkPreference.WIFI_AND_CELLULAR
-                    if (canAutoSync) {
-                        requestBackgroundSync(context, publishLocalChanges = false)
+            override fun onCapabilitiesChanged(
+                network: Network,
+                networkCapabilities: NetworkCapabilities
+            ) {
+                if (isSuspended || SecurityLockManager.state.value.locked || !_syncConfigured.value) return
+                val hasInternet = networkCapabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
+                    networkCapabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+                val isWifi = networkCapabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)
+                val isNotMetered = networkCapabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)
+                val nextState = Triple(hasInternet, isWifi, isNotMetered)
+                val changed = synchronized(backgroundSyncLock) {
+                    val previous = lastNetworkCapabilitiesState
+                    if (previous == nextState) {
+                        false
+                    } else {
+                        lastNetworkCapabilitiesState = nextState
+                        true
                     }
                 }
+                if (!changed || !hasInternet) return
+                val config = configForSync(context) ?: return
+                if (!config.isReadyForSync) return
+                val canAutoSync = isWifi || config.networkPreference == SyncNetworkPreference.WIFI_AND_CELLULAR
+                if (canAutoSync) {
+                    requestBackgroundSync(context, publishLocalChanges = false)
+                }
             }
+
+            override fun onLost(network: Network) {
+                synchronized(backgroundSyncLock) {
+                    lastNetworkCapabilitiesState = null
+                }
+            }
+        }
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.N) {
             connectivityManager.registerDefaultNetworkCallback(callback)
         } else {
@@ -1281,79 +1382,73 @@ object SyncCoordinator {
             }
         }
         if (!shouldLaunch) return
-        activeSyncJob = syncScope.launch {
-            while (true) {
-                val shouldPublishLocalChanges = synchronized(backgroundSyncLock) {
-                    val current = backgroundSyncPublishLocalChanges
-                    backgroundSyncPublishLocalChanges = false
-                    current
-                }
-                synchronize(appContext, publishLocalChanges = shouldPublishLocalChanges)
-                val shouldContinue = synchronized(backgroundSyncLock) {
-                    if (backgroundSyncPublishLocalChanges) {
-                        true
-                    } else {
-                        backgroundSyncScheduled = false
-                        false
+        launchTrackedSync {
+            try {
+                while (true) {
+                    val shouldPublishLocalChanges = synchronized(backgroundSyncLock) {
+                        val current = backgroundSyncPublishLocalChanges
+                        backgroundSyncPublishLocalChanges = false
+                        current
                     }
+                    synchronize(appContext, publishLocalChanges = shouldPublishLocalChanges)
+                    val shouldContinue = synchronized(backgroundSyncLock) {
+                        if (backgroundSyncPublishLocalChanges) {
+                            true
+                        } else {
+                            backgroundSyncScheduled = false
+                            false
+                        }
+                    }
+                    if (!shouldContinue) break
                 }
-                if (!shouldContinue) break
+            } finally {
+                synchronized(backgroundSyncLock) {
+                    backgroundSyncScheduled = false
+                }
             }
         }
     }
 
-    fun cancelCurrentSync(context: Context) {
+    fun cancelCurrentSync(context: Context, onlyIfRunning: Boolean = false) {
         val appContext = context.applicationContext
-        cancelRequested = true
+        val jobsToCancel: List<Job>
+        val hadScheduled: Boolean
         synchronized(backgroundSyncLock) {
+            hadScheduled = backgroundSyncScheduled || activeSyncJobs.any { it.isActive }
             backgroundSyncPublishLocalChanges = false
             backgroundSyncScheduled = false
+            jobsToCancel = activeSyncJobs.toList()
         }
+        val wasRunning = _syncStatus.value.isSyncing ||
+            syncElapsedJob?.isActive == true ||
+            hadScheduled ||
+            syncMutex.isLocked
+        cancelRequested = true
         WebDAVClient.cancelAll()
-        activeSyncJob?.cancel(CancellationException("用户手动终止同步"))
-        val durationMs = stopSyncElapsedTicker()
-        updateStatus("同步已终止，本机未同步修改已保留", "warning", isPending(appContext), lastDurationMs = durationMs)
-        updateProgress("已终止", 0, 0, "本次已运行 ${formatDurationText(durationMs)}，可重新点击立即同步")
-    }
-
-    /**
-     * 清空本地所有变动流水记录 (排障运维态)
-     */
-    suspend fun clearSyncRecords(context: Context) {
-        withContext(Dispatchers.IO) {
-            val appContext = context.applicationContext
-            synchronized(dbWriteLock) {
-                DatabaseHelper(appContext).use { db ->
-                    db.clearAllSyncRecords()
-                }
-                clearPendingMutations(appContext)
-                markPending(appContext, false)
-                bumpMutationRevision(appContext)
-            }
-            withContext(Dispatchers.Main) {
-                updateStatus("本机同步记录已重置", "info", false)
-            }
+        jobsToCancel.forEach { it.cancel(CancellationException("用户手动终止同步")) }
+        if (!onlyIfRunning || wasRunning) {
+            val durationMs = stopSyncElapsedTicker()
+            updateStatus("同步已终止，本机未同步修改已保留", "warning", isPending(appContext), lastDurationMs = durationMs)
+            updateProgress("已终止", 0, 0, "本次已运行 ${formatDurationText(durationMs)}，可重新点击立即同步")
         }
     }
 
-    /**
-     * 物理重置本地数据库，将卡片表与流水表清空
-     */
-    suspend fun resetLocalDatabase(context: Context) {
-        withContext(Dispatchers.IO) {
-            val appContext = context.applicationContext
-            synchronized(dbWriteLock) {
-                DatabaseHelper(appContext).use { db ->
-                    db.resetDatabase()
-                }
-                clearPendingMutations(appContext)
-                markPending(appContext, false)
-                bumpMutationRevision(appContext)
-            }
-            withContext(Dispatchers.Main) {
-                _cardsFlow.value = emptyList()
-                updateStatus("已完全重置本地所有卡片数据为白板状态", "info", false)
-            }
+    internal fun resetAllStateUnderLock(context: Context, wipeAction: () -> Unit) {
+        val appContext = context.applicationContext
+        cancelCurrentSync(appContext, onlyIfRunning = true)
+        synchronized(dbWriteLock) {
+            wipeAction()
+            clearLastWebDAVSnapshotFilename(appContext)
         }
+        WebDAVClient.clearCachedDirState()
+        synchronized(backgroundSyncLock) {
+            lastNetworkCapabilitiesState = null
+        }
+        _needsCellularSyncConfirmation.value = false
+        _cardsFlow.value = emptyList()
+        _syncHistory.value = emptyList()
+        _syncConfigured.value = false
+        _syncStatus.value = SyncStatus()
+        _syncProgress.value = SyncProgress()
     }
 }

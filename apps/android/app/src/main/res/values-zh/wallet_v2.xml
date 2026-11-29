@@ -29,6 +29,8 @@
   <string name="wallet_sync_test_success">连接测试成功；此测试不校验同步密钥。</string>
   <string name="wallet_sync_test_failed">连接失败，请检查地址、账号和应用密码。</string>
   <string name="wallet_sync_invalid">请填写有效的 http(s) 地址、账号、应用密码和同步密钥。</string>
+  <string name="wallet_sync_http_warning">HTTP 传输未加密，建议优先使用 HTTPS，仅在可信局域网内使用 HTTP。</string>
+  <string name="wallet_sync_load_failed">未能读取已保存的同步配置，请重新填写并保存以恢复同步。</string>
   <string name="wallet_sync_test">测试连接</string>
   <string name="wallet_sync_save">保存并同步</string>
   <string name="wallet_sync_short_key">同步密钥至少需要 10 个字符。</string>
@@ -38,5 +40,4 @@
   <string name="wallet_wifi_only">仅 Wi-Fi</string>
   <string name="wallet_wifi_mobile">Wi-Fi + 流量</string>
   <string name="wallet_sync_network_hint">自动同步遵循此网络限制，移动数据下手动同步仍会先征求确认。</string>
-  <string name="wallet_preview_name">卡包预览</string>
 </resources>

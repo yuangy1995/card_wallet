@@ -10,9 +10,7 @@ import java.io.OutputStream
 import java.security.SecureRandom
 import javax.crypto.Cipher
 import javax.crypto.CipherOutputStream
-import javax.crypto.SecretKeyFactory
 import javax.crypto.spec.GCMParameterSpec
-import javax.crypto.spec.PBEKeySpec
 import javax.crypto.spec.SecretKeySpec
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.json.encodeToStream
@@ -59,34 +57,33 @@ internal class SyncUpload private constructor(val file: File) : Closeable {
                 val salt = ByteArray(16)
                 val iv = ByteArray(12)
                 SecureRandom().apply { nextBytes(salt); nextBytes(iv) }
-                val spec = PBEKeySpec(normalized.toCharArray(), salt, 310000, 256)
-                val key = try {
-                    SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).encoded
-                } finally { spec.clearPassword() }
+                val key = CryptoManager.deriveSyncV4Key(normalized, salt, 310000)
+                val cipher = Cipher.getInstance("AES/GCM/NoPadding")
                 try {
-                    val cipher = Cipher.getInstance("AES/GCM/NoPadding")
                     cipher.init(Cipher.ENCRYPT_MODE, SecretKeySpec(key, "AES"), GCMParameterSpec(128, iv))
-                    file.outputStream().buffered(16 * 1024).use { output ->
-                        val metadata = SyncEncryptionMetadata(iterations = 310000,
-                            salt = Base64.encodeToString(salt, Base64.NO_WRAP),
-                            iv = Base64.encodeToString(iv, Base64.NO_WRAP))
-                        output.write("{\"schemaVersion\":\"4.0.0\",\"encryption\":".toByteArray())
-                        AppJson.json.encodeToStream(SyncEncryptionMetadata.serializer(), metadata, output)
-                        output.write(",\"ciphertext\":\"".toByteArray())
-                        val base64 = Base64OutputStream(output, Base64.NO_WRAP or Base64.NO_CLOSE)
-                        CipherOutputStream(base64, cipher).use { encrypted ->
-                            val checked = object : OutputStream() {
-                                override fun write(value: Int) { checkpoint(); encrypted.write(value) }
-                                override fun write(bytes: ByteArray, offset: Int, length: Int) {
-                                    checkpoint(); encrypted.write(bytes, offset, length)
-                                }
+                } finally {
+                    key.fill(0)
+                }
+                file.outputStream().buffered(16 * 1024).use { output ->
+                    val metadata = SyncEncryptionMetadata(iterations = 310000,
+                        salt = Base64.encodeToString(salt, Base64.NO_WRAP),
+                        iv = Base64.encodeToString(iv, Base64.NO_WRAP))
+                    output.write("{\"schemaVersion\":\"4.0.0\",\"encryption\":".toByteArray())
+                    AppJson.json.encodeToStream(SyncEncryptionMetadata.serializer(), metadata, output)
+                    output.write(",\"ciphertext\":\"".toByteArray())
+                    val base64 = Base64OutputStream(output, Base64.NO_WRAP or Base64.NO_CLOSE)
+                    CipherOutputStream(base64, cipher).use { encrypted ->
+                        val checked = object : OutputStream() {
+                            override fun write(value: Int) { checkpoint(); encrypted.write(value) }
+                            override fun write(bytes: ByteArray, offset: Int, length: Int) {
+                                checkpoint(); encrypted.write(bytes, offset, length)
                             }
-                            // Avoid whole-snapshot JSON, UTF-8, ciphertext and Base64 copies.
-                            AppJson.json.encodeToStream(SyncSnapshot.serializer(), snapshot, checked)
                         }
-                        output.write("\"}".toByteArray())
+                        // Avoid whole-snapshot JSON, UTF-8, ciphertext and Base64 copies.
+                        AppJson.json.encodeToStream(SyncSnapshot.serializer(), snapshot, checked)
                     }
-                } finally { key.fill(0) }
+                    output.write("\"}".toByteArray())
+                }
                 checkpoint()
                 return SyncUpload(file)
             } catch (failure: Throwable) {
