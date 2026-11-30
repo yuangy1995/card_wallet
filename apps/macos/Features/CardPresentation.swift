@@ -118,7 +118,9 @@ struct CardDetailView: View {
                                 WalletFieldValue(title: "卡片等级", value: value(card.level))
                             }
                             .padding(20)
+                            .walletTracklessScroll()
                         }
+                        .scrollContentBackground(.hidden)
                         .frame(width: 280)
                         .background(palette.surface.opacity(0.3))
                         palette.line.frame(width: 1)
@@ -155,7 +157,9 @@ struct CardDetailView: View {
                                     .font(.caption2).foregroundStyle(.secondary)
                             }
                             .padding(20)
+                            .walletTracklessScroll()
                         }
+                        .scrollContentBackground(.hidden)
                     }
                     HStack {
                         Text(isCredit ? "信用卡" : "储蓄卡").font(.caption).foregroundStyle(.secondary)

@@ -14,19 +14,19 @@ public struct CardEditView: View {
     @State private var isSaving = false
     @State private var saveTask: Task<Void, Never>?
     @State private var importTask: Task<Void, Never>?
+    @State private var activeSection: EditorSection = .basic
     @Environment(\.dismiss) var dismiss
-    
-    // 监听自动锁定状态
+
     @Environment(\.walletIsLocked) private var isLocked
-    
+
     public var mode: String // "add" 或 "edit"
     public var cardToEdit: SharedCard?
     public var initialCardCategory: String
     public var existingCards: [SharedCard]
-    
+
     public var onSubmit: @MainActor (SharedCard) async throws -> Void
-    
-    // 💡 表单数据绑定 (对齐 SharedCard)
+
+    // 表单数据绑定（对齐 SharedCard）
     @State private var country = ""
     @State private var cardCategory = "credit"
     @State private var bank = ""
@@ -40,7 +40,7 @@ public struct CardEditView: View {
     @State private var annualFeeText = ""
     @State private var isQualified = ""
     @State private var nextAnnualFeeCollectionTime: Date?
-    @State private var isUltimateFreeFee = false // 终免年费开关
+    @State private var isUltimateFreeFee = false
     @State private var lastTime: Date?
     @State private var accountBillDate = ""
     @State private var dueDate = ""
@@ -50,17 +50,36 @@ public struct CardEditView: View {
     @State private var isSharedLimit = true
     @State private var cardImages: [CardImageAsset] = []
     @State private var isImportingImages = false
-    
-    // 💡 焦点流动状态，符合人类的 Tab 键操作逻辑
+
+    private enum EditorSection: String, CaseIterable, Identifiable {
+        case basic = "基本信息"
+        case finance = "额度与账单"
+        case extras = "权益与图片"
+        var id: String { rawValue }
+        var icon: String {
+            switch self {
+            case .basic: return "creditcard"
+            case .finance: return "yensign.circle"
+            case .extras: return "text.alignleft"
+            }
+        }
+        var subtitle: LocalizedStringKey {
+            switch self {
+            case .basic: return "地区、银行、卡号与等级"
+            case .finance: return "额度、年费、账单与还款"
+            case .extras: return "权益说明、备注与照片"
+            }
+        }
+    }
+
     enum Field: Hashable {
-        case cardNumber, alias, cvv, limit, annualFee, billDate, dueDate, equity, remark
+        case cardNumber, alias, valid, cvv, limit, annualFee, billDate, dueDate, equity, remark
     }
     @FocusState private var focusedField: Field?
-    
-    // 💡 共享额度联动提示
+
     @State private var existingSharedCard: SharedCard? = nil
-    
-    // 预置选项参考数据 (100% 完美同步 Vue 3 Web 端 referenceData.js 定义)
+
+    // 预置选项参考数据（与四端保持 100% 一致）
     let countries = [
         "中国", "香港特别行政区", "澳门特别行政区", "台湾", "美国", "英国", "新加坡",
         "德国", "日本", "韩国", "澳大利亚", "加拿大", "法国", "意大利", "西班牙",
@@ -159,6 +178,10 @@ public struct CardEditView: View {
         "IDR", "VND", "PHP", "INR"
     ]
 
+    private var visibleSections: [EditorSection] {
+        isDebitCard ? [.basic, .extras] : EditorSection.allCases
+    }
+
     private var countryOptions: [String] {
         mergedOptions(countries, existingCards.map(\.country))
     }
@@ -201,7 +224,7 @@ public struct CardEditView: View {
         }
         return upper
     }
-    
+
     public init(
         mode: String,
         cardToEdit: SharedCard? = nil,
@@ -215,11 +238,40 @@ public struct CardEditView: View {
         self.existingCards = existingCards
         self.onSubmit = onSubmit
     }
-    
+
     private var isDebitCard: Bool {
         cardCategory == "debit"
     }
-    
+
+    /// 实时同步左侧卡面预览模型
+    private var previewCard: SharedCard {
+        let cleanNumber = cardNumber.replacingOccurrences(of: " ", with: "")
+        return SharedCard(
+            id: cardToEdit?.id ?? "preview",
+            cardCategory: cardCategory,
+            country: country.isEmpty ? String(localized: "中国") : country,
+            bank: bank.isEmpty ? String(localized: "选择发卡银行") : bank,
+            cardNumber: cleanNumber.isEmpty ? "0000" : cleanNumber,
+            alias: alias,
+            level: level,
+            type: type.isEmpty ? "CNY" : type.uppercased(),
+            limit: parseAmount(limitText),
+            valid: valid.isEmpty ? "MM/YY" : valid,
+            isQualified: isQualified,
+            isSharedLimit: isSharedLimit
+        )
+    }
+
+    private var missingRequiredItems: [String] {
+        var list: [String] = []
+        if country.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { list.append(String(localized: "国家/地区")) }
+        if bank.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { list.append(String(localized: "发卡银行")) }
+        let cleanNumber = cardNumber.replacingOccurrences(of: " ", with: "")
+        if cleanNumber.count < 13 || cleanNumber.count > 19 { list.append(String(localized: "银行卡号")) }
+        if !isValidExpiry(valid) { list.append(String(localized: "有效期")) }
+        return list
+    }
+
     @Environment(\.walletSheetSize) private var sheetSize
 
     public var body: some View {
@@ -228,24 +280,24 @@ public struct CardEditView: View {
                 LockScreenView()
             } else {
                 VStack(spacing: 0) {
-                    WalletSheetHeader(title: mode == "edit" ? "编辑卡片" : "添加卡片",
-                                      subtitle: String(localized: "先填基本信息，其余内容可随时补充。"), icon: "creditcard") {
+                    WalletSheetHeader(
+                        title: mode == "edit" ? "编辑卡片" : "添加卡片",
+                        subtitle: String(localized: "左侧实时预览卡面，按右侧分类快速录入。"),
+                        icon: "creditcard"
+                    ) {
                         Button(action: requestDismiss) { Image(systemName: "xmark") }
-                            .buttonStyle(.plain).help("关闭").accessibilityLabel("关闭")
+                            .buttonStyle(.plain)
+                            .help("关闭")
+                            .accessibilityLabel("关闭")
                     }
-                    ScrollView {
-                        VStack(spacing: 16) {
-                            basicFields
-                            if !isDebitCard {
-                                limitFields
-                                billingFields
-                            }
-                            noteFields
-                            imageFields
-                        }
-                        .padding(22)
+
+                    HStack(alignment: .top, spacing: 0) {
+                        leftPreviewRail
+                        palette.line.frame(width: 1)
+                        rightFormArea
                     }
-                    .scrollContentBackground(.hidden)
+                    .frame(maxHeight: .infinity)
+
                     editorFooter
                 }
                 .onAppear {
@@ -253,8 +305,13 @@ public struct CardEditView: View {
                         loadInitialData()
                         originalDraft = draftSnapshot
                         didLoad = true
-                        focusedField = .cardNumber
                     }
+                }
+                .onChange(of: cardCategory) { _, newValue in
+                    if newValue == "debit" && activeSection == .finance {
+                        activeSection = .basic
+                    }
+                    checkExistingSharedLimit()
                 }
                 .fileImporter(isPresented: $isImportingImages, allowedContentTypes: [.image], allowsMultipleSelection: true) { result in
                     if case let .success(urls) = result { importImageFiles(urls) }
@@ -274,123 +331,302 @@ public struct CardEditView: View {
         .frame(width: sheetSize.width, height: sheetSize.height)
     }
 
-    private var basicFields: some View {
-        WalletFormSection(title: "基本信息", icon: "creditcard") {
-            WalletChoiceBar(title: "卡类别", selection: $cardCategory, choices: [
-                WalletChoice(value: "credit", title: "信用卡"), WalletChoice(value: "debit", title: "储蓄卡")
-            ])
-            .onChange(of: cardCategory) { _, _ in checkExistingSharedLimit() }
+    // MARK: - 左侧实时预览与步骤导航栏
+    private var leftPreviewRail: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            WalletCardFace(card: previewCard)
+                .frame(height: 144)
+                .shadow(color: palette.accent.opacity(0.14), radius: 10, y: 4)
 
-            HStack(alignment: .top, spacing: 18) {
-                EditableOptionField(title: "国家/地区 *", text: $country, options: countryOptions)
-                    .onChange(of: country) { _, _ in checkExistingSharedLimit() }
-                EditableOptionField(title: "发卡银行 *", text: $bank, options: bankOptions)
-                    .onChange(of: bank) { _, _ in checkExistingSharedLimit() }
+            // 卡类别切换
+            HStack(spacing: 6) {
+                categoryToggle("信用卡", value: "credit", icon: "creditcard")
+                categoryToggle("储蓄卡", value: "debit", icon: "banknote")
             }
-            if let previous = cardToEdit, bank != previous.bank,
-               existingCards.contains(where: { $0.id != previous.id && BankNameNormalizer.namesReferToSameBank($0.bank, previous.bank) }) {
-                Text("保存后，同银行的其他卡片也会使用这个银行名称。").font(.caption).foregroundStyle(palette.warning)
-            }
-            WalletFormField(title: "银行卡号 *") {
-                HStack(spacing: 10) {
-                    TextField("银行卡号", text: $cardNumber, prompt: Text("输入 13–19 位银行卡号"))
-                        .focused($focusedField, equals: .cardNumber)
-                        .onChange(of: cardNumber) { _, newValue in
-                            cardNumber = formatCardNumber(String(newValue.filter(\.isNumber).prefix(19)))
-                            checkExistingSharedLimit()
+            .padding(4)
+            .background(palette.background.opacity(0.65), in: RoundedRectangle(cornerRadius: 10))
+            .overlay(RoundedRectangle(cornerRadius: 10).stroke(palette.line, lineWidth: 1))
+
+            palette.line.frame(height: 1)
+
+            // 分区导航
+            VStack(spacing: 6) {
+                ForEach(visibleSections) { section in
+                    let isSelected = activeSection == section
+                    Button {
+                        withAnimation(walletAnimation) { activeSection = section }
+                    } label: {
+                        HStack(spacing: 10) {
+                            Image(systemName: section.icon)
+                                .font(.system(size: 13.5, weight: .medium))
+                                .foregroundStyle(isSelected ? palette.accent : Color.secondary)
+                                .frame(width: 28, height: 28)
+                                .background(isSelected ? palette.selection : palette.background.opacity(0.55), in: RoundedRectangle(cornerRadius: 8))
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(LocalizedStringKey(section.rawValue))
+                                    .font(.system(size: 13, weight: isSelected ? .semibold : .medium))
+                                    .foregroundStyle(isSelected ? palette.accent : .primary)
+                                Text(section.subtitle)
+                                    .font(.system(size: 10.5))
+                                    .foregroundStyle(.secondary)
+                                    .lineLimit(1)
+                            }
+                            Spacer(minLength: 4)
+                            if section == .basic {
+                                Image(systemName: missingRequiredItems.isEmpty ? "checkmark.circle.fill" : "circle.dotted")
+                                    .font(.system(size: 12))
+                                    .foregroundStyle(missingRequiredItems.isEmpty ? palette.success : palette.warning)
+                            }
                         }
-                    CardBrandIcon(brand: CardBrand.detect(from: cardNumber, level: level)).frame(width: 40)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 9)
+                        .background(isSelected ? palette.surface.opacity(0.95) : .clear, in: RoundedRectangle(cornerRadius: 10))
+                        .overlay(RoundedRectangle(cornerRadius: 10).stroke(isSelected ? palette.accent.opacity(0.35) : .clear, lineWidth: 1))
+                        .contentShape(RoundedRectangle(cornerRadius: 10))
+                    }
+                    .buttonStyle(.plain)
                 }
             }
-            HStack(alignment: .top, spacing: 18) {
-                WalletFormField(title: "卡片别名") {
-                    TextField("卡片别名", text: $alias, prompt: Text("例如：日常消费卡"))
-                        .focused($focusedField, equals: .alias)
-                }
-                WalletFormField(title: "有效期 *") {
-                    TextField("有效期", text: $valid, prompt: Text("MM/YY，例如 08/29"))
-                        .onChange(of: valid) { _, newValue in valid = String(newValue.prefix(5)) }
-                }
-                WalletFormField(title: "CVV 安全码") {
-                    SecureField("CVV 安全码", text: $cvv, prompt: Text("3–4 位数字"))
-                        .focused($focusedField, equals: .cvv)
-                        .onChange(of: cvv) { _, newValue in cvv = String(newValue.filter(\.isNumber).prefix(4)) }
+
+            Spacer(minLength: 0)
+
+            // 必填完成度摘要
+            VStack(alignment: .leading, spacing: 6) {
+                if missingRequiredItems.isEmpty {
+                    Label("必填信息已完善", systemImage: "checkmark.seal.fill")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(palette.success)
+                    Text("可直接点击右下角“保存卡片”，或继续补充账单与权益。")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                } else {
+                    Label("还需填写 \(missingRequiredItems.count) 项必填", systemImage: "info.circle")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(palette.warning)
+                    Text(missingRequiredItems.joined(separator: "、"))
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
                 }
             }
-            CardLevelPickerField(level: $level)
-            if isDebitCard {
-                EditableOptionField(
-                    title: "币种",
-                    text: $type,
-                    options: currencyOptions,
-                    uppercase: true,
-                    displayLabel: currencyDisplayLabel
-                )
+            .padding(12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(palette.surface.opacity(0.7), in: RoundedRectangle(cornerRadius: 10))
+            .overlay(RoundedRectangle(cornerRadius: 10).stroke(palette.edge, lineWidth: 1))
+        }
+        .padding(18)
+        .frame(width: 268)
+        .background(palette.surface.opacity(0.32))
+    }
+
+    private func categoryToggle(_ title: LocalizedStringKey, value: String, icon: String) -> some View {
+        let isSelected = cardCategory == value
+        return Button {
+            withAnimation(walletAnimation) { cardCategory = value }
+        } label: {
+            HStack(spacing: 5) {
+                Image(systemName: icon).font(.system(size: 11.5))
+                Text(title).font(.system(size: 12, weight: isSelected ? .semibold : .medium))
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 6)
+            .foregroundStyle(isSelected ? palette.accent : Color.secondary)
+            .background(isSelected ? palette.surface : .clear, in: RoundedRectangle(cornerRadius: 7))
+            .overlay(RoundedRectangle(cornerRadius: 7).stroke(isSelected ? palette.accent.opacity(0.28) : .clear, lineWidth: 1))
+            .contentShape(RoundedRectangle(cornerRadius: 7))
+        }
+        .buttonStyle(.plain)
+    }
+
+    // MARK: - 右侧表单内容区
+    private var rightFormArea: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                switch activeSection {
+                case .basic:
+                    basicFields
+                case .finance:
+                    limitFields
+                    billingFields
+                case .extras:
+                    noteFields
+                    imageFields
+                }
+            }
+            .padding(20)
+            .walletTracklessScroll()
+        }
+        .scrollContentBackground(.hidden)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+
+    private var basicFields: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            WalletFormSection(title: "归属与卡号", icon: "creditcard") {
+                HStack(alignment: .top, spacing: 14) {
+                    WalletSearchablePickerField(
+                        title: "国家/地区 *",
+                        placeholder: "搜索或输入国家/地区",
+                        text: $country,
+                        options: countryOptions,
+                        showBankLogo: false
+                    )
+                    .onChange(of: country) { _, _ in checkExistingSharedLimit() }
+
+                    WalletSearchablePickerField(
+                        title: "发卡银行 *",
+                        placeholder: "搜索或输入银行名称",
+                        text: $bank,
+                        options: bankOptions,
+                        showBankLogo: true,
+                        countryHint: country
+                    )
+                    .onChange(of: bank) { _, _ in checkExistingSharedLimit() }
+                }
+
+                if let previous = cardToEdit, bank != previous.bank,
+                   existingCards.contains(where: { $0.id != previous.id && BankNameNormalizer.namesReferToSameBank($0.bank, previous.bank) }) {
+                    Label("保存后，同银行的其他卡片也会同步更新为这个银行名称。", systemImage: "info.circle")
+                        .font(.caption)
+                        .foregroundStyle(palette.warning)
+                }
+
+                WalletFormField(title: "银行卡号 *") {
+                    HStack(spacing: 10) {
+                        TextField("银行卡号", text: $cardNumber, prompt: Text("输入 13–19 位银行卡号，自动每 4 位分组"))
+                            .textFieldStyle(.plain)
+                            .font(.system(size: 13.5, design: .monospaced))
+                            .focused($focusedField, equals: .cardNumber)
+                            .onChange(of: cardNumber) { _, newValue in
+                                cardNumber = formatCardNumber(String(newValue.filter(\.isNumber).prefix(19)))
+                                checkExistingSharedLimit()
+                            }
+                        CardBrandIcon(brand: CardBrand.detect(from: cardNumber, level: level), width: 38, height: 24)
+                    }
+                    .padding(.horizontal, 10)
+                    .frame(height: 34)
+                    .background(palette.background.opacity(0.6), in: RoundedRectangle(cornerRadius: 8))
+                    .overlay(RoundedRectangle(cornerRadius: 8).stroke(focusedField == .cardNumber ? palette.accent : palette.line, lineWidth: 1))
+                }
+
+                HStack(alignment: .top, spacing: 14) {
+                    WalletFormField(title: "卡片别名") {
+                        styledTextField(placeholder: "例如：日常消费卡", text: $alias, field: .alias)
+                    }
+                    WalletFormField(title: "有效期 *") {
+                        styledTextField(placeholder: "如 0829 自动转 08/29", text: $valid, field: .valid, monospaced: true)
+                            .onChange(of: valid) { oldValue, newValue in
+                                valid = formatExpiryInput(newValue, previous: oldValue)
+                            }
+                    }
+                    WalletFormField(title: "CVV 安全码") {
+                        HStack {
+                            SecureField("CVV 安全码", text: $cvv, prompt: Text("3–4 位"))
+                                .textFieldStyle(.plain)
+                                .font(.system(size: 13, design: .monospaced))
+                                .focused($focusedField, equals: .cvv)
+                                .onChange(of: cvv) { _, newValue in cvv = String(newValue.filter(\.isNumber).prefix(4)) }
+                        }
+                        .padding(.horizontal, 10)
+                        .frame(height: 34)
+                        .background(palette.background.opacity(0.6), in: RoundedRectangle(cornerRadius: 8))
+                        .overlay(RoundedRectangle(cornerRadius: 8).stroke(focusedField == .cvv ? palette.accent : palette.line, lineWidth: 1))
+                    }
+                    .frame(width: 112)
+                }
+
+                if isDebitCard {
+                    WalletSearchablePickerField(
+                        title: "账户币种",
+                        placeholder: "搜索或输入币种代码",
+                        text: $type,
+                        options: currencyOptions,
+                        uppercase: true,
+                        displayLabel: currencyDisplayLabel
+                    )
+                }
+            }
+
+            WalletFormSection(title: "卡组织与等级", icon: "star.circle") {
+                CardLevelChipPicker(level: $level)
             }
         }
     }
 
     private var limitFields: some View {
         WalletFormSection(title: "额度与年费", icon: "yensign.circle") {
-            HStack(alignment: .top, spacing: 18) {
-                EditableOptionField(
+            HStack(alignment: .top, spacing: 14) {
+                WalletSearchablePickerField(
                     title: "币种",
+                    placeholder: "例如 CNY",
                     text: $type,
                     options: currencyOptions,
                     uppercase: true,
                     displayLabel: currencyDisplayLabel
                 )
-                    .onChange(of: type) { _, _ in checkExistingSharedLimit() }
+                .onChange(of: type) { _, _ in checkExistingSharedLimit() }
+
                 WalletFormField(title: "信用额度") {
-                    TextField("信用额度", text: $limitText, prompt: Text("选填"))
-                        .focused($focusedField, equals: .limit)
+                    styledTextField(placeholder: "选填", text: $limitText, field: .limit, monospaced: true)
                         .onChange(of: limitText) { _, value in limitText = filterAmountInput(value) }
                 }
-                if !isUltimateFreeFee { WalletFormField(title: "年费金额") {
-                    TextField("年费金额", text: $annualFeeText, prompt: Text("选填"))
-                        .focused($focusedField, equals: .annualFee)
-                        .onChange(of: annualFeeText) { _, value in annualFeeText = filterAmountInput(value) }
-                } }
+
+                if !isUltimateFreeFee {
+                    WalletFormField(title: "年费金额") {
+                        styledTextField(placeholder: "选填", text: $annualFeeText, field: .annualFee, monospaced: true)
+                            .onChange(of: annualFeeText) { _, value in annualFeeText = filterAmountInput(value) }
+                    }
+                }
             }
-            Toggle("共享该行额度", isOn: $isSharedLimit)
-                .toggleStyle(.checkbox)
-                .onChange(of: isSharedLimit) { _, _ in checkExistingSharedLimit() }
-            if isSharedLimit && existingSharedCard != nil {
-                Text("保存后，同银行、地区和币种的共享卡片会一起更新额度。").font(.caption).foregroundStyle(palette.accent)
+
+            HStack(spacing: 10) {
+                Toggle("同银行共享额度", isOn: $isSharedLimit)
+                    .toggleStyle(.checkbox)
+                    .onChange(of: isSharedLimit) { _, _ in checkExistingSharedLimit() }
+                if isSharedLimit && existingSharedCard != nil {
+                    Text("保存后将同步更新同银行、地区、币种的共享卡额度")
+                        .font(.caption)
+                        .foregroundStyle(palette.accent)
+                }
+                Spacer(minLength: 0)
             }
-            WalletChoiceBar(title: "年费减免政策", selection: $isQualified, choices: [
-                WalletChoice(value: "", title: "未选择"), WalletChoice(value: "2", title: "未达标"),
-                WalletChoice(value: "1", title: "已达标"), WalletChoice(value: "3", title: "终免年费")
+
+            palette.line.frame(height: 1)
+
+            WalletChoiceBar(title: "年费状态", selection: $isQualified, choices: [
+                WalletChoice(value: "", title: "未选择"),
+                WalletChoice(value: "2", title: "待确认"),
+                WalletChoice(value: "1", title: "已达标"),
+                WalletChoice(value: "3", title: "终免年费")
             ], showsTitle: true)
             .onChange(of: isQualified) { _, value in
                 isUltimateFreeFee = value == "3"
                 if isUltimateFreeFee { nextAnnualFeeCollectionTime = nil }
             }
-            HStack(alignment: .top, spacing: 18) {
+
+            HStack(alignment: .top, spacing: 14) {
                 if !isUltimateFreeFee {
                     OptionalDatePickerRow(title: "下次年费收取日", date: $nextAnnualFeeCollectionTime)
                 }
-                OptionalDatePickerRow(title: "上次提额时间", date: $lastTime)
+                OptionalDatePickerRow(title: "上次提额日期", date: $lastTime)
             }
         }
     }
 
     private var billingFields: some View {
         WalletFormSection(title: "账单与还款", icon: "calendar") {
-            HStack(alignment: .top, spacing: 18) {
-                WalletFormField(title: "账单日") {
-                    TextField("账单日", text: $accountBillDate, prompt: Text("每月 1–31 日"))
-                        .focused($focusedField, equals: .billDate)
+            HStack(alignment: .top, spacing: 14) {
+                WalletFormField(title: "账单日（每月几日）") {
+                    styledTextField(placeholder: "1–31", text: $accountBillDate, field: .billDate, monospaced: true)
                         .onChange(of: accountBillDate) { _, value in accountBillDate = validateDateInput(value) }
                 }
-                WalletFormField(title: "还款日") {
-                    TextField("还款日", text: $dueDate, prompt: Text("每月 1–31 日"))
-                        .focused($focusedField, equals: .dueDate)
+                WalletFormField(title: "还款日（每月几日）") {
+                    styledTextField(placeholder: "1–31", text: $dueDate, field: .dueDate, monospaced: true)
                         .onChange(of: dueDate) { _, value in dueDate = validateDateInput(value) }
                 }
             }
             WalletChoiceBar(title: "账单日当天消费计入", selection: $billingDaySpendingToNextBill, choices: [
-                WalletChoice(value: true, title: "下一期账单"), WalletChoice(value: false, title: "当期账单")
+                WalletChoice(value: true, title: "下一期账单（免息更长）"),
+                WalletChoice(value: false, title: "当期账单")
             ], showsTitle: true)
         }
     }
@@ -398,12 +634,24 @@ public struct CardEditView: View {
     private var noteFields: some View {
         WalletFormSection(title: "权益与备注", icon: "text.alignleft") {
             WalletFormField(title: "卡片权益") {
-                TextField("卡片权益", text: $equity, prompt: Text("例如：积分、出行礼遇"), axis: .vertical)
-                    .focused($focusedField, equals: .equity).lineLimit(2...4)
+                TextField("卡片权益", text: $equity, prompt: Text("例如：机场贵宾厅、延误险、多倍积分…"), axis: .vertical)
+                    .textFieldStyle(.plain)
+                    .font(.system(size: 13))
+                    .focused($focusedField, equals: .equity)
+                    .lineLimit(3...5)
+                    .padding(10)
+                    .background(palette.background.opacity(0.6), in: RoundedRectangle(cornerRadius: 8))
+                    .overlay(RoundedRectangle(cornerRadius: 8).stroke(focusedField == .equity ? palette.accent : palette.line, lineWidth: 1))
             }
             WalletFormField(title: "个人备注") {
-                TextField("个人备注", text: $remark, prompt: Text("记录使用习惯或注意事项"), axis: .vertical)
-                    .focused($focusedField, equals: .remark).lineLimit(2...4)
+                TextField("个人备注", text: $remark, prompt: Text("记录刷卡达标要求、使用习惯或注意事项"), axis: .vertical)
+                    .textFieldStyle(.plain)
+                    .font(.system(size: 13))
+                    .focused($focusedField, equals: .remark)
+                    .lineLimit(3...5)
+                    .padding(10)
+                    .background(palette.background.opacity(0.6), in: RoundedRectangle(cornerRadius: 8))
+                    .overlay(RoundedRectangle(cornerRadius: 8).stroke(focusedField == .remark ? palette.accent : palette.line, lineWidth: 1))
             }
         }
     }
@@ -412,20 +660,22 @@ public struct CardEditView: View {
         WalletFormSection(title: "卡片图片", icon: "photo.on.rectangle") {
             HStack {
                 Text("\(cardImages.count) 张 · 总大小 \(formatFileSize(cardImages.reduce(0) { $0 + imageByteSize($1) }))")
-                    .font(.caption).foregroundStyle(.secondary)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
                 Spacer()
                 Button { isImportingImages = true } label: {
                     Label(isImportingPhotoData ? "正在添加图片" : "添加图片", systemImage: "photo.badge.plus")
-                }.disabled(isImportingPhotoData)
+                }
+                .disabled(isImportingPhotoData)
             }
             if cardImages.isEmpty {
-                Text("可以添加卡片照片，方便日后查看。").font(.caption).foregroundStyle(.secondary)
+                Text("可添加实体卡照片或权益截图，本地加密保存。").font(.caption).foregroundStyle(.secondary)
             } else {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 12) {
                         ForEach(cardImages) { image in
                             VStack(alignment: .leading, spacing: 6) {
-                                CardImageView(asset: image, pixels: 340).frame(width: 150, height: 94)
+                                CardImageView(asset: image, pixels: 340).frame(width: 146, height: 92)
                                 HStack {
                                     Text(image.name.isEmpty ? String(localized: "卡片图片") : image.name)
                                         .font(.caption).lineLimit(1).truncationMode(.middle)
@@ -434,7 +684,7 @@ public struct CardEditView: View {
                                         Image(systemName: "trash")
                                     }
                                     .buttonStyle(.borderless).help("移除图片").accessibilityLabel("移除图片")
-                                }.frame(width: 150)
+                                }.frame(width: 146)
                                 Text(formatFileSize(imageByteSize(image))).font(.caption2).foregroundStyle(.secondary)
                             }
                         }
@@ -444,32 +694,61 @@ public struct CardEditView: View {
         }
     }
 
+    private func styledTextField(placeholder: LocalizedStringKey, text: Binding<String>, field: Field, monospaced: Bool = false) -> some View {
+        TextField("", text: text, prompt: Text(placeholder))
+            .textFieldStyle(.plain)
+            .font(monospaced ? .system(size: 13, design: .monospaced) : .system(size: 13))
+            .focused($focusedField, equals: field)
+            .padding(.horizontal, 10)
+            .frame(height: 34)
+            .background(palette.background.opacity(0.6), in: RoundedRectangle(cornerRadius: 8))
+            .overlay(RoundedRectangle(cornerRadius: 8).stroke(focusedField == field ? palette.accent : palette.line, lineWidth: 1))
+    }
+
     private var editorFooter: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        let idx = visibleSections.firstIndex(of: activeSection) ?? 0
+        return VStack(alignment: .leading, spacing: 10) {
             if !validationMessage.isEmpty || !imageImportError.isEmpty {
                 Label(validationMessage.isEmpty ? imageImportError : validationMessage, systemImage: "exclamationmark.circle")
-                    .font(.caption).foregroundStyle(validationMessage.isEmpty ? palette.warning : .red)
+                    .font(.caption)
+                    .foregroundStyle(validationMessage.isEmpty ? palette.warning : .red)
                     .accessibilityAddTraits(.updatesFrequently)
             }
-            HStack {
-                Label("仅在保存后更新卡片", systemImage: "lock").font(.caption).foregroundStyle(.secondary)
+            HStack(spacing: 10) {
+                Label("仅在保存后更新卡片", systemImage: "lock")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
                 Spacer()
+                if idx > 0 {
+                    Button("上一步") {
+                        withAnimation(walletAnimation) { activeSection = visibleSections[idx - 1] }
+                    }
+                }
+                if idx < visibleSections.count - 1 {
+                    Button("下一步") {
+                        withAnimation(walletAnimation) { activeSection = visibleSections[idx + 1] }
+                    }
+                }
                 Button("取消", action: requestDismiss).keyboardShortcut(.cancelAction)
                 Button(action: saveCard) {
                     if isSaving { ProgressView().controlSize(.small).accessibilityLabel("保存卡片") }
                     else { Text("保存卡片") }
                 }
-                    .buttonStyle(.borderedProminent).disabled(isImportingPhotoData || isSaving).keyboardShortcut(.defaultAction)
+                .buttonStyle(.borderedProminent)
+                .disabled(isImportingPhotoData || isSaving)
+                .keyboardShortcut(.defaultAction)
             }
         }
-        .padding(.horizontal, 22).padding(.vertical, 16)
-        .background(palette.surface.opacity(0.4))
+        .padding(.horizontal, 22)
+        .padding(.vertical, 14)
+        .background(palette.surface.opacity(0.45))
         .overlay(alignment: .top) { palette.line.frame(height: 1) }
     }
 
     private var draftSnapshot: [String] {
         [country, cardCategory, bank, cardNumber, alias, level, type, limitText, cvv, valid, annualFeeText, isQualified,
-         nextAnnualFeeCollectionTime.map { String(Calendar.current.startOfDay(for: $0).timeIntervalSince1970) } ?? "", lastTime.map { String(Calendar.current.startOfDay(for: $0).timeIntervalSince1970) } ?? "",
+         nextAnnualFeeCollectionTime.map { String(Calendar.current.startOfDay(for: $0).timeIntervalSince1970) } ?? "",
+         lastTime.map { String(Calendar.current.startOfDay(for: $0).timeIntervalSince1970) } ?? "",
          accountBillDate, dueDate, String(billingDaySpendingToNextBill), equity, remark, String(isSharedLimit)] + cardImages.map(\.id)
     }
     private var hasUnsavedChanges: Bool { didLoad && draftSnapshot != originalDraft }
@@ -477,15 +756,15 @@ public struct CardEditView: View {
         guard !isSaving else { return }
         if hasUnsavedChanges { showingDiscardConfirmation = true } else { dismiss() }
     }
-    
-    // 初始化加载数据
+
+    // MARK: - 数据初始化与校验逻辑
     private func loadInitialData() {
         guard let card = cardToEdit else {
             cardCategory = initialCardCategory
             checkExistingSharedLimit()
             return
         }
-        
+
         cardCategory = card.cardCategory == "debit" ? "debit" : "credit"
         country = card.country
         bank = card.bank
@@ -499,7 +778,7 @@ public struct CardEditView: View {
         annualFeeText = formatEditableAmount(card.annualFee)
         isQualified = card.isQualified ?? ""
         isUltimateFreeFee = (isQualified == "3")
-        
+
         if !isUltimateFreeFee, let date = DateCalculator.date(fromTimestamp: card.nextAnnualFeeCollectionTime) {
             nextAnnualFeeCollectionTime = date
         } else {
@@ -510,7 +789,7 @@ public struct CardEditView: View {
         } else {
             lastTime = nil
         }
-        
+
         accountBillDate = validateDateInput(card.accountBillDate ?? "")
         dueDate = validateDateInput(card.dueDate ?? "")
         billingDaySpendingToNextBill = card.billingDaySpendingToNextBill
@@ -518,17 +797,16 @@ public struct CardEditView: View {
         remark = card.remark ?? ""
         isSharedLimit = card.isSharedLimit
         cardImages = card.cardImages
-        
+
         checkExistingSharedLimit()
     }
-    
-    /// 检查并自动匹配同银行已有的共享额度
+
     private func checkExistingSharedLimit() {
         guard !isDebitCard, isSharedLimit else {
             existingSharedCard = nil
             return
         }
-        
+
         let cleanType = type.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
         let match = existingCards.first { item in
             let itemType = (item.type ?? "").trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
@@ -539,10 +817,9 @@ public struct CardEditView: View {
                    item.isSharedLimit &&
                    item.id != cardToEdit?.id
         }
-        
+
         if let shared = match {
             existingSharedCard = shared
-            // 如果是新增，自动应用已有额度和币种
             if mode == "add" {
                 limitText = formatEditableAmount(shared.limit)
                 if type.isEmpty {
@@ -553,7 +830,7 @@ public struct CardEditView: View {
             existingSharedCard = nil
         }
     }
-    
+
     private func formatCardNumber(_ number: String) -> String {
         var formatted = ""
         for (index, char) in number.enumerated() {
@@ -564,7 +841,19 @@ public struct CardEditView: View {
         }
         return formatted
     }
-    
+
+    /// 有效期智能格式化：输入如 0829 自动补斜杠为 08/29，删除时不卡壳
+    private func formatExpiryInput(_ input: String, previous: String) -> String {
+        let digits = String(input.filter(\.isNumber).prefix(4))
+        if digits.count <= 2 {
+            if digits.count == 2 && input.count > previous.count && !input.contains("/") {
+                return digits + "/"
+            }
+            return digits
+        }
+        return "\(digits.prefix(2))/\(digits.dropFirst(2))"
+    }
+
     private func validateDateInput(_ input: String) -> String {
         let digits = input.replacingOccurrences(of: "\\D", with: "", options: .regularExpression)
         guard let day = Int(digits) else { return "" }
@@ -606,46 +895,52 @@ public struct CardEditView: View {
         guard let month = Int(input.prefix(2)) else { return false }
         return (1...12).contains(month)
     }
-    
+
     private func saveCard() {
         guard !isSaving, !isLocked else { return }
         guard !country.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            activeSection = .basic
             validationMessage = String(localized: "请填写国家或地区。")
             return
         }
         guard !bank.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            activeSection = .basic
             validationMessage = String(localized: "请填写发卡银行。")
             return
         }
-        
-        // 卡号基本验证
+
         let cleanNumber = cardNumber.replacingOccurrences(of: " ", with: "")
         guard cleanNumber.count >= 13 && cleanNumber.count <= 19 else {
+            activeSection = .basic
             validationMessage = String(localized: "请填写十三到十九位银行卡号。")
             focusedField = .cardNumber
             return
         }
         guard isValidExpiry(valid) else {
+            activeSection = .basic
             validationMessage = String(localized: "请按月月/年年填写有效期，例如 08/29。")
+            focusedField = .valid
             return
         }
         guard isDebitCard || limitText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || parseAmount(limitText) != nil else {
+            activeSection = .finance
             validationMessage = String(localized: "请填写有效的信用额度。")
             focusedField = .limit
             return
         }
         guard isDebitCard || annualFeeText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || parseAmount(annualFeeText) != nil else {
+            activeSection = .finance
             validationMessage = String(localized: "请填写有效的年费金额。")
             focusedField = .annualFee
             return
         }
-        
+
         let feeTimeTimestamp = isDebitCard || isUltimateFreeFee ? nil : nextAnnualFeeCollectionTime.map { DateCalculator.timestamp(from: $0) }
         let lastTimeTimestamp = isDebitCard ? nil : lastTime.map { DateCalculator.timestamp(from: $0) }
         let lastModifyTimestamp = DateCalculator.timestamp(from: Date())
         let parsedLimit: Double? = isDebitCard ? 0.0 : parseAmount(limitText)
         let parsedAnnualFee: Double? = isDebitCard ? 0.0 : parseAmount(annualFeeText)
-        
+
         let finalCard = SharedCard(
             id: cardToEdit?.id ?? UUID().uuidString,
             cardCategory: cardCategory,
@@ -672,7 +967,7 @@ public struct CardEditView: View {
             cardImages: cardImages,
             extraFields: cardToEdit?.extraFields ?? [:]
         )
-        
+
         isSaving = true
         saveTask = Task { @MainActor in
             defer { isSaving = false }
@@ -716,7 +1011,6 @@ public struct CardEditView: View {
     private func formatFileSize(_ bytes: Int64) -> String {
         ByteCountFormatter.string(fromByteCount: max(0, bytes), countStyle: .file)
     }
-
 }
 
 private struct CardLevelGroup {
@@ -740,11 +1034,7 @@ private struct CardLevelGroup {
         guard !cleaned.isEmpty else { return "" }
         if allValues.contains(cleaned) { return cleaned }
         if cleaned.hasPrefix("MasterCard-") || cleaned.hasPrefix("Mastercard-") {
-            return cleaned.replacingOccurrences(
-                of: "^Master[Cc]ard-",
-                with: "万事达-",
-                options: .regularExpression
-            )
+            return cleaned.replacingOccurrences(of: "^Master[Cc]ard-", with: "万事达-", options: .regularExpression)
         }
         if cleaned.hasPrefix("VISA-") {
             return cleaned.replacingOccurrences(of: "^VISA-", with: "Visa-", options: .regularExpression)
@@ -773,8 +1063,11 @@ private struct CardLevelGroup {
     }
 }
 
-private struct CardLevelPickerField: View {
+/// 两行左对齐胶囊式卡组织与等级选择器，点选快捷无错位
+private struct CardLevelChipPicker: View {
     @Binding var level: String
+    @Environment(\.walletPalette) private var palette
+    @Environment(\.walletAnimation) private var animation
 
     private var selection: (brand: String, level: String)? {
         CardLevelGroup.selection(for: level)
@@ -784,107 +1077,211 @@ private struct CardLevelPickerField: View {
         CardLevelGroup.all.first { $0.brand == selection?.brand }
     }
 
-    private var brandBinding: Binding<String> {
-        Binding(
-            get: { selection?.brand ?? "" },
-            set: { brand in
-                guard let group = CardLevelGroup.all.first(where: { $0.brand == brand }) else {
-                    level = ""
-                    return
-                }
-                let selectedLevel = selection?.level
-                let nextLevel = selectedLevel.flatMap { group.levels.contains($0) ? $0 : nil }
-                    ?? group.levels.first
-                    ?? ""
-                level = nextLevel.isEmpty ? "" : "\(brand)-\(nextLevel)"
-            }
-        )
-    }
-
-    private var levelBinding: Binding<String> {
-        Binding(
-            get: { selection?.level ?? "" },
-            set: { selectedLevel in
-                guard let brand = selection?.brand, !selectedLevel.isEmpty else { return }
-                level = "\(brand)-\(selectedLevel)"
-            }
-        )
-    }
-
     var body: some View {
-        WalletFormField(title: "卡片等级") {
-          HStack(spacing: 12) {
-            Picker("卡组织", selection: brandBinding) {
-                Text("请选择卡组织").tag("")
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 6) {
+                Text("卡组织").font(.caption).foregroundStyle(.secondary).frame(width: 44, alignment: .leading)
                 ForEach(CardLevelGroup.all, id: \.brand) { group in
-                    Text(group.brand).tag(group.brand)
+                    let active = selection?.brand == group.brand
+                    Button {
+                        withAnimation(animation) {
+                            if active {
+                                level = ""
+                            } else {
+                                let next = group.levels.first ?? ""
+                                level = next.isEmpty ? "" : "\(group.brand)-\(next)"
+                            }
+                        }
+                    } label: {
+                        Text(group.brand)
+                            .font(.system(size: 12, weight: active ? .semibold : .medium))
+                            .foregroundStyle(active ? palette.accent : Color.secondary)
+                            .padding(.horizontal, 11)
+                            .padding(.vertical, 6)
+                            .background(active ? palette.selection : palette.background.opacity(0.6), in: RoundedRectangle(cornerRadius: 8))
+                            .overlay(RoundedRectangle(cornerRadius: 8).stroke(active ? palette.accent.opacity(0.45) : palette.line, lineWidth: 1))
+                    }
+                    .buttonStyle(.plain)
                 }
+                Spacer(minLength: 0)
             }
-            .labelsHidden()
-            .frame(maxWidth: .infinity)
 
-            Picker("等级", selection: levelBinding) {
-                Text("请选择等级").tag("")
-                ForEach(selectedGroup?.levels ?? [], id: \.self) { option in
-                    Text(option).tag(option)
+            if let group = selectedGroup {
+                HStack(spacing: 6) {
+                    Text("等级").font(.caption).foregroundStyle(.secondary).frame(width: 44, alignment: .leading)
+                    ForEach(group.levels, id: \.self) { option in
+                        let active = selection?.level == option
+                        Button {
+                            withAnimation(animation) { level = "\(group.brand)-\(option)" }
+                        } label: {
+                            Text(option)
+                                .font(.system(size: 12, weight: active ? .semibold : .medium))
+                                .foregroundStyle(active ? .white : Color.primary.opacity(0.8))
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 5.5)
+                                .background(active ? palette.accent : palette.background.opacity(0.6), in: Capsule())
+                                .overlay(Capsule().stroke(active ? palette.accent : palette.line, lineWidth: 1))
+                        }
+                        .buttonStyle(.plain)
+                    }
+                    Spacer(minLength: 0)
                 }
+            } else {
+                Text("点击上方卡组织后可选择具体卡片等级（选填）。")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                    .padding(.leading, 50)
             }
-            .labelsHidden()
-            .frame(maxWidth: .infinity)
-            .disabled(selectedGroup == nil)
-
-          }
-          if !level.isEmpty { Text(level).font(.caption).foregroundStyle(.secondary) }
         }
     }
 }
 
-private struct EditableOptionField: View {
+/// 一体化可搜索下拉选择框：支持全部 498 家银行带 Logo 搜索与自由输入
+private struct WalletSearchablePickerField: View {
     let title: LocalizedStringKey
+    let placeholder: LocalizedStringKey
     @Binding var text: String
     let options: [String]
     var uppercase: Bool = false
+    var showBankLogo: Bool = false
+    var countryHint: String = ""
     var displayLabel: (String) -> String = { $0 }
 
+    @Environment(\.walletPalette) private var palette
+    @State private var showingPopover = false
+    @State private var searchKeyword = ""
+    @FocusState private var isInputFocused: Bool
+
     private var filteredOptions: [String] {
-        let keyword = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        let keyword = searchKeyword.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !keyword.isEmpty else { return options }
         return options.filter { option in
-            option.localizedCaseInsensitiveContains(keyword) ||
-                displayLabel(option).localizedCaseInsensitiveContains(keyword)
+            option.localizedCaseInsensitiveContains(keyword)
+            || displayLabel(option).localizedCaseInsensitiveContains(keyword)
         }
     }
 
     var body: some View {
         WalletFormField(title: title) {
-          HStack(spacing: 8) {
-            TextField(title, text: Binding(
-                get: { text },
-                set: { newValue in
-                    text = uppercase ? newValue.uppercased() : newValue
+            HStack(spacing: 8) {
+                if showBankLogo && !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                    WalletBankLogo(bank: text, country: countryHint, width: 18, height: 18)
+                        .accessibilityHidden(true)
                 }
-            ), prompt: Text("可输入或选择"))
-                .textFieldStyle(.roundedBorder)
-                .labelsHidden()
+                TextField(title, text: Binding(
+                    get: { text },
+                    set: { newValue in
+                        text = uppercase ? newValue.uppercased() : newValue
+                    }
+                ), prompt: Text(placeholder))
+                    .textFieldStyle(.plain)
+                    .font(.system(size: 13))
+                    .focused($isInputFocused)
+                    .labelsHidden()
 
-            Menu {
-                if filteredOptions.isEmpty {
-                    Text("没有匹配项，可直接保存当前输入")
-                } else {
-                    ForEach(Array(filteredOptions.prefix(30)), id: \.self) { option in
-                        Button(displayLabel(option)) {
-                            text = option
+                Button {
+                    searchKeyword = ""
+                    showingPopover.toggle()
+                } label: {
+                    Image(systemName: "chevron.up.chevron.down")
+                        .font(.system(size: 10.5, weight: .semibold))
+                        .foregroundStyle(palette.accent)
+                        .frame(width: 24, height: 24)
+                        .background(palette.selection, in: RoundedRectangle(cornerRadius: 6))
+                }
+                .buttonStyle(.plain)
+                .help("从列表中搜索选择")
+                .accessibilityLabel(title)
+            }
+            .padding(.leading, 10)
+            .padding(.trailing, 5)
+            .frame(height: 34)
+            .background(palette.background.opacity(0.6), in: RoundedRectangle(cornerRadius: 8))
+            .overlay(RoundedRectangle(cornerRadius: 8).stroke(isInputFocused || showingPopover ? palette.accent : palette.line, lineWidth: 1))
+            .popover(isPresented: $showingPopover, arrowEdge: .bottom) {
+                VStack(spacing: 0) {
+                    HStack(spacing: 7) {
+                        Image(systemName: "magnifyingglass")
+                            .font(.system(size: 12))
+                            .foregroundStyle(.secondary)
+                        TextField("输入关键词快速筛选…", text: $searchKeyword)
+                            .textFieldStyle(.plain)
+                            .font(.system(size: 12.5))
+                        if !searchKeyword.isEmpty {
+                            Button { searchKeyword = "" } label: {
+                                Image(systemName: "xmark.circle.fill")
+                                    .font(.system(size: 11))
+                                    .foregroundStyle(.secondary)
+                            }
+                            .buttonStyle(.plain)
                         }
                     }
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 8)
+                    .background(palette.background.opacity(0.6), in: RoundedRectangle(cornerRadius: 8))
+                    .padding(10)
+
+                    palette.line.frame(height: 1)
+
+                    if filteredOptions.isEmpty {
+                        VStack(spacing: 8) {
+                            Text("没有匹配的预置项")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                            if !searchKeyword.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                                Button("使用“\(uppercase ? searchKeyword.uppercased() : searchKeyword)”") {
+                                    text = uppercase ? searchKeyword.trimmingCharacters(in: .whitespacesAndNewlines).uppercased() : searchKeyword.trimmingCharacters(in: .whitespacesAndNewlines)
+                                    showingPopover = false
+                                }
+                                .buttonStyle(.borderedProminent)
+                                .controlSize(.small)
+                            }
+                        }
+                        .frame(maxWidth: .infinity, minHeight: 110)
+                        .padding(12)
+                    } else {
+                        ScrollView {
+                            LazyVStack(alignment: .leading, spacing: 2) {
+                                ForEach(filteredOptions, id: \.self) { option in
+                                    let isSelected = text.caseInsensitiveCompare(option) == .orderedSame
+                                    Button {
+                                        text = uppercase ? option.uppercased() : option
+                                        showingPopover = false
+                                    } label: {
+                                        HStack(spacing: 8) {
+                                            if showBankLogo {
+                                                WalletBankLogo(bank: option, country: countryHint, width: 18, height: 18)
+                                                    .accessibilityHidden(true)
+                                            }
+                                            Text(displayLabel(option))
+                                                .font(.system(size: 12.5, weight: isSelected ? .semibold : .regular))
+                                                .foregroundStyle(isSelected ? palette.accent : .primary)
+                                                .lineLimit(1)
+                                            Spacer(minLength: 4)
+                                            if isSelected {
+                                                Image(systemName: "checkmark")
+                                                    .font(.system(size: 11, weight: .semibold))
+                                                    .foregroundStyle(palette.accent)
+                                            }
+                                        }
+                                        .padding(.horizontal, 10)
+                                        .padding(.vertical, 7)
+                                        .background(isSelected ? palette.selection : .clear, in: RoundedRectangle(cornerRadius: 7))
+                                        .contentShape(RoundedRectangle(cornerRadius: 7))
+                                    }
+                                    .buttonStyle(.plain)
+                                }
+                            }
+                            .padding(8)
+                            .walletTracklessScroll()
+                        }
+                        .scrollContentBackground(.hidden)
+                        .frame(height: 240)
+                    }
                 }
-            } label: {
-                Image(systemName: "chevron.down.circle")
+                .frame(width: 280)
+                .background(palette.surface)
             }
-            .menuStyle(.borderlessButton)
-            .menuIndicator(.hidden)
-            .fixedSize()
-            .accessibilityLabel(title)
-          }
         }
     }
 }
@@ -892,19 +1289,40 @@ private struct EditableOptionField: View {
 private struct OptionalDatePickerRow: View {
     let title: LocalizedStringKey
     @Binding var date: Date?
+    @Environment(\.walletPalette) private var palette
 
     var body: some View {
         WalletFormField(title: title) {
-            HStack {
+            HStack(spacing: 8) {
                 if date == nil {
-                    Button("选择日期") { date = Date() }
+                    Button {
+                        date = Date()
+                    } label: {
+                        Label("选择日期", systemImage: "calendar.badge.plus")
+                            .font(.system(size: 12, weight: .medium))
+                            .foregroundStyle(palette.accent)
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 6)
+                            .background(palette.selection, in: RoundedRectangle(cornerRadius: 8))
+                    }
+                    .buttonStyle(.plain)
                 } else {
-                    DatePicker(title, selection: Binding(get: { date ?? Date() }, set: { date = $0 }), displayedComponents: .date)
-                        .labelsHidden()
-                    Button("清除") { date = nil }.buttonStyle(.borderless)
+                    WalletDatePickerButton(
+                        date: Binding(get: { date ?? Date() }, set: { date = $0 }),
+                        showStepButtons: false
+                    )
+                    Button {
+                        date = nil
+                    } label: {
+                        Image(systemName: "xmark.circle.fill")
+                            .foregroundStyle(.secondary)
+                    }
+                    .buttonStyle(.plain)
+                    .help("清除日期")
                 }
                 Spacer(minLength: 0)
             }
+            .frame(height: 34)
         }
     }
 }
@@ -915,13 +1333,12 @@ extension View {
         when shouldShow: Bool,
         alignment: Alignment = .leading,
         @ViewBuilder placeholder: () -> Content) -> some View {
-            
             ZStack(alignment: alignment) {
                 placeholder().opacity(shouldShow ? 1 : 0)
                 self
             }
         }
-    
+
     func placeholder(_ text: String, when shouldShow: Bool) -> some View {
         placeholder(when: shouldShow) {
             Text(text).foregroundColor(.gray.opacity(0.5))

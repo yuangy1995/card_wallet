@@ -5315,6 +5315,2166 @@
           }
         }
       }
+    },
+    "工具": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "工具"
+          }
+        }
+      }
+    },
+    "共享": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "共享"
+          }
+        }
+      }
+    },
+    "已筛选：%@ · 共 %lld 张": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已篩選：%1$@ · 共 %2$lld 張"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "new",
+            "value": "已筛选：%1$@ · 共 %2$lld 张"
+          }
+        }
+      }
+    },
+    "%lld 张年费待留意": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 張年費待留意"
+          }
+        }
+      }
+    },
+    "前往卡片提醒查看年费详情": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "前往卡片提醒檢視年費詳情"
+          }
+        }
+      }
+    },
+    "取消只看收藏": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "取消只看收藏"
+          }
+        }
+      }
+    },
+    "批量修改": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "批次修改"
+          }
+        }
+      }
+    },
+    "批量删除": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "批次刪除"
+          }
+        }
+      }
+    },
+    "共显示 %lld 张卡片": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "共顯示 %lld 張卡片"
+          }
+        }
+      }
+    },
+    "下次：%@": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下次：%@"
+          }
+        }
+      }
+    },
+    "此卡片已设为终免年费": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此卡片已設為終免年費"
+          }
+        }
+      }
+    },
+    "年费概况": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "年費概況"
+          }
+        }
+      }
+    },
+    "%lld 张待确认": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 張待確認"
+          }
+        }
+      }
+    },
+    "全部正常": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全部正常"
+          }
+        }
+      }
+    },
+    "已达标与终免共 %lld 张信用卡": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已達標與終免共 %lld 張信用卡"
+          }
+        }
+      }
+    },
+    "信用额度汇总": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "信用額度彙總"
+          }
+        }
+      }
+    },
+    "%lld 家银行": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 家銀行"
+          }
+        }
+      }
+    },
+    "共 %lld 项": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "共 %lld 項"
+          }
+        }
+      }
+    },
+    "共 %lld 张信用卡": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "共 %lld 張信用卡"
+          }
+        }
+      }
+    },
+    "尾号 %@": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "尾號 %@"
+          }
+        }
+      }
+    },
+    "选好消费日期，对比免息时长与额度，快速挑出最划算的信用卡。": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "選好消費日期，對比免息時長與額度，快速挑出最划算的信用卡。"
+          }
+        }
+      }
+    },
+    "最长可享 %lld 天免息": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最長可享 %lld 天免息"
+          }
+        }
+      }
+    },
+    "没有符合条件的信用卡": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "沒有符合條件的信用卡"
+          }
+        }
+      }
+    },
+    "试试更换搜索关键词或切换其他币种。": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "試試更換搜尋關鍵詞或切換其他幣種。"
+          }
+        }
+      }
+    },
+    "重置筛选": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重設篩選"
+          }
+        }
+      }
+    },
+    "仅按已填写的账单日、还款日及账单日归属规则估算，实际免息期与优惠请以发卡行为准。": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "僅按已填寫的帳單日、還款日及帳單日歸屬規則估算，實際免息期與優惠請以發卡行為準。"
+          }
+        }
+      }
+    },
+    "消费日期": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "消費日期"
+          }
+        }
+      }
+    },
+    "明天": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "明天"
+          }
+        }
+      }
+    },
+    "后天": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "後天"
+          }
+        }
+      }
+    },
+    "本周末": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本週末"
+          }
+        }
+      }
+    },
+    "全部币种": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全部幣種"
+          }
+        }
+      }
+    },
+    "币种筛选": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "幣種篩選"
+          }
+        }
+      }
+    },
+    "共 %lld 张可比较": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "共 %lld 張可比較"
+          }
+        }
+      }
+    },
+    "优先推荐": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "優先推薦"
+          }
+        }
+      }
+    },
+    "计划消费日：%@": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "計劃消費日：%@"
+          }
+        }
+      }
+    },
+    "最推荐": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最推薦"
+          }
+        }
+      }
+    },
+    "第 %lld 推荐": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第 %lld 推薦"
+          }
+        }
+      }
+    },
+    "预计 %@ 还款": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "預計 %@ 還款"
+          }
+        }
+      }
+    },
+    "账单 %@ 日 · 还款 %@ 日": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "帳單 %1$@ 日 · 還款 %2$@ 日"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "new",
+            "value": "账单 %1$@ 日 · 还款 %2$@ 日"
+          }
+        }
+      }
+    },
+    "额度 %@": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "額度 %@"
+          }
+        }
+      }
+    },
+    "详情": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "詳情"
+          }
+        }
+      }
+    },
+    "调整账单与还款日期": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "調整帳單與還款日期"
+          }
+        }
+      }
+    },
+    "全部免息期排行": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全部免息期排行"
+          }
+        }
+      }
+    },
+    "点击卡片可查看详情": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "點擊卡片可檢視詳情"
+          }
+        }
+      }
+    },
+    "天": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "天"
+          }
+        }
+      }
+    },
+    "%lld 张信用卡尚未参与比较": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 張信用卡尚未參與比較"
+          }
+        }
+      }
+    },
+    "补充账单日和还款日后，即可自动加入免息期排行。": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "補充帳單日和還款日後，即可自動加入免息期排行。"
+          }
+        }
+      }
+    },
+    "完善": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "完善"
+          }
+        }
+      }
+    },
+    "额度分布、年费达标与卡片健康度一览。": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "額度分佈、年費達標與卡片健康度一覽。"
+          }
+        }
+      }
+    },
+    "额度分布": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "額度分佈"
+          }
+        }
+      }
+    },
+    "年费与有效期": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "年費與有效期"
+          }
+        }
+      }
+    },
+    "深度体检": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "深度體檢"
+          }
+        }
+      }
+    },
+    "%lld 信用 · %lld 储蓄": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld 信用 · %2$lld 儲蓄"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$lld 信用 · %2$lld 储蓄"
+          }
+        }
+      }
+    },
+    "还款日分布于 %lld 个日期": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "還款日分佈於 %lld 個日期"
+          }
+        }
+      }
+    },
+    "信用总额": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "信用總額"
+          }
+        }
+      }
+    },
+    "%@ 总额度": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 總額度"
+          }
+        }
+      }
+    },
+    "%lld 币种": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 幣種"
+          }
+        }
+      }
+    },
+    "共享额度自动去重统计": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "共享額度自動去重統計"
+          }
+        }
+      }
+    },
+    "卡片健康度": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "卡片健康度"
+          }
+        }
+      }
+    },
+    "%lld 项待留意": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 項待留意"
+          }
+        }
+      }
+    },
+    "状态良好": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "狀態良好"
+          }
+        }
+      }
+    },
+    "年费 %lld · 有效期 %lld": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "年費 %1$lld · 有效期 %2$lld"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "new",
+            "value": "年费 %1$lld · 有效期 %2$lld"
+          }
+        }
+      }
+    },
+    "年费与有效期均正常": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "年費與有效期均正常"
+          }
+        }
+      }
+    },
+    "多币种额度切换": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "多幣種額度切換"
+          }
+        }
+      }
+    },
+    "点击币种卡片可切换下方银行排行": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "點擊幣種卡片可切換下方銀行排行"
+          }
+        }
+      }
+    },
+    "银行信用额度排行": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "銀行信用額度排行"
+          }
+        }
+      }
+    },
+    "点击任意银行行可展开查看名下卡片": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "點擊任意銀行列可展開檢視名下卡片"
+          }
+        }
+      }
+    },
+    "暂无信用卡记录。": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "暫無信用卡記錄。"
+          }
+        }
+      }
+    },
+    "储蓄卡覆盖": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "儲蓄卡覆蓋"
+          }
+        }
+      }
+    },
+    "地区": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "地區"
+          }
+        }
+      }
+    },
+    "共持有 %lld 张储蓄卡，不计入信用额度汇总。": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "共持有 %lld 張儲蓄卡，不計入信用額度彙總。"
+          }
+        }
+      }
+    },
+    "年费 %@ · 下次 %@": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "年費 %1$@ · 下次 %2$@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "new",
+            "value": "年费 %1$@ · 下次 %2$@"
+          }
+        }
+      }
+    },
+    "卡片有效期健康度": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "卡片有效期健康度"
+          }
+        }
+      }
+    },
+    "正常": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正常"
+          }
+        }
+      }
+    },
+    "所有已填有效期的卡片均处于正常状态。": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "所有已填有效期的卡片均處於正常狀態。"
+          }
+        }
+      }
+    },
+    "依据已填写的卡片信息自动整理，便于核对年费、提额周期与低额度卡。": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "依據已填寫的卡片資訊自動整理，便於核對年費、提額週期與低額度卡。"
+          }
+        }
+      }
+    },
+    "额度与账单": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "額度與帳單"
+          }
+        }
+      }
+    },
+    "权益与图片": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "權益與圖片"
+          }
+        }
+      }
+    },
+    "地区、银行、卡号与等级": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "地區、銀行、卡號與等級"
+          }
+        }
+      }
+    },
+    "额度、年费、账单与还款": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "額度、年費、帳單與還款"
+          }
+        }
+      }
+    },
+    "权益说明、备注与照片": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "權益說明、備註與照片"
+          }
+        }
+      }
+    },
+    "选择发卡银行": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "選擇發卡銀行"
+          }
+        }
+      }
+    },
+    "左侧实时预览卡面，按右侧分类快速录入。": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "左側即時預覽卡面，按右側分類快速錄入。"
+          }
+        }
+      }
+    },
+    "必填信息已完善": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "必填資訊已完善"
+          }
+        }
+      }
+    },
+    "可直接点击右下角“保存卡片”，或继续补充账单与权益。": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "可直接點擊右下角「儲存卡片」，或繼續補充帳單與權益。"
+          }
+        }
+      }
+    },
+    "还需填写 %lld 项必填": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "還需填寫 %lld 項必填"
+          }
+        }
+      }
+    },
+    "归属与卡号": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "歸屬與卡號"
+          }
+        }
+      }
+    },
+    "搜索或输入国家/地区": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "搜尋或輸入國家/地區"
+          }
+        }
+      }
+    },
+    "搜索或输入银行名称": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "搜尋或輸入銀行名稱"
+          }
+        }
+      }
+    },
+    "保存后，同银行的其他卡片也会同步更新为这个银行名称。": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "儲存後，同銀行的其他卡片也會同步更新為這個銀行名稱。"
+          }
+        }
+      }
+    },
+    "输入 13–19 位银行卡号，自动每 4 位分组": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "輸入 13–19 位銀行卡號，自動每 4 位分組"
+          }
+        }
+      }
+    },
+    "如 0829 自动转 08/29": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "如 0829 自動轉 08/29"
+          }
+        }
+      }
+    },
+    "3–4 位": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "3–4 位"
+          }
+        }
+      }
+    },
+    "账户币种": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "帳戶幣種"
+          }
+        }
+      }
+    },
+    "搜索或输入币种代码": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "搜尋或輸入幣種代碼"
+          }
+        }
+      }
+    },
+    "卡组织与等级": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "卡組織與等級"
+          }
+        }
+      }
+    },
+    "例如 CNY": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "例如 CNY"
+          }
+        }
+      }
+    },
+    "同银行共享额度": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同銀行共享額度"
+          }
+        }
+      }
+    },
+    "保存后将同步更新同银行、地区、币种的共享卡额度": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "儲存後將同步更新同銀行、地區、幣種的共享卡額度"
+          }
+        }
+      }
+    },
+    "账单日（每月几日）": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "帳單日（每月幾日）"
+          }
+        }
+      }
+    },
+    "还款日（每月几日）": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "還款日（每月幾日）"
+          }
+        }
+      }
+    },
+    "1–31": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1–31"
+          }
+        }
+      }
+    },
+    "下一期账单（免息更长）": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下一期帳單（免息更長）"
+          }
+        }
+      }
+    },
+    "例如：机场贵宾厅、延误险、多倍积分…": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "例如：機場貴賓廳、延誤險、多倍積分…"
+          }
+        }
+      }
+    },
+    "记录刷卡达标要求、使用习惯或注意事项": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "記錄刷卡達標要求、使用習慣或注意事項"
+          }
+        }
+      }
+    },
+    "可添加实体卡照片或权益截图，本地加密保存。": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "可新增實體卡照片或權益截圖，本機加密保存。"
+          }
+        }
+      }
+    },
+    "上一步": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上一步"
+          }
+        }
+      }
+    },
+    "下一步": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下一步"
+          }
+        }
+      }
+    },
+    "点击上方卡组织后可选择具体卡片等级（选填）。": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "點擊上方卡組織後可選擇具體卡片等級（選填）。"
+          }
+        }
+      }
+    },
+    "从列表中搜索选择": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "從列表中搜尋選擇"
+          }
+        }
+      }
+    },
+    "输入关键词快速筛选…": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "輸入關鍵詞快速篩選…"
+          }
+        }
+      }
+    },
+    "没有匹配的预置项": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "沒有匹配的預置項"
+          }
+        }
+      }
+    },
+    "使用“%@”": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用「%@」"
+          }
+        }
+      }
+    },
+    "清除日期": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清除日期"
+          }
+        }
+      }
+    },
+    "查看本机占用、缓存与各端云端资源占用。": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "檢視本機佔用、快取與各端雲端資源佔用。"
+          }
+        }
+      }
+    },
+    "云端总占用": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "雲端總佔用"
+          }
+        }
+      }
+    },
+    "读取中…": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "讀取中…"
+          }
+        }
+      }
+    },
+    "云端资源占用": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "雲端資源佔用"
+          }
+        }
+      }
+    },
+    "正在获取云端空间占用…": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在取得雲端空間佔用…"
+          }
+        }
+      }
+    },
+    "云端同步未配置": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "雲端同步未設定"
+          }
+        }
+      }
+    },
+    "你可以在设置的“同步”中配置 WebDAV 云盘，配置后即可查看各端云端空间占用。": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你可以在設定的「同步」中設定 WebDAV 雲碟，設定後即可檢視各端雲端空間佔用。"
+          }
+        }
+      }
+    },
+    "云端获取失败": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "雲端取得失敗"
+          }
+        }
+      }
+    },
+    "重试": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重試"
+          }
+        }
+      }
+    },
+    "暂无云端备份文件": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "暫無雲端備份檔案"
+          }
+        }
+      }
+    },
+    "iOS 端占用": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS 端佔用"
+          }
+        }
+      }
+    },
+    "Mac 端占用": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac 端佔用"
+          }
+        }
+      }
+    },
+    "Web 端占用": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Web 端佔用"
+          }
+        }
+      }
+    },
+    "Android 端占用": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Android 端佔用"
+          }
+        }
+      }
+    },
+    "其他备份占用": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "其他備份佔用"
+          }
+        }
+      }
+    },
+    "%lld 个文件": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 個檔案"
+          }
+        }
+      }
+    },
+    "前一天": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "前一天"
+          }
+        }
+      }
+    },
+    "后一天": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "後一天"
+          }
+        }
+      }
+    },
+    "上个月": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上個月"
+          }
+        }
+      }
+    },
+    "下个月": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下個月"
+          }
+        }
+      }
+    },
+    "日": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "日"
+          }
+        }
+      }
+    },
+    "一": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一"
+          }
+        }
+      }
+    },
+    "二": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "二"
+          }
+        }
+      }
+    },
+    "三": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "三"
+          }
+        }
+      }
+    },
+    "四": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "四"
+          }
+        }
+      }
+    },
+    "五": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "五"
+          }
+        }
+      }
+    },
+    "六": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "六"
+          }
+        }
+      }
+    },
+    "卡包 macOS 客户端": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "卡包 macOS 用戶端"
+          }
+        }
+      }
+    },
+    "v%@": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "v%@"
+          }
+        }
+      }
+    },
+    "检查更新": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "檢查更新"
+          }
+        }
+      }
+    },
+    "正在检查新版本…": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在檢查新版本…"
+          }
+        }
+      }
+    },
+    "正在连接发布通道核对最新版本信息。": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在連線發佈通道核對最新版本資訊。"
+          }
+        }
+      }
+    },
+    "当前已是最新版本": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前已是最新版本"
+          }
+        }
+      }
+    },
+    "最新版本 v%@，无需更新。": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最新版本 v%@，無需更新。"
+          }
+        }
+      }
+    },
+    "发现新版本 v%@": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "發現新版本 v%@"
+          }
+        }
+      }
+    },
+    "确认后将下载并安装更新，不会影响本机卡片数据。": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "確認後將下載並安裝更新，不會影響本機卡片資料。"
+          }
+        }
+      }
+    },
+    "跳过此版本": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "略過此版本"
+          }
+        }
+      }
+    },
+    "稍后提醒": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "稍後提醒"
+          }
+        }
+      }
+    },
+    "查看详情": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "檢視詳情"
+          }
+        }
+      }
+    },
+    "立即更新": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "立即更新"
+          }
+        }
+      }
+    },
+    "正在下载更新…": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在下載更新…"
+          }
+        }
+      }
+    },
+    "取消下载": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "取消下載"
+          }
+        }
+      }
+    },
+    "正在准备安装包…": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在準備安裝套件…"
+          }
+        }
+      }
+    },
+    "v%@ 已准备就绪": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "v%@ 已準備就緒"
+          }
+        }
+      }
+    },
+    "更新已准备就绪": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更新已準備就緒"
+          }
+        }
+      }
+    },
+    "重启应用即可完成安装。": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新啟動應用程式即可完成安裝。"
+          }
+        }
+      }
+    },
+    "稍后": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "稍後"
+          }
+        }
+      }
+    },
+    "安装并重启": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "安裝並重啟"
+          }
+        }
+      }
+    },
+    "正在安装更新并重启卡包…": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在安裝更新並重啟卡包…"
+          }
+        }
+      }
+    },
+    "重试退出": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重試退出"
+          }
+        }
+      }
+    },
+    "允许自动检查更新？": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "允許自動檢查更新？"
+          }
+        }
+      }
+    },
+    "开启后将定期在后台检查新版本，发现新版本后由你确认再下载安装。": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開啟後將定期在背景檢查新版本，發現新版本後由你確認再下載安裝。"
+          }
+        }
+      }
+    },
+    "暂不开启": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "暫不開啟"
+          }
+        }
+      }
+    },
+    "自动检查": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自動檢查"
+          }
+        }
+      }
+    },
+    "未能完成更新检查": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未能完成更新檢查"
+          }
+        }
+      }
+    },
+    "当前版本 v%@": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前版本 v%@"
+          }
+        }
+      }
+    },
+    "全部指南": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全部指南"
+          }
+        }
+      }
+    },
+    "提醒与免息": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "提醒與免息"
+          }
+        }
+      }
+    },
+    "快速上手卡包管理、免息对比与跨端加密同步。": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "快速上手卡包管理、免息對比與跨端加密同步。"
+          }
+        }
+      }
+    },
+    "搜索帮助内容…": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "搜尋說明內容…"
+          }
+        }
+      }
+    },
+    "版本 v%@": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "版本 v%@"
+          }
+        }
+      }
+    },
+    "没有找到相关帮助": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "沒有找到相關說明"
+          }
+        }
+      }
+    },
+    "换个关键词试试，或切换到“全部指南”。": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "換個關鍵詞試試，或切換到「全部指南」。"
+          }
+        }
+      }
+    },
+    "添加与整理卡片": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新增與整理卡片"
+          }
+        }
+      }
+    },
+    "支持信用卡与储蓄卡统一管理，可按银行、卡类或收藏快速筛选。": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "支援信用卡與儲蓄卡統一管理，可按銀行、卡類或收藏快速篩選。"
+          }
+        }
+      }
+    },
+    "点击“我的卡包”右上角“添加卡片”录入信息，左侧可实时预览卡面效果。": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "點擊「我的卡包」右上角「新增卡片」錄入資訊，左側可即時預覽卡面效果。"
+          }
+        }
+      }
+    },
+    "顶部工具栏支持按银行、别名、卡号尾号实时搜索，并可切换列表或卡片视图。": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "頂部工具列支援按銀行、別名、卡號尾號即時搜尋，並可切換清單或卡片檢視。"
+          }
+        }
+      }
+    },
+    "底部“批量操作”支持一次性批量修改年费状态、有效期、卡类别或批量删除。": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "底部「批次操作」支援一次性批次修改年費狀態、有效期、卡類別或批次刪除。"
+          }
+        }
+      }
+    },
+    "共享额度与按银行筛选": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "共享額度與按銀行篩選"
+          }
+        }
+      }
+    },
+    "左侧边栏自动归类所有发卡银行，方便多卡用户快速切换。": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "左側邊欄自動歸類所有發卡銀行，方便多卡使用者快速切換。"
+          }
+        }
+      }
+    },
+    "同国家/地区、同银行、同币种的共享额度卡会自动联动额度并在统计中去重。": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同國家/地區、同銀行、同幣種的共享額度卡會自動聯動額度並在統計中去重。"
+          }
+        }
+      }
+    },
+    "点击侧栏“按银行”中的任意银行即可聚焦查看该行名下全部卡片。": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "點擊側欄「按銀行」中的任意銀行即可聚焦檢視該行名下全部卡片。"
+          }
+        }
+      }
+    },
+    "在“检查卡片”中可一键发现重复卡号、缺失日期或格式异常的卡片。": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在「檢查卡片」中可一鍵發現重複卡號、缺失日期或格式異常的卡片。"
+          }
+        }
+      }
+    },
+    "优惠用卡与免息期对比": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "優惠用卡與免息期對比"
+          }
+        }
+      }
+    },
+    "选好计划消费日期，系统自动计算各张信用卡的免息天数与预计还款日。": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "選好計劃消費日期，系統自動計算各張信用卡的免息天數與預計還款日。"
+          }
+        }
+      }
+    },
+    "支持“今天 / 明天 / 后天 / 本周末”一键切换，也可点开日历指定任意日期。": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "支援「今天 / 明天 / 後天 / 本週末」一鍵切換，也可點開日曆指定任意日期。"
+          }
+        }
+      }
+    },
+    "自动突出显示免息期最长的三张优先推荐卡，并同步展示信用额度便于取舍。": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自動突出顯示免息期最長的三張優先推薦卡，並同步展示信用額度便於取捨。"
+          }
+        }
+      }
+    },
+    "支持按币种筛选和搜索，点击任意推荐卡即可直接查看详情或调整账单日。": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "支援按幣種篩選和搜尋，點擊任意推薦卡即可直接檢視詳情或調整帳單日。"
+          }
+        }
+      }
+    },
+    "卡片提醒与系统通知": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "卡片提醒與系統通知"
+          }
+        }
+      }
+    },
+    "集中跟踪账单日、还款日、年费考核与卡片到期换卡时间。": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "集中追蹤帳單日、還款日、年費考核與卡片到期換卡時間。"
+          }
+        }
+      }
+    },
+    "年费待确认卡片可在提醒页或右侧详情中一键“确认达标”，自动顺延下一年日期。": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "年費待確認卡片可在提醒頁或右側詳情中一鍵「確認達標」，自動順延下一年日期。"
+          }
+        }
+      }
+    },
+    "允许 macOS 系统通知后，重要提醒会提前排程，即使退出应用也能按时送达。": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "允許 macOS 系統通知後，重要提醒會提前排程，即使退出應用程式也能按時送達。"
+          }
+        }
+      }
+    },
+    "WebDAV 端到端加密同步": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "WebDAV 端對端加密同步"
+          }
+        }
+      }
+    },
+    "使用自有 WebDAV 云盘在 Mac、iOS、Android 与 Web 之间安全同步。": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用自有 WebDAV 雲碟在 Mac、iOS、Android 與 Web 之間安全同步。"
+          }
+        }
+      }
+    },
+    "所有云端备份均通过你设置的“同步密钥”加密，各设备需填写一致的密钥。": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "所有雲端備份均透過你設定的「同步金鑰」加密，各裝置需填寫一致的金鑰。"
+          }
+        }
+      }
+    },
+    "点击侧栏底部“云端同步”可随时手动同步、查看进度、历史记录与字段变更明细。": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "點擊側欄底部「雲端同步」可隨時手動同步、檢視進度、歷史記錄與欄位變更明細。"
+          }
+        }
+      }
+    },
+    "在“设置 → 数据与帮助 → 存储管理”中可按平台查看各端云端占用并清理本机缓存。": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在「設定 → 資料與說明 → 儲存管理」中可按平台檢視各端雲端佔用並清理本機快取。"
+          }
+        }
+      }
+    },
+    "隐私保护与解锁": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "隱私保護與解鎖"
+          }
+        }
+      }
+    },
+    "本机卡片与凭证全程加密保存，可结合密码与 Touch ID 防窥。": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本機卡片與憑證全程加密儲存，可結合密碼與 Touch ID 防窺。"
+          }
+        }
+      }
+    },
+    "在“设置 → 安全”开启自动锁定后，闲置五分钟或设备休眠会自动锁定并清理内存明文。": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在「設定 → 安全」開啟自動鎖定後，閒置五分鐘或裝置休眠會自動鎖定並清理記憶體明文。"
+          }
+        }
+      }
+    },
+    "支持 Touch ID 快捷解锁，也可以点击侧栏底部的锁图标随时立即锁定。": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "支援 Touch ID 快捷解鎖，也可以點擊側欄底部的鎖圖示隨時立即鎖定。"
+          }
+        }
+      }
+    },
+    "请妥善保管同步密钥，切勿向他人泄露完整卡号、CVV 安全码或密钥。": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請妥善保管同步金鑰，切勿向他人洩露完整卡號、CVV 安全碼或金鑰。"
+          }
+        }
+      }
+    },
+    "常用键盘快捷键": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "常用鍵盤快捷鍵"
+          }
+        }
+      }
+    },
+    "配合键盘操作，日常管理更高效。": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "配合鍵盤操作，日常管理更高效。"
+          }
+        }
+      }
+    },
+    "添加新卡片": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新增卡片"
+          }
+        }
+      }
+    },
+    "搜索卡片": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "搜尋卡片"
+          }
+        }
+      }
+    },
+    "编辑当前卡片": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "編輯目前卡片"
+          }
+        }
+      }
+    },
+    "打开设置": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開啟設定"
+          }
+        }
+      }
+    },
+    "关闭当前弹窗": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "關閉目前彈窗"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

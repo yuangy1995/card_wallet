@@ -90,17 +90,21 @@ final class WalletWindowAppearanceTests: XCTestCase {
 
     func testLegacyScrollerDoesNotPaintTrackBackground() throws {
         for name in [NSAppearance.Name.aqua, .darkAqua] {
-            let scroller = WalletTracklessScroller(frame: NSRect(x: 0, y: 0, width: 15, height: 300))
-            scroller.appearance = NSAppearance(named: name)
-            scroller.scrollerStyle = .legacy
-            scroller.knobProportion = 0.25
-            scroller.doubleValue = 0
-            let bitmap = try XCTUnwrap(scroller.bitmapImageRepForCachingDisplay(in: scroller.bounds))
-            scroller.cacheDisplay(in: scroller.bounds, to: bitmap)
-            // 顶部滑块之外的轨道应完全透明，包括两侧边缘。
-            for x in [0, bitmap.pixelsWide / 2, bitmap.pixelsWide - 1] {
-                let color = try XCTUnwrap(bitmap.colorAt(x: x, y: bitmap.pixelsHigh * 3 / 4))
-                XCTAssertEqual(color.alphaComponent, 0)
+            for layerBacked in [false, true] {
+                let scroller = WalletTracklessScroller(frame: NSRect(x: 0, y: 0, width: 15, height: 300))
+                scroller.wantsLayer = layerBacked
+                scroller.appearance = NSAppearance(named: name)
+                scroller.scrollerStyle = .legacy
+                scroller.knobProportion = 0.25
+                scroller.doubleValue = 0
+                XCTAssertFalse(scroller.wantsUpdateLayer)
+                let bitmap = try XCTUnwrap(scroller.bitmapImageRepForCachingDisplay(in: scroller.bounds))
+                scroller.cacheDisplay(in: scroller.bounds, to: bitmap)
+                // 顶部滑块之外的轨道应完全透明，包括两侧边缘（无论是否启用 layer-backed 渲染）。
+                for x in [0, bitmap.pixelsWide / 2, bitmap.pixelsWide - 1] {
+                    let color = try XCTUnwrap(bitmap.colorAt(x: x, y: bitmap.pixelsHigh * 3 / 4))
+                    XCTAssertEqual(color.alphaComponent, 0)
+                }
             }
         }
     }

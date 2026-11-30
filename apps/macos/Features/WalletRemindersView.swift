@@ -43,25 +43,48 @@ struct CardReminderView: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 20) {
+        VStack(alignment: .leading, spacing: 18) {
             WalletPageHeader(title: "卡片提醒", subtitle: String(localized: "重要的日子，提前安排好。")) {
                 Button("重新检查", action: refresh)
             }
-            WalletChoiceBar(title: "提醒类型", selection: $filter,
-                choices: [WalletChoice(value: "all", title: "全部")] + Kind.allCases.map { WalletChoice(value: $0.rawValue, title: LocalizedStringKey($0.rawValue)) })
+            HStack {
+                WalletChoiceBar(
+                    title: "提醒类型",
+                    selection: $filter,
+                    choices: [WalletChoice(value: "all", title: "全部")] + Kind.allCases.map { WalletChoice(value: $0.rawValue, title: LocalizedStringKey($0.rawValue)) }
+                )
+                Spacer()
+                Text("共 \(items.filter { filter == "all" || $0.kind.rawValue == filter }.count) 项")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .monospacedDigit()
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+            .background(palette.surface.opacity(0.68), in: RoundedRectangle(cornerRadius: 11))
+            .overlay(RoundedRectangle(cornerRadius: 11).stroke(palette.edge, lineWidth: 1))
+
             if items.filter({ filter == "all" || $0.kind.rawValue == filter }).isEmpty {
                 ContentUnavailableView("暂无这类提醒", systemImage: "calendar.badge.checkmark", description: Text("根据已填写的卡片信息，暂时没有需要处理的事项。"))
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 ScrollView {
-                    LazyVStack(alignment: .leading, spacing: 22) {
+                    LazyVStack(alignment: .leading, spacing: 16) {
                         ForEach(Kind.allCases, id: \.rawValue) { kind in
                             let group = items.filter { $0.kind == kind }
                             if !group.isEmpty && (filter == "all" || filter == kind.rawValue) {
-                                VStack(alignment: .leading, spacing: 13) {
-                                    HStack {
+                                VStack(alignment: .leading, spacing: 12) {
+                                    HStack(spacing: 8) {
+                                        Image(systemName: kind.icon)
+                                            .font(.system(size: 13, weight: .semibold))
+                                            .foregroundStyle(kind == .annual || kind == .expiry ? palette.warning : palette.accent)
                                         Text(kind.title).font(.headline)
-                                        Text("\(group.count) 项").font(.caption).foregroundStyle(.secondary)
+                                        Text("\(group.count) 项")
+                                            .font(.caption2)
+                                            .foregroundStyle(.secondary)
+                                            .padding(.horizontal, 7)
+                                            .padding(.vertical, 2)
+                                            .background(palette.selection, in: Capsule())
                                         Spacer()
                                         if kind == .annual {
                                             Button("全部确认达标") { confirmingIDs = Set(group.map { $0.card.id }); confirming = true }
@@ -74,7 +97,10 @@ struct CardReminderView: View {
                             }
                         }
                     }
+                    .padding(.trailing, 4)
+                    .walletTracklessScroll()
                 }
+                .scrollContentBackground(.hidden)
             }
         }
         .padding(24)
@@ -90,25 +116,42 @@ struct CardReminderView: View {
     }
 
     private func reminderRow(_ item: ReminderItem) -> some View {
-        HStack(spacing: 14) {
-            Image(systemName: item.kind.icon).font(.system(size: 19))
-                .foregroundStyle(item.kind == .annual || item.days < 0 ? palette.warning : palette.accent)
-                .frame(width: 42, height: 44).background(palette.selection, in: RoundedRectangle(cornerRadius: 10))
-            VStack(alignment: .leading, spacing: 6) {
-                Text("\(item.card.bank) · \(String(item.card.cardNumber.suffix(4)))").font(.system(size: 13, weight: .semibold))
+        let urgentColor: Color = item.days < 0 ? .red : (item.kind == .annual || item.kind == .expiry ? palette.warning : palette.accent)
+        return HStack(spacing: 12) {
+            WalletBankLogo(bank: item.card.bank, country: item.card.country, width: 32, height: 32)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(spacing: 8) {
+                    Text("\(item.card.bank) · 尾号 \(String(item.card.cardNumber.suffix(4)))")
+                        .font(.system(size: 13, weight: .semibold))
+                    if let alias = item.card.alias, !alias.isEmpty {
+                        Text(alias).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                    }
+                }
                 Text(item.detail).font(.caption).foregroundStyle(.secondary)
-                Text(item.tag).font(.caption2).foregroundStyle(item.days < 0 ? Color.red : palette.accent)
             }
-            Spacer(minLength: 12)
+            Spacer(minLength: 10)
+            Text(item.tag)
+                .font(.system(size: 11, weight: .medium))
+                .foregroundStyle(urgentColor)
+                .padding(.horizontal, 8)
+                .padding(.vertical, 3)
+                .background(urgentColor.opacity(0.11), in: Capsule())
             if item.kind == .annual {
                 Button("确认达标") { confirmingIDs = [item.card.id]; confirming = true }
+                    .controlSize(.small)
             } else if item.kind == .expiry {
                 Button("更新有效期") { onEditCard(item.card) }
+                    .controlSize(.small)
             } else {
                 Button("查看卡片") { onShowCard(item.card) }
+                    .controlSize(.small)
             }
         }
-        .padding(.vertical, 7)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 10)
+        .background(palette.background.opacity(0.45), in: RoundedRectangle(cornerRadius: 10))
+        .overlay(RoundedRectangle(cornerRadius: 10).stroke(palette.line, lineWidth: 1))
     }
 
     private func refresh() {

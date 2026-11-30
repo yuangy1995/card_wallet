@@ -26,7 +26,7 @@ public struct SyncDetailView: View {
             }
             Group {
                 WebDAVStatusPanel(onConfigure: onBack) { selectedID = nil }
-                HStack(alignment: .top, spacing: 20) {
+                HStack(alignment: .top, spacing: 16) {
                     VStack(alignment: .leading, spacing: 12) {
                         HStack {
                             Text("同步记录").font(.headline)
@@ -45,7 +45,8 @@ public struct SyncDetailView: View {
                             WalletSyncHistoryList(entries: filteredHistory, selectedID: $selectedID)
                         }
                     }
-                    .frame(minWidth: 245, maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                    .frame(minWidth: 250, maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                    .modifier(WalletSurface(padding: 16))
                     Group {
                         if let entry = selectedEntry { SyncHistoryDetail(entry: entry) }
                         else {
@@ -53,7 +54,7 @@ public struct SyncDetailView: View {
                         }
                     }
                     .frame(minWidth: 290, maxWidth: .infinity, maxHeight: .infinity)
-                    .modifier(WalletSurface(padding: 14))
+                    .modifier(WalletSurface(padding: 16))
                 }
                 Text("变更按本机与云端分别记录；显示的是已记录的卡片变化，不是文件数量。")
                     .font(.caption2).foregroundStyle(.secondary)
@@ -164,7 +165,9 @@ private struct SyncHistoryDetail: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(3)
+            .walletTracklessScroll()
         }
+        .scrollContentBackground(.hidden)
     }
 
     private func changeGroup(_ title: LocalizedStringKey, changes: [SyncCardChangeDetail]) -> some View {

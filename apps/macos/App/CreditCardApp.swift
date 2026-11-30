@@ -1,7 +1,27 @@
 import SwiftUI
+import AppKit
+
+/// 处理系统退出请求：若当前存在模态弹窗（新建/编辑、详情、帮助等），
+/// 先递归结束所有附着在窗口上的 Sheet，确保右键程序坞「退出」或 ⌘Q 立即生效。
+final class WalletAppDelegate: NSObject, NSApplicationDelegate {
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        for window in sender.windows {
+            dismissAttachedSheets(of: window)
+        }
+        return .terminateNow
+    }
+
+    private func dismissAttachedSheets(of window: NSWindow) {
+        guard let sheet = window.attachedSheet else { return }
+        dismissAttachedSheets(of: sheet)
+        window.endSheet(sheet, returnCode: .cancel)
+        sheet.orderOut(nil)
+    }
+}
 
 @main
 struct CreditCardApp: App {
+    @NSApplicationDelegateAdaptor(WalletAppDelegate.self) private var appDelegate
     @StateObject private var appearance = WalletAppearance()
     private let updater: AppUpdater?
     private static var isRunningTests: Bool {

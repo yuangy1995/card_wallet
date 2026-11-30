@@ -11,6 +11,7 @@ struct AllCardsView: View {
     @Binding var sortBy: SortOption
     @Binding var cardEditRequest: CardEditRequest?
     @Binding var detailCard: SharedCard?
+    var onOpenReminders: (() -> Void)? = nil
     let onDelete: (SharedCard) -> Void
     let onUpdateStatus: (SharedCard, String) -> Void
     let onBatchUpdate: (Set<String>, BatchUpdateRequest) -> Void
@@ -42,14 +43,16 @@ struct AllCardsView: View {
     private var visibleItems: [CardCatalogItem] { groups.flatMap(\.items) }
     private var selectedCard: SharedCard? { cards.first { $0.id == selectedCardID } }
     private var reminderCount: Int { preparedCards.filter(\.needsAnnualReview).count }
+    private var hasActiveFilterBadges: Bool { !selectedBank.isEmpty || onlyFavorites }
 
     var body: some View {
         HStack(spacing: 0) {
-            VStack(alignment: .leading, spacing: 18) {
+            VStack(alignment: .leading, spacing: 14) {
                 header
-                searchBar
-                filters
+                unifiedToolbar
+                if hasActiveFilterBadges { activeFilterStrip }
                 if isSelectionMode { batchBar }
+
                 if groups.isEmpty && isPreparingCatalog && !cards.isEmpty {
                     ProgressView("正在整理卡片…").frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else if groups.isEmpty {
@@ -68,30 +71,25 @@ struct AllCardsView: View {
                 } else {
                     catalog
                 }
-                HStack {
-                    Text("\(visibleItems.count) 张卡片").font(.caption).foregroundStyle(.secondary)
-                    Spacer()
-                    Button {
-                        withAnimation(animation) {
-                            isSelectionMode.toggle()
-                            if !isSelectionMode { selectedCardIDs.removeAll() }
-                        }
-                    } label: { Label(isSelectionMode ? "完成选择" : "批量操作", systemImage: "checklist") }
-                    .buttonStyle(.borderless).font(.caption)
-                }
+
+                footerBar
             }
-            .padding(24)
+            .padding(.horizontal, 24)
+            .padding(.top, 22)
+            .padding(.bottom, 16)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
 
             if let card = selectedCard {
-                Divider().overlay(palette.line)
+                palette.line.frame(width: 1)
                 WalletCardInspector(
                     card: card,
+                    isFavorite: favoriteIDs.contains(card.id),
+                    onToggleFavorite: { LocalCardPreferences.toggle(card.id) },
                     onEdit: { edit(card) },
                     onViewDetails: { detailCard = card },
                     onUpdateStatus: { onUpdateStatus(card, $0) }
                 )
-                .frame(width: 282)
+                .frame(width: 296)
                 .background(WalletBackground(palette: palette))
             }
         }
@@ -124,45 +122,101 @@ struct AllCardsView: View {
     }
 
     private var header: some View {
-        WalletPageHeader(title: "我的卡包", subtitle: String(localized: "\(cards.count) 张卡片 · \(Set(cards.map { BankNameNormalizer.normalizedKey($0.bank) }).count) 家银行")) {
-            Button(action: addCard) { Label("添加卡片", systemImage: "plus") }
-                .buttonStyle(.borderedProminent).controlSize(.regular)
-        }
-    }
-
-    private var searchBar: some View {
-        HStack(spacing: 9) {
-            Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
-            TextField("搜索银行、卡名或尾号", text: $searchText)
-                .textFieldStyle(.plain).focused($searchFocused)
-            if !searchText.isEmpty {
-                Button { searchText = "" } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary) }
-                    .buttonStyle(.plain).accessibilityLabel("清除搜索")
-            }
-            Text("⌘ F").font(.caption2).foregroundStyle(.tertiary)
-        }
-        .padding(10)
-        .background(palette.surface.opacity(0.9), in: RoundedRectangle(cornerRadius: 9))
-        .overlay(RoundedRectangle(cornerRadius: 9).stroke(palette.line, lineWidth: 1))
-    }
-
-    private var filters: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        let bankCount = Set(cards.map { BankNameNormalizer.normalizedKey($0.bank) }.filter { !$0.isEmpty }).count
+        let subtitle = selectedBank.isEmpty
+            ? String(localized: "\(cards.count) 张卡片 · \(bankCount) 家银行")
+            : String(localized: "已筛选：\(selectedBank) · 共 \(visibleItems.count) 张")
+        return WalletPageHeader(title: "我的卡包", subtitle: subtitle) {
             HStack(spacing: 10) {
-                WalletChoiceBar(title: "卡片类别", selection: $cardCategoryFilter,
-                    choices: CardCategoryFilter.allCases.map { WalletChoice(value: $0, title: LocalizedStringKey($0.rawValue)) })
-                Spacer(minLength: 0)
+                if reminderCount > 0 {
+                    Button {
+                        onOpenReminders?()
+                    } label: {
+                        HStack(spacing: 6) {
+                            Image(systemName: "calendar.badge.exclamationmark")
+                                .font(.system(size: 11.5, weight: .medium))
+                            Text("\(reminderCount) 张年费待留意")
+                                .font(.system(size: 12, weight: .medium))
+                        }
+                        .foregroundStyle(palette.warning)
+                        .padding(.horizontal, 11)
+                        .padding(.vertical, 6)
+                        .background(palette.warning.opacity(0.11), in: Capsule())
+                        .overlay(Capsule().stroke(palette.warning.opacity(0.24), lineWidth: 1))
+                    }
+                    .buttonStyle(.plain)
+                    .help("前往卡片提醒查看年费详情")
+                }
+                Button(action: addCard) { Label("添加卡片", systemImage: "plus") }
+                    .buttonStyle(.borderedProminent)
+                    .controlSize(.regular)
+            }
+        }
+    }
+
+    /// 一体化搜索与筛选控制带，消除多层松散堆叠
+    private var unifiedToolbar: some View {
+        HStack(spacing: 10) {
+            HStack(spacing: 8) {
+                Image(systemName: "magnifyingglass")
+                    .font(.system(size: 12.5))
+                    .foregroundStyle(.secondary)
+                TextField("搜索银行、卡名或尾号", text: $searchText)
+                    .textFieldStyle(.plain)
+                    .font(.system(size: 13))
+                    .focused($searchFocused)
+                if !searchText.isEmpty {
+                    Button { searchText = "" } label: {
+                        Image(systemName: "xmark.circle.fill")
+                            .font(.system(size: 12))
+                            .foregroundStyle(.secondary)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("清除搜索")
+                } else {
+                    Text("⌘F")
+                        .font(.system(size: 10.5, weight: .medium))
+                        .foregroundStyle(.tertiary)
+                        .padding(.horizontal, 5)
+                        .padding(.vertical, 2)
+                        .background(palette.line.opacity(0.5), in: RoundedRectangle(cornerRadius: 4))
+                }
+            }
+            .padding(.horizontal, 10)
+            .frame(minWidth: 180, maxWidth: .infinity, minHeight: 32)
+            .background(palette.background.opacity(0.65), in: RoundedRectangle(cornerRadius: 8))
+            .overlay(RoundedRectangle(cornerRadius: 8).stroke(palette.line, lineWidth: 1))
+
+            palette.line.frame(width: 1, height: 20)
+
+            WalletChoiceBar(
+                title: "卡片类别",
+                selection: $cardCategoryFilter,
+                choices: CardCategoryFilter.allCases.map { WalletChoice(value: $0, title: LocalizedStringKey($0.rawValue)) }
+            )
+
+            palette.line.frame(width: 1, height: 20)
+
+            HStack(spacing: 4) {
+                Button {
+                    withAnimation(animation) { onlyFavorites.toggle() }
+                } label: {
+                    Image(systemName: onlyFavorites ? "star.fill" : "star")
+                        .font(.system(size: 12.5, weight: .medium))
+                        .foregroundStyle(onlyFavorites ? palette.accent : Color.secondary)
+                        .frame(width: 30, height: 30)
+                        .background(onlyFavorites ? palette.selection : .clear, in: RoundedRectangle(cornerRadius: 8))
+                        .contentShape(RoundedRectangle(cornerRadius: 8))
+                }
+                .buttonStyle(.plain)
+                .help(onlyFavorites ? "显示全部卡片" : "只看收藏")
+                .accessibilityLabel(onlyFavorites ? "显示全部卡片" : "只看收藏")
+
                 WalletChoiceBar(title: "排列方式", selection: $layout, choices: [
                     WalletChoice(value: "list", title: "列表视图", icon: "list.bullet"),
                     WalletChoice(value: "grid", title: "卡片视图", icon: "square.grid.2x2")
                 ], iconOnly: true)
-                Button { onlyFavorites.toggle() } label: {
-                    Image(systemName: onlyFavorites ? "star.fill" : "star")
-                        .foregroundStyle(onlyFavorites ? palette.accent : Color.secondary)
-                }
-                .buttonStyle(.borderless)
-                .help(onlyFavorites ? "显示全部卡片" : "只看收藏")
-                .accessibilityLabel(onlyFavorites ? "显示全部卡片" : "只看收藏")
+
                 Menu {
                     Picker("分组", selection: $groupBy) {
                         ForEach(GroupOption.allCases) { option in Label(LocalizedStringKey(option.rawValue), systemImage: option.icon).tag(option) }
@@ -175,48 +229,124 @@ struct AllCardsView: View {
                         Button("展开所有分组") { collapsedGroups.removeAll() }
                         Button("收起所有分组") { collapsedGroups = Set(groups.map(\.id)) }
                     }
-                } label: { Image(systemName: "slider.horizontal.3") }
-                .menuStyle(.borderlessButton).fixedSize().help("分组与排序").accessibilityLabel("分组与排序")
-            }
-            if !selectedBank.isEmpty {
-                HStack {
-                    Text(selectedBank).font(.caption).foregroundStyle(palette.accent)
-                    Button { selectedBank = "" } label: { Image(systemName: "xmark.circle.fill") }
-                        .buttonStyle(.plain).accessibilityLabel("清除银行筛选")
+                } label: {
+                    Image(systemName: "slider.horizontal.3")
+                        .font(.system(size: 12.5, weight: .medium))
+                        .foregroundStyle(groupBy != .none ? palette.accent : Color.secondary)
+                        .frame(width: 30, height: 30)
+                        .background(groupBy != .none ? palette.selection : .clear, in: RoundedRectangle(cornerRadius: 8))
+                        .contentShape(RoundedRectangle(cornerRadius: 8))
                 }
-                .padding(.horizontal, 10).padding(.vertical, 5)
+                .menuStyle(.borderlessButton)
+                .fixedSize()
+                .help("分组与排序")
+                .accessibilityLabel("分组与排序")
+            }
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 8)
+        .background(palette.surface.opacity(0.75), in: RoundedRectangle(cornerRadius: 12))
+        .overlay(RoundedRectangle(cornerRadius: 12).stroke(palette.edge, lineWidth: 1))
+    }
+
+    private var activeFilterStrip: some View {
+        HStack(spacing: 8) {
+            if !selectedBank.isEmpty {
+                HStack(spacing: 6) {
+                    WalletBankLogo(bank: selectedBank, width: 15, height: 15).accessibilityHidden(true)
+                    Text(selectedBank).font(.system(size: 11.5, weight: .medium))
+                    Button { withAnimation(animation) { selectedBank = "" } } label: {
+                        Image(systemName: "xmark.circle.fill").font(.system(size: 11))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("清除银行筛选")
+                }
+                .foregroundStyle(palette.accent)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 5)
                 .background(palette.selection, in: Capsule())
             }
-            if reminderCount > 0 {
-                HStack(spacing: 8) {
-                    Image(systemName: "calendar.badge.exclamationmark")
-                    Text("\(reminderCount) 张卡片的年费需要留意").font(.caption)
-                    Spacer(minLength: 0)
+            if onlyFavorites {
+                HStack(spacing: 5) {
+                    Image(systemName: "star.fill").font(.system(size: 10.5))
+                    Text("只看收藏").font(.system(size: 11.5, weight: .medium))
+                    Button { withAnimation(animation) { onlyFavorites = false } } label: {
+                        Image(systemName: "xmark.circle.fill").font(.system(size: 11))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("取消只看收藏")
                 }
-                .foregroundStyle(palette.warning).padding(11)
-                .background(palette.warning.opacity(0.1), in: RoundedRectangle(cornerRadius: 10))
+                .foregroundStyle(palette.accent)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 5)
+                .background(palette.selection, in: Capsule())
             }
+            Spacer(minLength: 0)
+            Button("清除筛选") {
+                withAnimation(animation) {
+                    selectedBank = ""
+                    onlyFavorites = false
+                    cardCategoryFilter = .all
+                    searchText = ""
+                }
+            }
+            .buttonStyle(.borderless)
+            .font(.caption)
         }
     }
 
     private var batchBar: some View {
-        HStack(spacing: 10) {
-            Text("已选 \(selectedCardIDs.count) 张").font(.caption)
+        HStack(spacing: 12) {
+            Label("已选 \(selectedCardIDs.count) 张", systemImage: "checkmark.circle.fill")
+                .font(.system(size: 12, weight: .medium))
+                .foregroundStyle(palette.accent)
             Button(selectedCardIDs.isSuperset(of: Set(visibleItems.map(\.id))) ? "取消全选" : "全选当前结果") {
                 let ids = Set(visibleItems.map(\.id))
                 if selectedCardIDs.isSuperset(of: ids) { selectedCardIDs.subtract(ids) } else { selectedCardIDs.formUnion(ids) }
-            }.buttonStyle(.borderless)
+            }
+            .buttonStyle(.borderless)
+            .font(.caption)
             Spacer(minLength: 0)
-            Button("修改") { showingBatchEditor = true }.disabled(selectedCardIDs.isEmpty)
-            Button("删除", role: .destructive) { showingBatchDeleteConfirmation = true }.disabled(selectedCardIDs.isEmpty)
+            Button("批量修改") { showingBatchEditor = true }
+                .disabled(selectedCardIDs.isEmpty)
+            Button("批量删除", role: .destructive) { showingBatchDeleteConfirmation = true }
+                .disabled(selectedCardIDs.isEmpty)
         }
         .controlSize(.small)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
+        .background(palette.selection, in: RoundedRectangle(cornerRadius: 10))
+        .overlay(RoundedRectangle(cornerRadius: 10).stroke(palette.accent.opacity(0.22), lineWidth: 1))
+    }
+
+    private var footerBar: some View {
+        VStack(spacing: 10) {
+            palette.line.frame(height: 1)
+            HStack {
+                Text("共显示 \(visibleItems.count) 张卡片")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .monospacedDigit()
+                Spacer()
+                Button {
+                    withAnimation(animation) {
+                        isSelectionMode.toggle()
+                        if !isSelectionMode { selectedCardIDs.removeAll() }
+                    }
+                } label: {
+                    Label(isSelectionMode ? "完成选择" : "批量操作", systemImage: isSelectionMode ? "checkmark" : "checklist")
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundStyle(isSelectionMode ? palette.accent : Color.secondary)
+                }
+                .buttonStyle(.plain)
+            }
+        }
     }
 
     private var catalog: some View {
         ScrollViewReader { proxy in
             ScrollView {
-                LazyVStack(alignment: .leading, spacing: 6) {
+                LazyVStack(alignment: .leading, spacing: layout == "grid" ? 14 : 6) {
                     ForEach(groups) { group in
                         if groupBy != .none {
                             Button {
@@ -224,35 +354,67 @@ struct AllCardsView: View {
                                     if collapsedGroups.contains(group.id) { collapsedGroups.remove(group.id) } else { collapsedGroups.insert(group.id) }
                                 }
                             } label: {
-                                HStack {
-                                    Image(systemName: collapsedGroups.contains(group.id) ? "chevron.right" : "chevron.down").frame(width: 10)
-                                    Text(group.title).lineLimit(1)
-                                    Text("\(group.items.count) 张").foregroundStyle(.secondary)
+                                HStack(spacing: 8) {
+                                    Image(systemName: collapsedGroups.contains(group.id) ? "chevron.right" : "chevron.down")
+                                        .font(.system(size: 10, weight: .semibold))
+                                        .foregroundStyle(.secondary)
+                                        .frame(width: 12)
+                                    Text(group.title)
+                                        .font(.system(size: 12.5, weight: .semibold))
+                                        .lineLimit(1)
+                                    Text("\(group.items.count) 张")
+                                        .font(.caption2)
+                                        .foregroundStyle(.secondary)
+                                        .padding(.horizontal, 7)
+                                        .padding(.vertical, 2)
+                                        .background(palette.selection, in: Capsule())
                                     Spacer()
+                                    if !group.limits.isEmpty {
+                                        let summary = group.limits.keys.sorted().compactMap { code in
+                                            group.limits[code].map { WalletFormat.amount($0, currency: code) }
+                                        }.joined(separator: " · ")
+                                        Text(summary)
+                                            .font(.caption2)
+                                            .monospacedDigit()
+                                            .foregroundStyle(.secondary)
+                                            .lineLimit(1)
+                                    }
                                 }
-                                .font(.system(size: 12, weight: .medium)).padding(.vertical, 10)
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 7)
+                                .background(palette.surface.opacity(0.5), in: RoundedRectangle(cornerRadius: 8))
+                                .contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
                         }
                         if !collapsedGroups.contains(group.id) {
                             if layout == "grid" {
-                                LazyVGrid(columns: [GridItem(.adaptive(minimum: 220), spacing: 14)], spacing: 14) {
-                                    ForEach(group.items) { item in entry(item, grid: true, scrollTo: { proxy.scrollTo($0, anchor: .center) }).id(item.id) }
+                                LazyVGrid(columns: [GridItem(.adaptive(minimum: 232, maximum: 320), spacing: 14)], spacing: 14) {
+                                    ForEach(group.items) { item in
+                                        entry(item, grid: true, scrollTo: { proxy.scrollTo($0, anchor: .center) })
+                                            .id(item.id)
+                                    }
                                 }
                             } else {
-                                ForEach(group.items) { item in entry(item, grid: false, scrollTo: { proxy.scrollTo($0, anchor: .center) }).id(item.id) }
+                                ForEach(group.items) { item in
+                                    entry(item, grid: false, scrollTo: { proxy.scrollTo($0, anchor: .center) })
+                                        .id(item.id)
+                                }
                             }
                         }
                     }
                 }
-                .padding(3)
-                .background(WalletScrollTrackAppearance())
+                .padding(.vertical, 2)
+                .padding(.trailing, 4)
+                .walletTracklessScroll()
             }
+            .scrollContentBackground(.hidden)
         }
     }
 
     private func entry(_ item: CardCatalogItem, grid: Bool, scrollTo: @escaping (String) -> Void) -> some View {
-        Button {
+        let isSelected = isSelectionMode ? selectedCardIDs.contains(item.id) : selectedCardID == item.id
+        return Button {
             focusedCard = item.id
             if isSelectionMode {
                 if selectedCardIDs.contains(item.id) { selectedCardIDs.remove(item.id) } else { selectedCardIDs.insert(item.id) }
@@ -260,16 +422,24 @@ struct AllCardsView: View {
                 withAnimation(animation) { selectedCardID = item.id }
             }
         } label: {
-            HStack(spacing: 5) {
-                if favoriteIDs.contains(item.id) { Image(systemName: "star.fill").foregroundStyle(palette.accent).accessibilityLabel("已收藏") }
-                WalletCatalogRow(item: item, grid: grid, selected: isSelectionMode ? selectedCardIDs.contains(item.id) : selectedCardID == item.id, selectionMode: isSelectionMode, compact: appearance.compactList)
-            }
+            WalletCatalogRow(
+                item: item,
+                grid: grid,
+                selected: isSelected,
+                selectionMode: isSelectionMode,
+                isFavorite: favoriteIDs.contains(item.id),
+                compact: appearance.compactList
+            )
         }
         .buttonStyle(.plain)
         .focusable()
         .focusEffectDisabled()
         .focused($focusedCard, equals: item.id)
-        .overlay(RoundedRectangle(cornerRadius: 11).stroke(focusedCard == item.id ? palette.accent.opacity(0.6) : .clear, lineWidth: 1).allowsHitTesting(false))
+        .overlay(
+            RoundedRectangle(cornerRadius: 13)
+                .stroke(focusedCard == item.id && !isSelected ? palette.accent.opacity(0.45) : .clear, lineWidth: 1)
+                .allowsHitTesting(false)
+        )
         .onKeyPress(.upArrow) { moveSelection(from: item.id, step: -1, scrollTo: scrollTo); return .handled }
         .onKeyPress(.downArrow) { moveSelection(from: item.id, step: 1, scrollTo: scrollTo); return .handled }
         .contextMenu {
@@ -336,49 +506,120 @@ struct WalletCatalogRow: View {
     let grid: Bool
     let selected: Bool
     let selectionMode: Bool
+    var isFavorite: Bool = false
     let compact: Bool
     @Environment(\.walletPalette) private var palette
     @Environment(\.walletAnimation) private var animation
     @State private var hovered = false
+
+    private var displayTitle: String {
+        if let alias = item.card.alias, !alias.isEmpty { return alias }
+        return item.card.bank
+    }
+
     var body: some View {
         Group {
             if grid {
-                VStack(alignment: .leading, spacing: 12) {
-                    WalletCardFace(card: item.card).frame(height: 138)
-                    HStack {
-                        Text(item.card.alias?.isEmpty == false ? item.card.alias! : item.card.bank).font(.system(size: 12, weight: .medium)).lineLimit(1)
+                VStack(alignment: .leading, spacing: 10) {
+                    ZStack(alignment: .topLeading) {
+                        WalletCardFace(card: item.card).frame(height: 140)
+                        if selectionMode {
+                            Image(systemName: selected ? "checkmark.circle.fill" : "circle")
+                                .font(.system(size: 16, weight: .semibold))
+                                .foregroundStyle(selected ? palette.accent : .white)
+                                .padding(4)
+                                .background(.ultraThinMaterial, in: Circle())
+                                .padding(8)
+                        }
+                    }
+                    HStack(alignment: .center, spacing: 8) {
+                        VStack(alignment: .leading, spacing: 3) {
+                            HStack(spacing: 4) {
+                                if isFavorite {
+                                    Image(systemName: "star.fill")
+                                        .font(.system(size: 10))
+                                        .foregroundStyle(palette.accent)
+                                        .accessibilityLabel("已收藏")
+                                }
+                                Text(displayTitle)
+                                    .font(.system(size: 13, weight: .semibold))
+                                    .lineLimit(1)
+                            }
+                            Text(item.card.cardCategory == "debit"
+                                 ? "\(item.card.bank) · \(String(localized: "储蓄卡"))"
+                                 : (item.card.isSharedLimit
+                                    ? "\(WalletFormat.amount(item.card.limit, currency: item.card.type)) · \(String(localized: "共享"))"
+                                    : WalletFormat.amount(item.card.limit, currency: item.card.type)))
+                                .font(.system(size: 11))
+                                .foregroundStyle(.secondary)
+                                .monospacedDigit()
+                                .lineLimit(1)
+                        }
                         Spacer(minLength: 4)
                         WalletAnnualBadge(card: item.card)
                     }
+                    .padding(.horizontal, 2)
                 }
-                .padding(12)
+                .padding(10)
+                .background(
+                    selected ? palette.surface : hovered ? palette.surface.opacity(0.84) : palette.surface.opacity(0.58),
+                    in: RoundedRectangle(cornerRadius: 14)
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: 14)
+                        .stroke(selected ? palette.accent.opacity(0.65) : palette.edge, lineWidth: selected ? 1.5 : 1)
+                )
+                .shadow(color: selected ? palette.accent.opacity(0.12) : .clear, radius: 8, y: 3)
             } else {
-                HStack(spacing: 11) {
+                HStack(spacing: 12) {
                     if selectionMode {
-                        Image(systemName: selected ? "checkmark.circle.fill" : "circle").foregroundStyle(palette.accent)
+                        Image(systemName: selected ? "checkmark.circle.fill" : "circle")
+                            .foregroundStyle(selected ? palette.accent : Color.secondary)
                     }
                     WalletBankLogo(bank: item.card.bank, country: item.card.country, width: 32, height: 32)
                         .accessibilityHidden(true)
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(item.card.bank).font(.system(size: 13, weight: .medium)).lineLimit(1)
-                        Text("\(item.card.alias ?? "") · \(String(item.card.cardNumber.suffix(4)))")
-                            .font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                    VStack(alignment: .leading, spacing: 3) {
+                        HStack(spacing: 5) {
+                            if isFavorite {
+                                Image(systemName: "star.fill")
+                                    .font(.system(size: 10))
+                                    .foregroundStyle(palette.accent)
+                                    .accessibilityLabel("已收藏")
+                            }
+                            Text(item.card.bank)
+                                .font(.system(size: 13, weight: .semibold))
+                                .lineLimit(1)
+                        }
+                        Text("\(item.card.alias?.isEmpty == false ? item.card.alias! : (item.card.level ?? "")) · 尾号 \(String(item.card.cardNumber.suffix(4)))")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     CardBrandIcon(brand: item.brand, width: 34, height: 22)
-                    VStack(alignment: .trailing, spacing: 3) {
+                    VStack(alignment: .trailing, spacing: 2) {
                         Text(item.card.cardCategory == "debit" ? "—" : WalletFormat.amount(item.card.limit, currency: item.card.type))
-                            .font(.system(size: 12, weight: .medium)).monospacedDigit()
-                        if item.card.isSharedLimit && item.card.cardCategory != "debit" { Text("同行共享").font(.system(size: 10)).foregroundStyle(.secondary) }
+                            .font(.system(size: 12.5, weight: .medium))
+                            .monospacedDigit()
+                        if item.card.isSharedLimit && item.card.cardCategory != "debit" {
+                            Text("同行共享").font(.system(size: 10)).foregroundStyle(.secondary)
+                        }
                     }
-                    .frame(minWidth: 70, alignment: .trailing)
-                    WalletAnnualBadge(card: item.card).frame(width: 74, alignment: .trailing)
+                    .frame(minWidth: 78, alignment: .trailing)
+                    WalletAnnualBadge(card: item.card).frame(width: 76, alignment: .trailing)
                 }
-                .padding(.horizontal, 12).frame(minHeight: compact ? 62 : 78)
+                .padding(.horizontal, 12)
+                .frame(minHeight: compact ? 58 : 72)
+                .background(
+                    selected ? palette.surface : hovered ? palette.surface.opacity(0.75) : palette.surface.opacity(0.42),
+                    in: RoundedRectangle(cornerRadius: 11)
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: 11)
+                        .stroke(selected ? palette.accent.opacity(0.55) : palette.edge.opacity(hovered ? 0.9 : 0.55), lineWidth: selected ? 1.25 : 1)
+                )
             }
         }
-        .background(selected ? palette.surface : hovered ? palette.surface.opacity(0.55) : .clear, in: RoundedRectangle(cornerRadius: 11))
-        .overlay(RoundedRectangle(cornerRadius: 11).stroke(selected ? palette.edge : .clear, lineWidth: 1))
         .contentShape(Rectangle())
         .onHover { hovered = $0 }
         .animation(animation, value: hovered)
@@ -389,70 +630,210 @@ struct WalletCatalogRow: View {
 
 private struct WalletCardInspector: View {
     let card: SharedCard
+    let isFavorite: Bool
+    let onToggleFavorite: () -> Void
     let onEdit: () -> Void
     let onViewDetails: () -> Void
     let onUpdateStatus: (String) -> Void
     @Environment(\.walletPalette) private var palette
     @State private var copied = false
+
+    private var titleText: String {
+        if let alias = card.alias, !alias.isEmpty { return alias }
+        return card.bank
+    }
+
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 19) {
-                HStack {
-                    Text("卡片详情").font(.caption).foregroundStyle(.secondary)
-                    Spacer()
-                    Button(action: onViewDetails) { Image(systemName: "arrow.up.left.and.arrow.down.right") }
-                        .buttonStyle(.plain).help("查看完整详情").accessibilityLabel("查看完整详情")
-                }
-                WalletCardFace(card: card).frame(height: 151)
-                CardAttachmentStrip(images: card.cardImages)
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(card.alias?.isEmpty == false ? card.alias! : card.bank).font(.system(size: 17, weight: .semibold))
-                    Text("\(card.bank) · 尾号 \(String(card.cardNumber.suffix(4)))").font(.caption).foregroundStyle(.secondary)
-                }
+            VStack(alignment: .leading, spacing: 14) {
+                // 顶栏标题与快捷动作
                 HStack(spacing: 8) {
-                    Button {
-                        SensitivePasteboard.copy(card.cardNumber)
-                        copied = true
-                    } label: { Label(copied ? "已复制" : "复制卡号", systemImage: copied ? "checkmark" : "doc.on.doc") }
-                    Button(action: onEdit) { Label("编辑", systemImage: "pencil") }
+                    Text("卡片详情")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(.secondary)
+                    Spacer()
+                    Button(action: onToggleFavorite) {
+                        Image(systemName: isFavorite ? "star.fill" : "star")
+                            .font(.system(size: 12.5))
+                            .foregroundStyle(isFavorite ? palette.accent : Color.secondary)
+                            .frame(width: 26, height: 26)
+                            .background(palette.surface.opacity(0.7), in: RoundedRectangle(cornerRadius: 7))
+                    }
+                    .buttonStyle(.plain)
+                    .help(isFavorite ? "取消收藏" : "收藏卡片")
+                    .accessibilityLabel(isFavorite ? "取消收藏" : "收藏卡片")
+
+                    Button(action: onViewDetails) {
+                        Image(systemName: "arrow.up.left.and.arrow.down.right")
+                            .font(.system(size: 11.5))
+                            .foregroundStyle(.secondary)
+                            .frame(width: 26, height: 26)
+                            .background(palette.surface.opacity(0.7), in: RoundedRectangle(cornerRadius: 7))
+                    }
+                    .buttonStyle(.plain)
+                    .help("查看完整详情")
+                    .accessibilityLabel("查看完整详情")
                 }
-                .controlSize(.small)
-                Divider()
-                if card.cardCategory != "debit" {
-                    HStack { WalletFieldValue(title: "信用额度", value: WalletFormat.amount(card.limit, currency: card.type)); WalletFieldValue(title: "额度类型", value: card.isSharedLimit ? String(localized: "同行共享") : String(localized: "独立额度")) }
-                    HStack { WalletFieldValue(title: "账单日", value: WalletFormat.day(card.accountBillDate)); WalletFieldValue(title: "还款日", value: WalletFormat.day(card.dueDate)) }
-                    Divider()
-                    VStack(alignment: .leading, spacing: 12) {
-                        HStack { Text("年费管理").font(.system(size: 13, weight: .semibold)); Spacer(); WalletAnnualBadge(card: card) }
-                        if card.isQualified != "3" {
-                            Text(WalletFormat.amount(card.annualFee, currency: card.type)).font(.subheadline).monospacedDigit()
-                            Text("下次收取：\(WalletFormat.date(card.nextAnnualFeeCollectionTime))").font(.caption).foregroundStyle(.secondary)
-                            if card.isQualified != "1" || DateCalculator.annualFeeDetection(for: card) != nil {
-                                Button { onUpdateStatus("1") } label: { Label("确认本周期已达标", systemImage: "checkmark") }
-                                    .controlSize(.small)
+
+                WalletCardFace(card: card).frame(height: 152)
+                CardAttachmentStrip(images: card.cardImages)
+
+                // 卡片名称、元信息与核心操作
+                VStack(alignment: .leading, spacing: 10) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(titleText)
+                            .font(.system(size: 16.5, weight: .semibold))
+                            .fixedSize(horizontal: false, vertical: true)
+                        HStack(spacing: 6) {
+                            Text("\(card.bank) · 尾号 \(String(card.cardNumber.suffix(4)))")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                                .lineLimit(1)
+                            Spacer(minLength: 4)
+                            if let currency = card.type, !currency.isEmpty {
+                                Text("\(card.country) · \(currency)")
+                                    .font(.system(size: 10, weight: .medium))
+                                    .foregroundStyle(.secondary)
+                                    .padding(.horizontal, 6)
+                                    .padding(.vertical, 2)
+                                    .background(palette.selection, in: Capsule())
                             }
                         }
                     }
-                    .modifier(WalletSurface(padding: 12))
-                } else {
-                    HStack { WalletFieldValue(title: "卡片类别", value: String(localized: "储蓄卡")); WalletFieldValue(title: "有效期", value: card.valid ?? String(localized: "未填写")) }
+
+                    HStack(spacing: 8) {
+                        Button {
+                            SensitivePasteboard.copy(card.cardNumber)
+                            copied = true
+                        } label: {
+                            Label(copied ? "已复制" : "复制卡号", systemImage: copied ? "checkmark" : "doc.on.doc")
+                                .font(.system(size: 12, weight: .medium))
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 7)
+                                .foregroundStyle(copied ? palette.success : palette.accent)
+                                .background(palette.selection, in: RoundedRectangle(cornerRadius: 8))
+                        }
+                        .buttonStyle(.plain)
+
+                        Button(action: onEdit) {
+                            Label("编辑卡片", systemImage: "pencil")
+                                .font(.system(size: 12, weight: .medium))
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 7)
+                                .foregroundStyle(.primary)
+                                .background(palette.surface.opacity(0.85), in: RoundedRectangle(cornerRadius: 8))
+                                .overlay(RoundedRectangle(cornerRadius: 8).stroke(palette.line, lineWidth: 1))
+                        }
+                        .buttonStyle(.plain)
+                    }
                 }
-                VStack(alignment: .leading, spacing: 10) {
-                    Text("权益与备注").font(.system(size: 13, weight: .semibold))
+
+                // 核心参数统一结构化卡片
+                VStack(alignment: .leading, spacing: 12) {
+                    if card.cardCategory != "debit" {
+                        HStack(alignment: .top, spacing: 12) {
+                            WalletFieldValue(title: "信用额度", value: WalletFormat.amount(card.limit, currency: card.type))
+                            WalletFieldValue(title: "额度类型", value: card.isSharedLimit ? String(localized: "同行共享") : String(localized: "独立额度"))
+                        }
+                        palette.line.frame(height: 1)
+                        HStack(alignment: .top, spacing: 12) {
+                            WalletFieldValue(title: "账单日", value: WalletFormat.day(card.accountBillDate))
+                            WalletFieldValue(title: "还款日", value: WalletFormat.day(card.dueDate))
+                        }
+                    } else {
+                        HStack(alignment: .top, spacing: 12) {
+                            WalletFieldValue(title: "卡片类别", value: String(localized: "储蓄卡"))
+                            WalletFieldValue(title: "有效期", value: card.valid ?? String(localized: "未填写"))
+                        }
+                    }
+                }
+                .modifier(WalletSurface(padding: 13))
+
+                // 年费管理卡片
+                if card.cardCategory != "debit" {
+                    VStack(alignment: .leading, spacing: 10) {
+                        HStack {
+                            Text("年费管理").font(.system(size: 12.5, weight: .semibold))
+                            Spacer()
+                            WalletAnnualBadge(card: card)
+                        }
+                        if card.isQualified != "3" {
+                            HStack(alignment: .firstTextBaseline) {
+                                Text(WalletFormat.amount(card.annualFee, currency: card.type))
+                                    .font(.system(size: 14, weight: .semibold))
+                                    .monospacedDigit()
+                                Spacer()
+                                Text("下次：\(WalletFormat.date(card.nextAnnualFeeCollectionTime))")
+                                    .font(.caption2)
+                                    .foregroundStyle(.secondary)
+                            }
+                            if card.isQualified != "1" || DateCalculator.annualFeeDetection(for: card) != nil {
+                                Button { onUpdateStatus("1") } label: {
+                                    Label("确认本周期已达标", systemImage: "checkmark.circle")
+                                        .font(.system(size: 11.5, weight: .medium))
+                                        .frame(maxWidth: .infinity)
+                                        .padding(.vertical, 6)
+                                        .foregroundStyle(palette.accent)
+                                        .background(palette.selection, in: RoundedRectangle(cornerRadius: 7))
+                                }
+                                .buttonStyle(.plain)
+                            }
+                        } else {
+                            Text("此卡片已设为终免年费")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                    .modifier(WalletSurface(padding: 13))
+                }
+
+                // 权益与备注卡片
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("权益与备注")
+                        .font(.system(size: 12.5, weight: .semibold))
+                        .foregroundStyle(.primary)
                     Text(card.equity?.isEmpty == false ? card.equity! : String(localized: "暂无权益说明"))
-                    if let remark = card.remark, !remark.isEmpty { Text(remark) }
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    if let remark = card.remark, !remark.isEmpty {
+                        palette.line.frame(height: 1)
+                        Text(remark)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
-                .font(.caption).foregroundStyle(.secondary).textSelection(.enabled)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .textSelection(.enabled)
+                .modifier(WalletSurface(padding: 13))
+
                 Button(action: onViewDetails) {
-                    Label("查看完整信息", systemImage: "info.circle")
+                    HStack {
+                        Label("查看完整信息", systemImage: "info.circle")
+                        Spacer()
+                        Image(systemName: "chevron.right").font(.system(size: 10, weight: .semibold))
+                    }
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(palette.accent)
+                    .padding(.horizontal, 13)
+                    .padding(.vertical, 9)
+                    .background(palette.surface.opacity(0.7), in: RoundedRectangle(cornerRadius: 10))
+                    .overlay(RoundedRectangle(cornerRadius: 10).stroke(palette.edge, lineWidth: 1))
                 }
-                .buttonStyle(.borderless).font(.caption)
-                Text("\(card.country) · \(card.type ?? "")").font(.caption2).foregroundStyle(.secondary)
+                .buttonStyle(.plain)
             }
-            .padding(21)
-            .background(WalletScrollTrackAppearance())
+            .padding(18)
+            .walletTracklessScroll()
         }
+        .scrollContentBackground(.hidden)
         .onChange(of: card.id) { _, _ in copied = false }
         .onChange(of: card.cardNumber) { _, _ in copied = false }
+        .task(id: copied) {
+            guard copied else { return }
+            try? await Task.sleep(for: .seconds(2))
+            guard !Task.isCancelled else { return }
+            copied = false
+        }
     }
 }

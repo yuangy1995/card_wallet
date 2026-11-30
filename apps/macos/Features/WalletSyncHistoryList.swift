@@ -53,7 +53,9 @@ struct WalletSyncHistoryList: View {
                         .id(entry.id)
                     }
                 }.padding(2)
+                .walletTracklessScroll()
             }
+            .scrollContentBackground(.hidden)
         }
     }
 

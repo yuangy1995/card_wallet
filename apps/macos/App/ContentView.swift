@@ -57,6 +57,7 @@ struct ContentView: View {
     
     // 监听自动锁定状态
     @State private var lockManager = AutoLockManager.shared
+    @EnvironmentObject private var appUpdater: AppUpdater
     
     
     
@@ -96,6 +97,7 @@ struct ContentView: View {
                                 sortBy: $sortBy,
                                 cardEditRequest: $cardEditRequest,
                                 detailCard: $detailCard,
+                                onOpenReminders: { selection = .annualFeeAlert },
                                 onDelete: { card in deleteCard(card) },
                                 onUpdateStatus: { card, newStatus in updateCardStatus(card, status: newStatus) },
                                 onBatchUpdate: { ids, request in
@@ -119,7 +121,7 @@ struct ContentView: View {
                         case .statistics:
                             StatisticsView(cards: cards, onShowCard: { detailCard = $0 })
                         case .bestUsage:
-                            MacBestUsageView(cards: cards, onEdit: { card in
+                            MacBestUsageView(cards: cards, onShowCard: { detailCard = $0 }, onEdit: { card in
                                 cardEditRequest = CardEditRequest(mode: "edit", card: card)
                             }, date: $usageDate)
                         case .sync:
@@ -229,6 +231,9 @@ struct ContentView: View {
                 }
             )
         }
+        .sheet(isPresented: $appUpdater.isShowingModal) {
+            WalletUpdateModalSheet()
+        }
         .overlay(alignment: .bottom) {
             if hasLoadedCards, !lockManager.isLocked,
                syncCoordinator.pendingStatus.hasPrefix("未能保存") || syncCoordinator.pendingStatus.hasPrefix("卡片已保存，部分") {
@@ -263,7 +268,7 @@ struct ContentView: View {
                 VStack(spacing: 16) {
                     Image(systemName: "checkmark.shield.fill")
                         .font(.system(size: 56))
-                        .foregroundColor(palette.success.opacity(0.7))
+                        .foregroundColor(palette.success.opacity(0.75))
                     Text("检查完成，未发现这些常见问题")
                         .font(.headline)
                     Text("已检查卡号、账单日、还款日、年费及有效期格式。")
@@ -271,11 +276,10 @@ struct ContentView: View {
                         .foregroundColor(.secondary)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(Color.primary.opacity(0.01))
             } else {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 18) {
-                        LazyVGrid(columns: [GridItem(.adaptive(minimum: 280, maximum: 400), spacing: 16)], spacing: 16) {
+                        LazyVGrid(columns: [GridItem(.adaptive(minimum: 290, maximum: 420), spacing: 14)], spacing: 14) {
                             ForEach(issues) { issue in
                                 let associatedCard = findCard(for: issue.cardName)
                                 DataIssueGridItem(
@@ -290,9 +294,11 @@ struct ContentView: View {
                             }
                         }
                     }
-                    .padding(24)
+                    .padding(.horizontal, 24)
+                    .padding(.bottom, 24)
+                    .walletTracklessScroll()
                 }
-                .background(Color.primary.opacity(0.005))
+                .scrollContentBackground(.hidden)
             }
         }
     }
@@ -645,58 +651,65 @@ fileprivate struct DataIssueGridItem: View {
                 }
             }
             
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: 6) {
                 Text(issue.title)
-                    .font(.system(size: 13, weight: .bold))
+                    .font(.system(size: 13.5, weight: .semibold))
                     .foregroundColor(.primary)
-                
+
                 if let card = card {
-                    Text("\(card.bank) · \(card.alias ?? "无别名")")
-                        .font(.system(size: 11, weight: .semibold))
-                        .foregroundColor(.primary.opacity(0.8))
+                    HStack(spacing: 7) {
+                        WalletBankLogo(bank: card.bank, country: card.country, width: 18, height: 18).accessibilityHidden(true)
+                        Text("\(card.bank) · \(card.alias?.isEmpty == false ? card.alias! : String(localized: "未命名卡片"))")
+                            .font(.system(size: 11.5, weight: .medium))
+                            .foregroundColor(.primary.opacity(0.85))
+                            .lineLimit(1)
+                    }
                 } else if !issue.cardName.isEmpty {
                     Text(issue.cardName)
-                        .font(.system(size: 11, weight: .semibold))
-                        .foregroundColor(.primary.opacity(0.8))
+                        .font(.system(size: 11.5, weight: .medium))
+                        .foregroundColor(.primary.opacity(0.85))
+                        .lineLimit(1)
                 }
             }
-            
+
             Text(issue.detail)
-                .font(.system(size: 11.5))
+                .font(.system(size: 12))
                 .foregroundColor(.secondary)
                 .lineLimit(3)
                 .fixedSize(horizontal: false, vertical: true)
-            
+
             if card != nil {
                 Spacer(minLength: 0)
-                
+                palette.line.frame(height: 1)
                 HStack {
                     if let card = card {
-                        Text("尾号 *\(card.cardNumber.suffix(4))")
-                            .font(.system(size: 10, design: .monospaced))
+                        Text("尾号 \(card.cardNumber.suffix(4))")
+                            .font(.system(size: 11, design: .monospaced))
                             .foregroundColor(.secondary)
                     }
-                    
+
                     Spacer()
-                    
+
                     Button(action: onAction) {
                         HStack(spacing: 4) {
                             Text("去处理")
                             Image(systemName: "pencil")
                         }
-                        .font(.system(size: 11, weight: .semibold))
+                        .font(.system(size: 11.5, weight: .medium))
                         .foregroundColor(severityColor)
+                        .padding(.horizontal, 9)
+                        .padding(.vertical, 4)
+                        .background(severityColor.opacity(0.11), in: Capsule())
                     }
                     .buttonStyle(.plain)
                 }
             }
         }
-        .padding(14)
-        .background(severityColor.opacity(isHovered ? 0.08 : 0.04))
-        .cornerRadius(12)
+        .padding(15)
+        .background(palette.surface.opacity(isHovered ? 0.92 : 0.72), in: RoundedRectangle(cornerRadius: 12))
         .overlay(
             RoundedRectangle(cornerRadius: 12)
-                .stroke(severityColor.opacity(isHovered ? 0.28 : 0.16), lineWidth: 1)
+                .stroke(isHovered ? severityColor.opacity(0.42) : palette.edge, lineWidth: 1)
         )
         .onHover { hover in
             withAnimation(.easeInOut(duration: 0.15)) {
