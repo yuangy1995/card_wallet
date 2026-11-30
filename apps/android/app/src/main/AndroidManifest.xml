@@ -34,14 +34,65 @@
         </provider>
 
         <activity
-            android:name=".MainActivity"
+            android:name="com.example.creditcard.MainActivity"
             android:exported="true"
-            android:windowSoftInputMode="adjustResize">
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity-alias
+            android:name="com.example.creditcard.MainActivityAliasNavy"
+            android:enabled="true"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher"
+            android:label="${appLabel}"
+            android:roundIcon="@mipmap/ic_launcher_round"
+            android:targetActivity="com.example.creditcard.MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-        </activity>
+        </activity-alias>
+
+        <activity-alias
+            android:name="com.example.creditcard.MainActivityAliasClassic"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_classic"
+            android:label="${appLabel}"
+            android:roundIcon="@mipmap/ic_launcher_classic_round"
+            android:targetActivity="com.example.creditcard.MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name="com.example.creditcard.MainActivityAliasFrosted"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_frosted"
+            android:label="${appLabel}"
+            android:roundIcon="@mipmap/ic_launcher_frosted_round"
+            android:targetActivity="com.example.creditcard.MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name="com.example.creditcard.MainActivityAliasVivid"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_vivid"
+            android:label="${appLabel}"
+            android:roundIcon="@mipmap/ic_launcher_vivid_round"
+            android:targetActivity="com.example.creditcard.MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
     </application>
 
 </manifest>

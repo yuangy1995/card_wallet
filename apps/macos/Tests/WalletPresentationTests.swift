@@ -202,13 +202,16 @@ final class WalletPresentationTests: XCTestCase {
         let appearance = WalletAppearance(defaults: defaults)
         XCTAssertEqual(appearance.skin, .ice)
         XCTAssertEqual(appearance.colorMode, .system)
+        XCTAssertEqual(appearance.appIcon, .navy)
         appearance.skin = .forest
         appearance.colorMode = .dark
+        appearance.appIcon = .frosted
         appearance.animationsEnabled = false
         appearance.reduceTransparency = true
         let restored = WalletAppearance(defaults: defaults)
         XCTAssertEqual(restored.skin, .forest)
         XCTAssertEqual(restored.colorMode, .dark)
+        XCTAssertEqual(restored.appIcon, .frosted)
         XCTAssertFalse(restored.animationsEnabled)
         XCTAssertTrue(restored.reduceTransparency)
         XCTAssertNotEqual(WalletPalette(skin: .ice, scheme: .light).accent, WalletPalette(skin: .ice, scheme: .dark).accent)
@@ -225,6 +228,8 @@ final class WalletPresentationTests: XCTestCase {
         XCTAssertEqual(bundle.localizedString(forKey: "配色皮肤", value: nil, table: "Localizable"), "配色皮膚")
         XCTAssertEqual(bundle.localizedString(forKey: "冰蓝", value: nil, table: "Localizable"), "冰藍")
         XCTAssertEqual(bundle.localizedString(forKey: "森绿", value: nil, table: "Localizable"), "森綠")
+        XCTAssertEqual(bundle.localizedString(forKey: "应用图标", value: nil, table: "Localizable"), "應用程式圖示")
+        XCTAssertEqual(bundle.localizedString(forKey: "深海私银", value: nil, table: "Localizable"), "深海私銀")
     }
 
     @MainActor

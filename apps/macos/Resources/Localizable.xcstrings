@@ -7475,6 +7475,66 @@
           }
         }
       }
+    },
+    "应用图标": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "應用程式圖示"
+          }
+        }
+      }
+    },
+    "深海私银": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "深海私銀"
+          }
+        }
+      }
+    },
+    "经典蓝": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "經典藍"
+          }
+        }
+      }
+    },
+    "冰蓝磨砂": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "冰藍磨砂"
+          }
+        }
+      }
+    },
+    "活力三卡": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "活力三卡"
+          }
+        }
+      }
+    },
+    "切换后立即更新侧边栏和程序坞图标，无需重启应用。": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "切換後立即更新側邊欄和 Dock 圖示，無需重啟應用程式。"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

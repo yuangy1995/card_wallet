@@ -11,11 +11,7 @@ struct WalletUpdateSettings: View {
     var body: some View {
         WalletFormSection(title: "软件更新", icon: "arrow.down.circle") {
             HStack(spacing: 14) {
-                Image("WalletLogo")
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: 44, height: 44)
-                    .accessibilityHidden(true)
+                WalletBrandLogoView(size: 46)
 
                 VStack(alignment: .leading, spacing: 4) {
                     HStack(spacing: 8) {
@@ -259,11 +255,7 @@ struct WalletUpdateModalSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             HStack(spacing: 12) {
-                Image("WalletLogo")
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: 40, height: 40)
-                    .accessibilityHidden(true)
+                WalletBrandLogoView(size: 42)
                 VStack(alignment: .leading, spacing: 3) {
                     Text("软件更新")
                         .font(.system(size: 17, weight: .semibold))

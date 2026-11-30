@@ -432,6 +432,46 @@
           }
         }
       }
+    },
+    "深海私银": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "深海私銀"
+          }
+        }
+      }
+    },
+    "经典蓝": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "經典藍"
+          }
+        }
+      }
+    },
+    "冰蓝磨砂": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "冰藍磨砂"
+          }
+        }
+      }
+    },
+    "活力三卡": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "活力三卡"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

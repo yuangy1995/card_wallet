@@ -16,6 +16,15 @@ struct WalletAppearanceSettings: View {
                 Text("皮肤只改变配色，不会改变布局、卡片或同步设置。")
                     .font(.caption).foregroundStyle(.secondary)
             }
+            WalletFormSection(title: "应用图标", icon: "app.badge") {
+                HStack(spacing: 12) {
+                    ForEach(WalletAppIcon.allCases) { icon in
+                        iconOption(icon)
+                    }
+                }
+                Text("切换后立即更新侧边栏和程序坞图标，无需重启应用。")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
             WalletFormSection(title: "显示与体验", icon: "slider.horizontal.3") {
                 HStack(alignment: .center, spacing: 16) {
                     VStack(alignment: .leading, spacing: 5) {
@@ -60,6 +69,42 @@ struct WalletAppearanceSettings: View {
             .foregroundStyle(selected ? palette.accent : Color.primary)
             .background(palette.surface.opacity(selected ? 0.95 : 0.45), in: RoundedRectangle(cornerRadius: 12))
             .overlay(RoundedRectangle(cornerRadius: 12).stroke(selected ? palette.accent.opacity(0.45) : palette.line, lineWidth: 1))
+            .contentShape(RoundedRectangle(cornerRadius: 12))
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? [.isSelected] : [])
+    }
+
+    private func iconOption(_ icon: WalletAppIcon) -> some View {
+        let selected = appearance.appIcon == icon
+        return Button {
+            appearance.appIcon = icon
+        } label: {
+            VStack(spacing: 10) {
+                ZStack(alignment: .topTrailing) {
+                    Image(icon.assetName)
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 62, height: 62)
+                        .accessibilityHidden(true)
+                    if selected {
+                        Image(systemName: "checkmark.circle.fill")
+                            .font(.system(size: 15))
+                            .foregroundStyle(palette.accent)
+                            .background(Circle().fill(palette.surface).padding(2))
+                            .offset(x: 4, y: -4)
+                    }
+                }
+                Text(icon.title)
+                    .font(.system(size: 12.5, weight: selected ? .semibold : .medium))
+                    .foregroundStyle(selected ? palette.accent : Color.primary)
+                    .lineLimit(1)
+            }
+            .padding(.vertical, 12)
+            .padding(.horizontal, 8)
+            .frame(maxWidth: .infinity)
+            .background(palette.surface.opacity(selected ? 0.96 : 0.45), in: RoundedRectangle(cornerRadius: 12))
+            .overlay(RoundedRectangle(cornerRadius: 12).stroke(selected ? palette.accent.opacity(0.5) : palette.line, lineWidth: selected ? 1.5 : 1))
             .contentShape(RoundedRectangle(cornerRadius: 12))
         }
         .buttonStyle(.plain)

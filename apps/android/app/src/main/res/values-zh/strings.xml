@@ -53,6 +53,12 @@
     <string name="theme_system">跟随系统</string>
     <string name="theme_light">浅色</string>
     <string name="theme_dark">深色</string>
+    <string name="app_icon_title">应用图标</string>
+    <string name="app_icon_navy">深海私银</string>
+    <string name="app_icon_classic">经典蓝</string>
+    <string name="app_icon_frosted">冰蓝磨砂</string>
+    <string name="app_icon_vivid">活力三卡</string>
+    <string name="app_icon_hint">切换后系统桌面图标可能需要几秒才会刷新。</string>
     <string name="settings_data">数据与安全</string>
     <string name="settings_app">应用与支持</string>
     <string name="update_title">软件更新</string>

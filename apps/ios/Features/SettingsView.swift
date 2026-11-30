@@ -332,12 +332,12 @@ struct SettingsView: View {
     }
 
     private var currentIconText: String {
-        guard let name = currentIconName else { return "经典" }
+        guard let name = currentIconName else { return "深海私银" }
         switch name {
-        case "AppIcon-Minimal": return "极简"
-        case "AppIcon-Cool": return "炫酷"
-        case "AppIcon-Retro": return "复古"
-        default: return "经典"
+        case "AppIcon-Minimal": return "经典蓝"
+        case "AppIcon-Cool": return "冰蓝磨砂"
+        case "AppIcon-Retro": return "活力三卡"
+        default: return "深海私银"
         }
     }
 
@@ -634,10 +634,10 @@ enum AppIconOption: String, CaseIterable, Identifiable {
     
     var displayName: String {
         switch self {
-        case .classic: return "经典"
-        case .minimal: return "极简"
-        case .cool: return "炫酷"
-        case .retro: return "复古"
+        case .classic: return "深海私银"
+        case .minimal: return "经典蓝"
+        case .cool: return "冰蓝磨砂"
+        case .retro: return "活力三卡"
         }
     }
     

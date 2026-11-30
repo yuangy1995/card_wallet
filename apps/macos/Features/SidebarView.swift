@@ -82,11 +82,7 @@ public struct SidebarView: View {
 
     private var brandHeader: some View {
         HStack(spacing: 10) {
-            Image("WalletLogo")
-                .resizable()
-                .scaledToFit()
-                .frame(width: 34, height: 34)
-                .accessibilityHidden(true)
+            WalletBrandLogoView(size: 36)
             VStack(alignment: .leading, spacing: 2) {
                 Text("卡包").font(.system(size: 18, weight: .semibold))
                 Text("卡片整理助手").font(.system(size: 10.5)).foregroundStyle(.secondary)

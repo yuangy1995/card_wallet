@@ -54,6 +54,7 @@ struct CreditCardApp: App {
             }
             .environmentObject(appearance)
             .preferredColorScheme(appearance.colorMode.colorScheme)
+            .onAppear { appearance.applyDockIcon() }
             .frame(minWidth: 980, minHeight: 660)
             .toolbarBackground(.hidden, for: .windowToolbar)
         }

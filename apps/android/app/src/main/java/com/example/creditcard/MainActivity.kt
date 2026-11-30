@@ -31,6 +31,7 @@ import androidx.lifecycle.lifecycleScope
 import com.example.creditcard.theme.CreditCardTheme
 import com.example.creditcard.ui.security.SecurityLockScreen
 import com.example.creditcard.ui.security.LocalCardsLoadingScreen
+import com.example.creditcard.utils.AppIconManager
 import com.example.creditcard.utils.LocalCardLoadState
 import com.example.creditcard.utils.SecurityLockManager
 import com.example.creditcard.utils.SyncCoordinator
@@ -61,8 +62,9 @@ class MainActivity : FragmentActivity() {
             WindowManager.LayoutParams.FLAG_SECURE
         )
 
-        // 1. 初始化本地主题偏好及数据仓库
+        // 1. 初始化本地主题、应用图标偏好及数据仓库
         ThemeManager.init(this)
+        AppIconManager.init(this)
         SecurityLockManager.init(this)
         if (savedInstanceState == null) {
             SecurityLockManager.lockIfEnabled(this)

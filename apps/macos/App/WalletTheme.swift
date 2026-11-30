@@ -6,6 +6,20 @@ enum WalletSkin: String, CaseIterable, Identifiable {
     var title: LocalizedStringKey { self == .forest ? "森绿" : "冰蓝" }
 }
 
+enum WalletAppIcon: String, CaseIterable, Identifiable {
+    case navy, classic, frosted, vivid
+    var id: String { rawValue }
+    var title: LocalizedStringKey {
+        switch self {
+        case .navy: return "深海私银"
+        case .classic: return "经典蓝"
+        case .frosted: return "冰蓝磨砂"
+        case .vivid: return "活力三卡"
+        }
+    }
+    var assetName: String { "AppIconOption_\(rawValue)" }
+}
+
 enum WalletColorMode: String, CaseIterable, Identifiable {
     case system, light, dark
     var id: String { rawValue }
@@ -28,6 +42,12 @@ enum WalletColorMode: String, CaseIterable, Identifiable {
 final class WalletAppearance: ObservableObject {
     @Published var skin: WalletSkin { didSet { defaults.set(skin.rawValue, forKey: "wallet_skin") } }
     @Published var colorMode: WalletColorMode { didSet { defaults.set(colorMode.rawValue, forKey: "wallet_color_mode") } }
+    @Published var appIcon: WalletAppIcon {
+        didSet {
+            defaults.set(appIcon.rawValue, forKey: "wallet_app_icon")
+            applyDockIcon()
+        }
+    }
     @Published var animationsEnabled: Bool { didSet { defaults.set(animationsEnabled, forKey: "wallet_animations") } }
     @Published var compactList: Bool { didSet { defaults.set(compactList, forKey: "wallet_compact_list") } }
     @Published var reduceTransparency: Bool { didSet { defaults.set(reduceTransparency, forKey: "wallet_reduce_transparency") } }
@@ -37,9 +57,35 @@ final class WalletAppearance: ObservableObject {
         self.defaults = defaults
         skin = WalletSkin(rawValue: defaults.string(forKey: "wallet_skin") ?? "") ?? .ice
         colorMode = WalletColorMode(rawValue: defaults.string(forKey: "wallet_color_mode") ?? "") ?? .system
+        appIcon = WalletAppIcon(rawValue: defaults.string(forKey: "wallet_app_icon") ?? "") ?? .navy
         animationsEnabled = defaults.object(forKey: "wallet_animations") as? Bool ?? true
         compactList = defaults.object(forKey: "wallet_compact_list") as? Bool ?? true
         reduceTransparency = defaults.bool(forKey: "wallet_reduce_transparency")
+    }
+
+    /// 同步更新程序坞（Dock）与系统切换器中的应用图标。
+    func applyDockIcon() {
+        guard ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil,
+              ProcessInfo.processInfo.environment["WALLET_TEST_HOST"] != "1" else { return }
+        DispatchQueue.main.async { [appIcon] in
+            if let image = NSImage(named: appIcon.assetName) {
+                NSApplication.shared.applicationIconImage = image
+            }
+        }
+    }
+}
+
+/// 随外观设置动态切换的品牌应用图标视图。
+struct WalletBrandLogoView: View {
+    @EnvironmentObject private var appearance: WalletAppearance
+    var size: CGFloat = 36
+
+    var body: some View {
+        Image(appearance.appIcon.assetName)
+            .resizable()
+            .scaledToFit()
+            .frame(width: size, height: size)
+            .accessibilityHidden(true)
     }
 }
 

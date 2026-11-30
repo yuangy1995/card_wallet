@@ -18,6 +18,7 @@ import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -39,6 +40,8 @@ import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
@@ -79,6 +82,7 @@ import com.example.creditcard.data.SharedCard
 import com.example.creditcard.data.SyncHistoryEntry
 import com.example.creditcard.theme.*
 import com.example.creditcard.ui.components.AppBackButton
+import com.example.creditcard.utils.AppIconManager
 import com.example.creditcard.utils.AppStorageManager
 import com.example.creditcard.utils.AppStorageSnapshot
 import com.example.creditcard.utils.AnnualFeeDetectionKind
@@ -3133,7 +3137,13 @@ fun SettingsMainPanel(
             Text(stringResource(R.string.settings_subtitle), color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.bodyMedium)
         }
-        item { WalletSection(stringResource(R.string.appearance)) { ModernThemeSelector(isDark) } }
+        item {
+            WalletSection(stringResource(R.string.appearance)) {
+                ModernThemeSelector(isDark)
+                Spacer(Modifier.height(14.dp))
+                WalletAppIconPicker()
+            }
+        }
         item {
             WalletSection(stringResource(R.string.settings_data)) {
                 ToolActionTile(Icons.Default.CloudQueue, stringResource(R.string.settings_sync),
@@ -5173,6 +5183,7 @@ fun FAQItem(
 fun SettingsAboutPanel(isDark: Boolean, onBack: () -> Unit) {
     val context = LocalContext.current
     val version = remember { context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty() }
+    val currentIcon by AppIconManager.currentIcon.collectAsState()
     Column(Modifier.fillMaxSize()) {
         TopAppBar(
             title = { Text(stringResource(R.string.settings_about)) },
@@ -5188,7 +5199,12 @@ fun SettingsAboutPanel(isDark: Boolean, onBack: () -> Unit) {
                 Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.primaryContainer) {
                     Column(Modifier.fillMaxWidth().padding(28.dp), horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Icon(Icons.Default.Wallet, null, Modifier.size(40.dp), tint = MaterialTheme.colorScheme.onPrimaryContainer)
+                        Image(
+                            painter = painterResource(currentIcon.previewRes),
+                            contentDescription = stringResource(R.string.app_name),
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.size(64.dp).clip(RoundedCornerShape(16.dp))
+                        )
                         Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineSmall,
                             color = MaterialTheme.colorScheme.onPrimaryContainer)
                         Text(stringResource(R.string.update_current, version), color = MaterialTheme.colorScheme.onPrimaryContainer)
