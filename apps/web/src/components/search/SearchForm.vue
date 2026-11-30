@@ -26,13 +26,39 @@
           </el-select>
         </el-form-item>
         <el-form-item label="银行">
-          <el-select v-model="formData.bank" placeholder="请选择银行" filterable allow-create clearable multiple collapse-tags>
-            <el-option 
-              v-for="item in options.bankList" 
-              :key="item.name" 
-              :label="item.name"
-              :value="item.chineseName" 
-            />
+          <el-select
+            v-model="formData.bank"
+            placeholder="请选择银行"
+            filterable
+            allow-create
+            clearable
+            multiple
+            collapse-tags
+            popper-class="bank-select-popper"
+          >
+            <el-option
+              v-for="item in bankOptionItems"
+              :key="item.value"
+              :label="item.label"
+              :value="item.value"
+            >
+              <div class="bank-select-option">
+                <span class="bank-select-option-icon">
+                  <img
+                    v-if="item.logoSrc"
+                    :src="item.logoSrc"
+                    :alt="item.label"
+                    loading="lazy"
+                    decoding="async"
+                    draggable="false"
+                  />
+                  <svg v-else viewBox="0 0 32 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8">
+                    <rect x="2" y="3" width="28" height="18" rx="3" /><path d="M2 9h28M6 16h7" />
+                  </svg>
+                </span>
+                <span class="bank-select-option-label">{{ item.label }}</span>
+              </div>
+            </el-option>
           </el-select>
         </el-form-item>
         <el-form-item label="卡号">
@@ -83,7 +109,8 @@
 </template>
 
 <script>
-import { computed } from 'vue'
+import { computed, inject, unref } from 'vue'
+import { matchIssuer } from '@/utils/walletLogoCatalog'
 
 export default {
   name: 'SearchForm',
@@ -108,8 +135,25 @@ export default {
       set: (value) => emit('update:modelValue', value)
     })
 
+    const theme = inject('theme', null)
+    const isDarkTheme = computed(() => Boolean(unref(theme?.isDarkMode)))
+
+    const bankOptionItems = computed(() => {
+      const dark = isDarkTheme.value
+      const base = import.meta.env.BASE_URL
+      return (props.options?.bankList || []).map(item => {
+        const issuer = matchIssuer(item.chineseName || item.name)
+        return {
+          value: item.chineseName,
+          label: item.name,
+          logoSrc: issuer ? `${base}wallet-brands/${issuer.resource}${dark ? '_card' : ''}.webp` : ''
+        }
+      })
+    })
+
     return {
-      formData
+      formData,
+      bankOptionItems
     }
   }
 }

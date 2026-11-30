@@ -58,13 +58,38 @@
               allow-create
               default-first-option
               clearable
+              popper-class="bank-select-popper"
             >
+              <template v-if="formData.bank" #prefix>
+                <WalletBrandMark
+                  :bank="formData.bank"
+                  :country="formData.country"
+                  class="bank-input-prefix-mark"
+                />
+              </template>
               <el-option
-                v-for="item in bankOptions"
-                :key="item"
-                :label="item"
-                :value="item"
-              />
+                v-for="item in bankOptionItems"
+                :key="item.value"
+                :label="item.label"
+                :value="item.value"
+              >
+                <div class="bank-select-option">
+                  <span class="bank-select-option-icon">
+                    <img
+                      v-if="item.logoSrc"
+                      :src="item.logoSrc"
+                      :alt="item.label"
+                      loading="lazy"
+                      decoding="async"
+                      draggable="false"
+                    />
+                    <svg v-else viewBox="0 0 32 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8">
+                      <rect x="2" y="3" width="28" height="18" rx="3" /><path d="M2 9h28M6 16h7" />
+                    </svg>
+                  </span>
+                  <span class="bank-select-option-label">{{ item.label }}</span>
+                </div>
+              </el-option>
             </el-select>
           </el-form-item>
         </el-descriptions-item>
@@ -364,13 +389,15 @@ import { canAppendImages, importCardImage } from '@/utils/cardImageImport'
 import { resolveCardImageSrc, cardImageLabel } from '@/utils/cardImageDisplay'
 
 import { existingSharedLimitCard as findSharedLimitCard } from '@/utils/cardMetrics'
-import { ref, computed, watch, inject } from 'vue'
+import { ref, computed, watch, inject, unref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { creditCardOptions } from '@/config/creditCardOptions'
 import { QuestionFilled } from '@element-plus/icons-vue'
 import { useAutoLock } from '@/composables/useAutoLock'
 import { formatTimestampForDateInput, timestampFromDateInput } from '@/utils/cardTimestamp'
 import { normalizeCardLevel } from '@/config/referenceData'
+import { matchIssuer } from '@/utils/walletLogoCatalog'
+import WalletBrandMark from '@/components/common/WalletBrandMark.vue'
 
 // 信用卡类型识别
 const CARD_TYPES = {
@@ -466,7 +493,8 @@ function validateOptionalAmount(rule, value, callback) {
 export default {
   name: 'CreditCardDialog',
   components: {
-    QuestionFilled
+    QuestionFilled,
+    WalletBrandMark
   },
   props: {
     visible: {
@@ -775,12 +803,29 @@ export default {
       )
     )
 
+    const theme = inject('theme', null)
+    const isDarkTheme = computed(() => Boolean(unref(theme?.isDarkMode)))
+
     const bankOptions = computed(() =>
       mergeUniqueOptions(
         options.bankList.map(item => item.chineseName),
         props.existingCards.map(card => card?.bank)
       )
     )
+
+    const bankOptionItems = computed(() => {
+      const dark = isDarkTheme.value
+      const country = formData.value.country
+      const base = import.meta.env.BASE_URL
+      return bankOptions.value.map(name => {
+        const issuer = matchIssuer(name, country)
+        return {
+          value: name,
+          label: name,
+          logoSrc: issuer ? `${base}wallet-brands/${issuer.resource}${dark ? '_card' : ''}.webp` : ''
+        }
+      })
+    })
 
     const currencyOptions = computed(() => {
       const presetMap = new Map(
@@ -949,6 +994,7 @@ export default {
       options,
       countryOptions,
       bankOptions,
+      bankOptionItems,
       currencyOptions,
       normalizeCurrencyInput,
       rules,

@@ -80,7 +80,8 @@ private struct WebDAVStatusPanel: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 14) {
-                Image(systemName: state.icon).font(.system(size: 24))
+                WalletSyncSpinIcon(systemName: state.icon, isSpinning: bridge.isSyncing)
+                    .font(.system(size: 24))
                     .foregroundStyle(state == .attention ? palette.warning : palette.accent)
                     .frame(width: 49, height: 49)
                     .background(palette.selection, in: RoundedRectangle(cornerRadius: 14))
@@ -96,7 +97,12 @@ private struct WebDAVStatusPanel: View {
                         KeychainManager.retryFailedReads()
                         onSync()
                         bridge.synchronize(forceUpload: true)
-                    } label: { Label(bridge.isSyncing ? "同步中" : "立即同步", systemImage: "arrow.triangle.2.circlepath") }
+                    } label: {
+                        HStack(spacing: 6) {
+                            WalletSyncSpinIcon(systemName: "arrow.triangle.2.circlepath", isSpinning: bridge.isSyncing)
+                            Text(bridge.isSyncing ? "同步中" : "立即同步")
+                        }
+                    }
                     .buttonStyle(.borderedProminent).disabled(bridge.isSyncing)
                 }
             }

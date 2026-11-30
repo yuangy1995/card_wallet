@@ -936,6 +936,55 @@ body.dark,
   }
 }
 
+/* 银行下拉选择列表中的银行 Logo 对齐样式 */
+.bank-select-popper .el-select-dropdown__item {
+  height: auto;
+  min-height: 36px;
+  line-height: 36px;
+  padding-top: 2px;
+  padding-bottom: 2px;
+}
+
+.bank-select-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  width: 100%;
+}
+
+.bank-select-option-icon {
+  width: 24px;
+  height: 18px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: var(--el-text-color-secondary);
+
+  img,
+  svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+}
+
+.bank-select-option-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bank-input-prefix-mark.wallet-brand-mark {
+  width: 22px;
+  height: 17px;
+  margin-right: 2px;
+}
+
 .wallet-pagination {
   flex-shrink: 0; justify-content: center; padding: 12px 8px;
   border-top: 1px solid var(--el-border-color-lighter);

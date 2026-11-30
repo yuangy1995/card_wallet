@@ -145,8 +145,12 @@ private struct WalletSidebarSyncStatus: View {
     @Environment(\.walletPalette) private var palette
     var body: some View {
         HStack(spacing: 9) {
-            Image(systemName: bridge.isSyncing ? "arrow.triangle.2.circlepath" : "icloud")
-                .foregroundStyle(palette.accent)
+            WalletSyncSpinIcon(
+                systemName: bridge.isSyncing ? "arrow.triangle.2.circlepath" : "icloud",
+                isSpinning: bridge.isSyncing
+            )
+            .foregroundStyle(palette.accent)
+            .frame(width: 18, height: 18)
             VStack(alignment: .leading, spacing: 3) {
                 Text("云端同步").font(.system(size: 12, weight: .medium))
                 Text(bridge.isSyncing ? "正在同步" : "查看状态与记录").font(.system(size: 10)).foregroundStyle(.secondary)
@@ -155,5 +159,42 @@ private struct WalletSidebarSyncStatus: View {
             Image(systemName: "chevron.right").font(.system(size: 9)).foregroundStyle(.secondary)
         }
         .modifier(WalletSurface(padding: 10))
+    }
+}
+
+/// 同步状态图标：同步进行中时顺时针平滑持续旋转，非同步状态立即静止。
+struct WalletSyncSpinIcon: View {
+    let systemName: String
+    let isSpinning: Bool
+    @State private var rotated = false
+    @Environment(\.walletAnimation) private var walletAnimation
+
+    var body: some View {
+        if isSpinning {
+            Image(systemName: systemName)
+                .rotationEffect(.degrees(rotated ? 360 : 0))
+                .onAppear(perform: startSpinIfAllowed)
+                .onDisappear { rotated = false }
+                .onChange(of: walletAnimation == nil) { _, disabled in
+                    if disabled {
+                        rotated = false
+                    } else {
+                        startSpinIfAllowed()
+                    }
+                }
+        } else {
+            Image(systemName: systemName)
+        }
+    }
+
+    private func startSpinIfAllowed() {
+        guard walletAnimation != nil else { return }
+        rotated = false
+        DispatchQueue.main.async {
+            guard isSpinning, walletAnimation != nil else { return }
+            withAnimation(.linear(duration: 1.05).repeatForever(autoreverses: false)) {
+                rotated = true
+            }
+        }
     }
 }

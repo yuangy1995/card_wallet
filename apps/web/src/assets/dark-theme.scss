@@ -672,6 +672,66 @@ body.dark,
     }
   }
 
+  /* 暗色模式 ElAlert 柔和通透重塑（告别刺眼亮白/亮黄底色） */
+  .el-alert {
+    border-radius: 10px !important;
+    border-width: 1px !important;
+    border-style: solid !important;
+    padding: 11px 14px !important;
+
+    .el-alert__title {
+      font-weight: 500;
+    }
+
+    .el-alert__description {
+      color: #cbd5e1 !important;
+    }
+
+    &.el-alert--success {
+      background-color: rgba(16, 185, 129, 0.13) !important;
+      border-color: rgba(52, 211, 153, 0.28) !important;
+      color: #6ee7b7 !important;
+
+      .el-alert__icon,
+      .el-alert__title {
+        color: #6ee7b7 !important;
+      }
+    }
+
+    &.el-alert--warning {
+      background-color: rgba(245, 158, 11, 0.13) !important;
+      border-color: rgba(251, 191, 36, 0.28) !important;
+      color: #fcd34d !important;
+
+      .el-alert__icon,
+      .el-alert__title {
+        color: #fcd34d !important;
+      }
+    }
+
+    &.el-alert--error {
+      background-color: rgba(239, 68, 68, 0.13) !important;
+      border-color: rgba(248, 113, 113, 0.28) !important;
+      color: #fca5a5 !important;
+
+      .el-alert__icon,
+      .el-alert__title {
+        color: #fca5a5 !important;
+      }
+    }
+
+    &.el-alert--info {
+      background-color: rgba(34, 211, 238, 0.11) !important;
+      border-color: rgba(34, 211, 238, 0.26) !important;
+      color: #7dd3fc !important;
+
+      .el-alert__icon,
+      .el-alert__title {
+        color: #7dd3fc !important;
+      }
+    }
+  }
+
   /* 迁移报告代码块 */
   code {
     background: rgba(255, 255, 255, 0.05) !important;
