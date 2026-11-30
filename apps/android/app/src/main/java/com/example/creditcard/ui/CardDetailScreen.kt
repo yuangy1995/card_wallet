@@ -16,17 +16,25 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.ChevronRight
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.filled.Nfc
+import androidx.compose.material.icons.outlined.ContentCopy
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.Shield
+import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import com.example.creditcard.R
 import com.example.creditcard.ui.components.WalletSection
+import com.example.creditcard.ui.main.calculateInterestFreeDays
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -105,13 +113,13 @@ fun CardDetailScreen(
     
     if (card == null) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Text("卡片不存在或已被删除", color = MaterialTheme.colorScheme.onBackground)
+            Text(stringResource(R.string.wallet_detail_missing), color = MaterialTheme.colorScheme.onBackground)
         }
         return
     }
     val walletPreferences = rememberWalletPreferences()
     val isDebitCard = card.cardCategory == "debit"
-    val cardCategoryText = if (isDebitCard) "储蓄卡" else "信用卡"
+    val cardCategoryText = stringResource(if (isDebitCard) R.string.debit_cards else R.string.credit_cards)
 
     // 1. 本地安全沙盒图片路径引用及加载
     val cardImageFile = remember(cardId) {
@@ -133,57 +141,87 @@ fun CardDetailScreen(
 
     Box(modifier = Modifier.fillMaxSize()) {
 
-    // 敏感信息防窥防窥状态控制
+    // 敏感信息防窥状态控制
     var isNumberVisible by remember { mutableStateOf(false) }
     var isCvvVisible by remember { mutableStateOf(false) }
     var countdownProgress by remember { mutableStateOf(1f) }
+    var remainingSeconds by remember { mutableIntStateOf(5) }
+    val issuerLogo = remember(card.bank, card.country) { WalletLogoCatalog.match(card.bank, card.country) }
+    val cardNetwork = remember(card.cardNumber, card.level) { WalletNetwork.fromCard(card.cardNumber, card.level) }
+    val hasCvv = card.cvv.isNotBlank()
+    val cvvEmptyMessage = stringResource(R.string.wallet_detail_cvv_empty)
 
-    // 5秒自动重新遮罩定时器
+    // 5 秒平滑自动重新遮罩定时器
     LaunchedEffect(isNumberVisible, isCvvVisible) {
         if (isNumberVisible || isCvvVisible) {
             val totalMs = 5000L
             val stepMs = 50L
             var elapsed = 0L
             countdownProgress = 1f
-            
+            remainingSeconds = 5
+
             while (elapsed < totalMs) {
                 delay(stepMs)
                 elapsed += stepMs
-                countdownProgress = 1f - (elapsed.toFloat() / totalMs)
+                val remain = (totalMs - elapsed).coerceAtLeast(0L)
+                countdownProgress = remain.toFloat() / totalMs.toFloat()
+                remainingSeconds = ((remain + 999L) / 1000L).toInt().coerceIn(1, 5)
             }
-            // 倒计时结束，重置遮罩状态
             isNumberVisible = false
             isCvvVisible = false
+            countdownProgress = 1f
+            remainingSeconds = 5
         }
     }
 
     // 删除卡片弹窗控制
     var showDeleteDialog by remember { mutableStateOf(false) }
-    var coreSectionExpanded by remember { mutableStateOf(true) }
     var mediaSectionExpanded by remember { mutableStateOf(false) }
-    var limitFeeSectionExpanded by remember { mutableStateOf(false) }
     var benefitSectionExpanded by remember { mutableStateOf(false) }
+    val interestFreeDays = remember(card) { if (isDebitCard) -1 else calculateInterestFreeDays(card) }
+    val countryCurrencyBadge = remember(card.country, card.type) {
+        listOf(card.country.trim(), card.type.trim()).filter { it.isNotEmpty() }.joinToString(" · ")
+    }
+    val digits = remember(card.cardNumber) { card.cardNumber.filter { it in '0'..'9' } }
+    val formattedNumber = remember(digits, isNumberVisible) {
+        when {
+            digits.isEmpty() -> "--"
+            isNumberVisible -> digits.chunked(4).joinToString(" ")
+            else -> "•••• •••• •••• ${walletLastFour(digits)}"
+        }
+    }
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(card.alias.ifBlank { "${cardCategoryText}详情" }) },
-                navigationIcon = {
-                    AppBackButton(
-                        onClick = onBack,
-                        tint = if (isDark) NeonCyan else GoldPrimary,
-                        containerColor = MaterialTheme.colorScheme.surface,
-                        borderColor = (if (isDark) NeonCyan else GoldPrimary).copy(alpha = 0.32f)
+            CenterAlignedTopAppBar(
+                title = {
+                    Text(
+                        text = card.alias.ifBlank { stringResource(R.string.wallet_detail_title_fallback, cardCategoryText) },
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 },
+                navigationIcon = {
+                    AppBackButton(onClick = onBack)
+                },
                 actions = {
-                    // 编辑按钮
-                    IconButton(onClick = { onEdit(cardId) }) {
-                        Icon(
-                            imageVector = Icons.Filled.Edit,
-                            contentDescription = "编辑卡片",
-                            tint = if (isDark) NeonCyan else GoldPrimary
-                        )
+                    Surface(
+                        onClick = { showDeleteDialog = true },
+                        modifier = Modifier.padding(end = 12.dp).size(40.dp),
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.surface,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.Outlined.Delete,
+                                contentDescription = stringResource(R.string.wallet_detail_delete_cd),
+                                modifier = Modifier.size(20.dp),
+                                tint = MaterialTheme.colorScheme.error
+                            )
+                        }
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -203,126 +241,330 @@ fun CardDetailScreen(
                 .verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(8.dp))
 
-            // 1. 黄金比例卡片磁贴展示
+            // 1. 黄金比例实体卡面（响应自定义金属芯片偏好与防窥展开）
             WalletCardFace(
                 card = card,
                 favorite = card.id in walletPreferences.state.favorites,
                 onFavoriteClick = { walletPreferences.toggleFavorite(card.id) },
+                showChip = walletPreferences.state.showCardChip,
+                revealNumber = isNumberVisible,
                 onClick = {}
             )
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(14.dp))
 
-            // 2. 核心信息区：对齐新建/编辑页的字段组织，优先展示卡号和有效期
-            CollapsibleDetailSection(
-                title = "基本信息",
-                expanded = coreSectionExpanded,
-                onExpandedChange = { coreSectionExpanded = it }
+            // 2. 四枚高频快捷操作胶囊（内嵌丝滑环形倒计时，零布局跳动）
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                InfoRow(label = "卡类别", value = cardCategoryText)
-                DetailDivider(isDark = isDark)
-
-                WalletCardNumber(
-                    cardNumber = card.cardNumber,
-                    visible = isNumberVisible,
-                    countdownProgress = countdownProgress,
-                    onToggleVisible = { isNumberVisible = !isNumberVisible },
-                    onCopy = {
-                        copyCardNumberToClipboard(context, card.cardNumber)
+                DetailQuickActionTile(
+                    active = isNumberVisible,
+                    label = stringResource(if (isNumberVisible) R.string.wallet_detail_action_hide else R.string.wallet_detail_action_reveal),
+                    modifier = Modifier.weight(1f),
+                    icon = { tint ->
+                        if (isNumberVisible) {
+                            WalletCountdownRing(progress = countdownProgress, remainingSeconds = remainingSeconds, color = tint)
+                        } else {
+                            Icon(Icons.Outlined.Visibility, contentDescription = null, modifier = Modifier.size(19.dp), tint = tint)
+                        }
+                    },
+                    onClick = { isNumberVisible = !isNumberVisible }
+                )
+                DetailQuickActionTile(
+                    active = false,
+                    label = stringResource(R.string.wallet_detail_action_copy),
+                    modifier = Modifier.weight(1f),
+                    icon = { tint ->
+                        Icon(Icons.Outlined.ContentCopy, contentDescription = null, modifier = Modifier.size(19.dp), tint = tint)
+                    },
+                    onClick = { copyCardNumberToClipboard(context, card.cardNumber) }
+                )
+                DetailQuickActionTile(
+                    active = isCvvVisible,
+                    dimmed = !hasCvv,
+                    label = if (isCvvVisible) card.cvv else stringResource(R.string.wallet_detail_action_cvv),
+                    modifier = Modifier.weight(1f),
+                    icon = { tint ->
+                        if (isCvvVisible) {
+                            WalletCountdownRing(progress = countdownProgress, remainingSeconds = remainingSeconds, color = tint)
+                        } else {
+                            Icon(Icons.Outlined.Shield, contentDescription = null, modifier = Modifier.size(19.dp), tint = tint)
+                        }
+                    },
+                    onClick = {
+                        if (!hasCvv) {
+                            Toast.makeText(context, cvvEmptyMessage, Toast.LENGTH_SHORT).show()
+                        } else {
+                            isCvvVisible = !isCvvVisible
+                        }
                     }
                 )
-
-                DetailDivider(isDark = isDark)
-
-                InfoRow(label = "有效期 *", value = displayOrDash(card.valid))
-                InfoRow(label = "国家 / 地区 *", value = displayOrDash(card.country))
-                InfoRow(label = "发卡银行 *", value = displayOrDash(card.bank))
-
-                if (card.cvv.isBlank()) {
-                    InfoRow(label = "CVV 安全码", value = "--")
-                } else {
-                    SensitiveValueRow(
-                        label = "CVV 安全码",
-                        value = if (isCvvVisible) card.cvv else "•••",
-                        visible = isCvvVisible,
-                        isDark = isDark,
-                        onToggleVisible = { isCvvVisible = !isCvvVisible }
-                    )
-                }
-
-                InfoRow(label = "卡片别名", value = displayOrDash(card.alias))
-                InfoRow(label = "卡片等级", value = displayOrDash(card.level))
-                InfoRow(label = if (isDebitCard) "币种" else "结算币种", value = displayOrDash(card.type))
-                InfoRow(label = "最后修改时间", value = formatDateTime(card.lastModifyTime))
+                DetailQuickActionTile(
+                    active = false,
+                    label = stringResource(R.string.wallet_detail_action_edit),
+                    modifier = Modifier.weight(1f),
+                    icon = { tint ->
+                        Icon(Icons.Outlined.Edit, contentDescription = null, modifier = Modifier.size(19.dp), tint = tint)
+                    },
+                    onClick = { onEdit(cardId) }
+                )
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(14.dp))
 
-            val expiryWarning = getExpiryWarningMessage(card)
+            // 3. 核心信息卡片：严格对齐设计图（右上国家·币种徽标 + 单行左右对齐键值表，无重复按钮）
+            DetailCardBox(
+                title = stringResource(R.string.wallet_detail_basic_info),
+                trailing = {
+                    if (countryCurrencyBadge.isNotEmpty()) {
+                        Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surfaceVariant) {
+                            Text(
+                                text = countryCurrencyBadge,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp)
+                            )
+                        }
+                    }
+                }
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(stringResource(R.string.wallet_detail_bank), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        WalletBankLogo(issuerLogo, displayOrDash(card.bank), onCard = false, width = 28.dp, height = 20.dp)
+                        Text(
+                            text = displayOrDash(card.bank),
+                            color = MaterialTheme.colorScheme.onSurface,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Medium
+                        )
+                    }
+                }
+                DetailDivider(isDark = isDark)
+
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(stringResource(R.string.wallet_detail_network), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        WalletNetworkLogo(cardNetwork, onCard = false, width = 34.dp, height = 20.dp)
+                        Text(
+                            text = cardNetwork.label,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Medium
+                        )
+                    }
+                }
+                DetailDivider(isDark = isDark)
+
+                // 单行卡号（点击直接复制，开启看卡号原地展开，保留 wallet_detail_number 独立语义节点）
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 10.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = stringResource(R.string.wallet_card_number),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontSize = 13.sp
+                    )
+                    Spacer(Modifier.width(12.dp))
+                    BasicText(
+                        text = formattedNumber,
+                        modifier = Modifier
+                            .weight(1f)
+                            .clickable(enabled = digits.isNotEmpty()) { copyCardNumberToClipboard(context, card.cardNumber) }
+                            .testTag("wallet_detail_number"),
+                        maxLines = 1,
+                        softWrap = false,
+                        autoSize = TextAutoSize.StepBased(minFontSize = 11.sp, maxFontSize = 14.sp, stepSize = 0.5.sp),
+                        style = MaterialTheme.typography.bodyMedium.copy(
+                            fontFamily = FontFamily.Monospace,
+                            fontWeight = FontWeight.Medium,
+                            textAlign = TextAlign.End,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                    )
+                }
+                DetailDivider(isDark = isDark)
+
+                // 有效期 / 安全码 合并单行
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(stringResource(R.string.wallet_detail_expiry_cvv), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
+                    val cvvText = if (!hasCvv) "--" else if (isCvvVisible) card.cvv else "•••"
+                    Text(
+                        text = "${displayOrDash(card.valid)}  ·  $cvvText",
+                        fontFamily = FontFamily.Monospace,
+                        fontWeight = FontWeight.Medium,
+                        fontSize = 14.sp,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                }
+                DetailDivider(isDark = isDark)
+
+                InfoRow(label = stringResource(R.string.wallet_detail_level), value = displayOrDash(card.level))
+                DetailDivider(isDark = isDark)
+                InfoRow(label = stringResource(R.string.wallet_detail_category), value = cardCategoryText)
+                if (card.alias.isNotBlank()) {
+                    DetailDivider(isDark = isDark)
+                    InfoRow(label = stringResource(R.string.wallet_detail_alias), value = card.alias)
+                }
+                DetailDivider(isDark = isDark)
+                InfoRow(label = stringResource(R.string.wallet_detail_modified), value = formatDateTime(card.lastModifyTime))
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            val expiryWarning = getExpiryWarningMessage(context, card)
             if (expiryWarning != null) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(10.dp))
+                        .clip(RoundedCornerShape(14.dp))
                         .background(NeonRed.copy(alpha = if (isDark) 0.14f else 0.08f))
                         .padding(horizontal = 16.dp, vertical = 12.dp)
                 ) {
                     Text(
                         text = expiryWarning,
-                        color = NeonRed,
+                        color = MaterialTheme.colorScheme.error,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Medium
                     )
                 }
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(14.dp))
             }
 
-            // 3. 年费收取到期橙色警示栏
-            val annualFeeWarning = getAnnualFeeWarningMessage(card)
+            val annualFeeWarning = getAnnualFeeWarningMessage(context, card)
             if (!isDebitCard && annualFeeWarning != null) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(10.dp))
+                        .clip(RoundedCornerShape(14.dp))
                         .background(if (isDark) Color(0xFFFF9100).copy(alpha = 0.15f) else WarmOrange.copy(alpha = 0.1f))
                         .padding(horizontal = 16.dp, vertical = 12.dp)
                 ) {
                     Text(
                         text = annualFeeWarning,
-                        color = if (isDark) Color(0xFFFF9100) else WarmOrange,
+                        color = if (isDark) Color(0xFFFDBA74) else WarmOrange,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Medium
                     )
                 }
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(14.dp))
             }
 
-            // 如果卡片数据中有媒体文件，动态呈现跨端同步图片预览；旧版本沙盒图片作为兼容兜底。
+            // 4. 额度与账单卡片（右上展示今日免息天数）
+            if (!isDebitCard) {
+                DetailCardBox(
+                    title = stringResource(R.string.wallet_detail_billing_section),
+                    trailing = {
+                        if (interestFreeDays > 0) {
+                            Text(
+                                text = stringResource(R.string.wallet_detail_interest_free_today, interestFreeDays),
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+                    }
+                ) {
+                    val limitText = if (card.limit > 0.0) {
+                        formatCurrencyAmount(card.type, card.limit)
+                    } else {
+                        "--"
+                    }
+                    InfoRow(label = stringResource(R.string.wallet_detail_limit), value = limitText)
+                    DetailDivider(isDark = isDark)
+                    InfoRow(
+                        label = stringResource(R.string.wallet_detail_bill_day),
+                        value = if (card.accountBillDate.isNotEmpty()) stringResource(R.string.wallet_detail_monthly_day, card.accountBillDate) else "--"
+                    )
+                    DetailDivider(isDark = isDark)
+                    InfoRow(
+                        label = stringResource(R.string.wallet_detail_due_day),
+                        value = if (card.dueDate.isNotEmpty()) stringResource(R.string.wallet_detail_monthly_day, card.dueDate) else "--"
+                    )
+                    DetailDivider(isDark = isDark)
+                    InfoRow(
+                        label = stringResource(R.string.wallet_detail_next_bill),
+                        value = stringResource(
+                            if (card.billingDaySpendingToNextBill) R.string.wallet_detail_next_bill_yes else R.string.wallet_detail_next_bill_no
+                        )
+                    )
+                    DetailDivider(isDark = isDark)
+                    InfoRow(
+                        label = stringResource(R.string.wallet_detail_shared_limit),
+                        value = stringResource(
+                            if (card.isSharedLimit) R.string.wallet_detail_shared_limit_yes else R.string.wallet_detail_shared_limit_no
+                        )
+                    )
+                    DetailDivider(isDark = isDark)
+
+                    val statusText = when (card.isQualified) {
+                        "1" -> stringResource(R.string.wallet_detail_fee_qualified)
+                        "2" -> stringResource(R.string.wallet_detail_fee_unqualified)
+                        "3" -> stringResource(R.string.wallet_detail_fee_waived)
+                        else -> "--"
+                    }
+                    val statusColor = when (card.isQualified) {
+                        "1" -> if (isDark) NeonGreen else ForestGreen
+                        "2" -> if (isDark) NeonRed else WarmOrange
+                        else -> MaterialTheme.colorScheme.onSurface
+                    }
+
+                    InfoRow(label = stringResource(R.string.wallet_detail_fee_status), value = statusText, valueColor = statusColor)
+                    DetailDivider(isDark = isDark)
+                    InfoRow(label = stringResource(R.string.wallet_detail_fee_amount), value = annualFeeAmountText(card))
+                    DetailDivider(isDark = isDark)
+                    InfoRow(
+                        label = stringResource(R.string.wallet_detail_next_fee_date),
+                        value = if (card.nextAnnualFeeCollectionTime != null && card.isQualified != "3") formatDate(card.nextAnnualFeeCollectionTime!!) else "--"
+                    )
+                    DetailDivider(isDark = isDark)
+                    InfoRow(label = stringResource(R.string.wallet_detail_last_raise), value = card.lastTime?.let { formatDate(it) } ?: "--")
+                }
+
+                Spacer(modifier = Modifier.height(14.dp))
+            }
+
+            // 5. 图片与附件
             if (hasCardImage) {
                 CollapsibleDetailSection(
-                    title = "图片与附件",
+                    title = stringResource(R.string.wallet_detail_media),
                     expanded = mediaSectionExpanded,
                     onExpandedChange = { mediaSectionExpanded = it }
                 ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = "${previewList.size} 张图片 · 总大小 ${formatFileSize(previewList.sumOf { previewByteSize(it) })}",
-                            color = if (isDark) TextGray else TextMuted,
-                            fontSize = 12.sp
-                        )
-                        Text(
-                            text = "横向滑动查看",
-                            color = if (isDark) NeonCyan else GoldPrimary,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Medium
-                        )
-                    }
+                    Text(
+                        text = stringResource(
+                            R.string.wallet_detail_media_summary,
+                            previewList.size,
+                            formatFileSize(previewList.sumOf { previewByteSize(it) })
+                        ),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontSize = 12.sp
+                    )
 
                     Spacer(modifier = Modifier.height(12.dp))
 
@@ -347,66 +589,21 @@ fun CardDetailScreen(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(16.dp))
-            }
-
-            // 4. 额度年费区块仅适用于信用卡
-            if (!isDebitCard) {
-                CollapsibleDetailSection(
-                    title = "账单与还款",
-                    expanded = limitFeeSectionExpanded,
-                    onExpandedChange = { limitFeeSectionExpanded = it }
-                ) {
-                    val limitText = if (card.limit > 0.0) {
-                        formatCurrencyAmount(card.type, card.limit)
-                    } else {
-                        "--"
-                    }
-                    InfoRow(label = "额度", value = limitText)
-                    InfoRow(label = "账单日", value = if (card.accountBillDate.isNotEmpty()) "每月 ${card.accountBillDate} 日" else "--")
-                    InfoRow(label = "还款日", value = if (card.dueDate.isNotEmpty()) "每月 ${card.dueDate} 日" else "--")
-                    InfoRow(
-                        label = "账单日消费计入下期", 
-                        value = if (card.billingDaySpendingToNextBill) "是，延长免息期" else "否，计入本期"
-                    )
-                    InfoRow(
-                        label = "额度共享状态", 
-                        value = if (card.isSharedLimit) "是 (与同银行共享额度)" else "否 (独立额度)"
-                    )
-                    
-                    val statusText = when (card.isQualified) {
-                        "1" -> "已达标"
-                        "2" -> "未达标"
-                        "3" -> "终免年费"
-                        else -> "--"
-                    }
-                    val statusColor = when (card.isQualified) {
-                        "1" -> if (isDark) NeonGreen else ForestGreen
-                        "2" -> if (isDark) NeonRed else WarmOrange
-                        else -> if (isDark) NeonCyan else GoldPrimary
-                    }
-                    
-                    InfoRow(label = "年费达标状态", value = statusText, valueColor = statusColor)
-                    InfoRow(label = "年费金额", value = annualFeeAmountText(card))
-                    
-                    InfoRow(
-                        label = "下次年费扣除日",
-                        value = if (card.nextAnnualFeeCollectionTime != null && card.isQualified != "3") formatDate(card.nextAnnualFeeCollectionTime!!) else "--"
-                    )
-                    InfoRow(label = "上次提额日期", value = card.lastTime?.let { formatDate(it) } ?: "--")
-                }
-
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(14.dp))
             }
 
             // 5. 附加权益与备注区块
             CollapsibleDetailSection(
-                title = "卡片属性与备注",
+                title = stringResource(R.string.wallet_detail_notes_section),
                 expanded = benefitSectionExpanded,
                 onExpandedChange = { benefitSectionExpanded = it }
             ) {
                 Column(modifier = Modifier.padding(vertical = 6.dp)) {
-                    Text(if (isDebitCard) "卡片权益" else "核心年费权益", color = if (isDark) TextGray else TextMuted, fontSize = 12.sp)
+                    Text(
+                        text = stringResource(if (isDebitCard) R.string.wallet_detail_equity else R.string.wallet_detail_fee_equity),
+                        color = if (isDark) TextGray else TextMuted,
+                        fontSize = 12.sp
+                    )
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
                         text = displayOrDash(card.equity),
@@ -414,14 +611,14 @@ fun CardDetailScreen(
                         fontSize = 14.sp
                     )
                 }
-                
+
                 HorizontalDivider(
                     color = if (isDark) Color.White.copy(alpha = 0.05f) else Color.Black.copy(alpha = 0.05f),
                     modifier = Modifier.padding(vertical = 4.dp)
                 )
 
                 Column(modifier = Modifier.padding(vertical = 6.dp)) {
-                    Text("卡片备注", color = if (isDark) TextGray else TextMuted, fontSize = 12.sp)
+                    Text(stringResource(R.string.wallet_detail_remark), color = if (isDark) TextGray else TextMuted, fontSize = 12.sp)
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
                         text = displayOrDash(card.remark),
@@ -431,53 +628,36 @@ fun CardDetailScreen(
                 }
             }
 
-            Spacer(modifier = Modifier.height(24.dp))
-
-            DetailSection(title = "安全与管理") {
-                OutlinedButton(
-                    onClick = { showDeleteDialog = true },
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.55f))
-                ) {
-                    Icon(Icons.Filled.Delete, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text("删除这张卡")
-                }
-            }
-
             Spacer(modifier = Modifier.height(32.dp))
         }
     }
 
     // 确认删除警告弹窗
     if (showDeleteDialog) {
+        val deletedToast = stringResource(R.string.wallet_detail_deleted)
         AlertDialog(
             onDismissRequest = { showDeleteDialog = false },
-            title = { Text("确认删除卡片吗？") },
-            text = { Text("删除后，这张卡会从当前设备移除，并在下次同步时同步到云端。") },
+            title = { Text(stringResource(R.string.wallet_detail_delete_title)) },
+            text = { Text(stringResource(R.string.wallet_detail_delete_body)) },
             confirmButton = {
                 TextButton(
                     onClick = {
                         showDeleteDialog = false
-                        
-                        // 1. 级联删除本地沙盒存储的扫描件图片文件，防积攒冗余存储垃圾
                         if (cardImageFile.exists()) {
                             cardImageFile.delete()
                         }
-                        
                         SyncCoordinator.commitCardDelete(context, cardId)
-                        Toast.makeText(context, "卡片已删除", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, deletedToast, Toast.LENGTH_SHORT).show()
                         onBack()
                     },
                     colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
                 ) {
-                    Text("确认删除")
+                    Text(stringResource(R.string.wallet_detail_delete_confirm))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showDeleteDialog = false }) {
-                    Text("取消")
+                    Text(stringResource(R.string.wallet_cancel))
                 }
             }
         )
@@ -530,7 +710,7 @@ fun CardDetailScreen(
                         bitmap != null -> {
                             ZoomableImage(
                                 bitmap = bitmap,
-                                contentDescription = "预览图片 ${page + 1}",
+                                contentDescription = stringResource(R.string.detail_preview_image_cd, page + 1),
                                 onScaleChanged = { scale: Float ->
                                     isZoomed = scale > 1f
                                 },
@@ -546,7 +726,7 @@ fun CardDetailScreen(
                         }
                         else -> {
                             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                Text("图片加载失败", color = MaterialTheme.colorScheme.error)
+                                Text(stringResource(R.string.wallet_detail_media_load_failed), color = MaterialTheme.colorScheme.error)
                             }
                         }
                     }
@@ -567,7 +747,7 @@ fun CardDetailScreen(
                             .size(46.dp)
                             .background(Color.Black.copy(alpha = 0.48f), CircleShape)
                     ) {
-                        Icon(Icons.Filled.ChevronLeft, contentDescription = "上一张", tint = Color.White)
+                        Icon(Icons.Filled.ChevronLeft, contentDescription = stringResource(R.string.detail_prev_image_cd), tint = Color.White)
                     }
 
                     IconButton(
@@ -584,7 +764,7 @@ fun CardDetailScreen(
                             .size(46.dp)
                             .background(Color.Black.copy(alpha = 0.48f), CircleShape)
                     ) {
-                        Icon(Icons.Filled.ChevronRight, contentDescription = "下一张", tint = Color.White)
+                        Icon(Icons.Filled.ChevronRight, contentDescription = stringResource(R.string.detail_next_image_cd), tint = Color.White)
                     }
                 }
 
@@ -633,13 +813,13 @@ fun CardDetailScreen(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
                         imageVector = Icons.Default.Nfc,
-                        contentDescription = "录入",
+                        contentDescription = stringResource(R.string.detail_scan_pending_cd),
                         tint = if (isDark) NeonCyan else GoldPrimary,
                         modifier = Modifier.size(18.dp)
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
-                        text = "检测到您正在录入新卡",
+                        text = stringResource(R.string.detail_scan_pending_title),
                         fontWeight = FontWeight.Bold,
                         fontSize = 14.sp,
                         color = if (isDark) NeonCyan else GoldPrimary
@@ -647,7 +827,7 @@ fun CardDetailScreen(
                 }
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = "是否继续使用刚才扫描的数据录入该新卡表单？",
+                    text = stringResource(R.string.detail_scan_pending_body),
                     fontSize = 12.sp,
                     color = if (isDark) TextGray else TextMuted,
                     textAlign = TextAlign.Center
@@ -659,7 +839,6 @@ fun CardDetailScreen(
                 ) {
                     Button(
                         onClick = {
-                            // 同意继续录入，直接返回表单页，表单 Resume 时会自动代入数据
                             onBack()
                         },
                         colors = ButtonDefaults.buttonColors(
@@ -668,12 +847,11 @@ fun CardDetailScreen(
                         modifier = Modifier.weight(1f),
                         shape = RoundedCornerShape(8.dp)
                     ) {
-                        Text("是，继续录入", fontWeight = FontWeight.Bold)
+                        Text(stringResource(R.string.detail_scan_pending_accept), fontWeight = FontWeight.Bold)
                     }
 
                     OutlinedButton(
                         onClick = {
-                            // 拒绝继续录入，置 rejected 标志为 true，并返回表单页使其 Resume 自动回到之前扫描页
                             CardScanProgressManager.isRejectedFromDetail = true
                             onBack()
                         },
@@ -686,7 +864,7 @@ fun CardDetailScreen(
                         modifier = Modifier.weight(1.3f),
                         shape = RoundedCornerShape(8.dp)
                     ) {
-                        Text("否，拒绝并重扫")
+                        Text(stringResource(R.string.detail_scan_pending_reject))
                     }
                 }
             }
@@ -696,42 +874,75 @@ fun CardDetailScreen(
 }
 
 @Composable
-private fun SensitiveValueRow(
+private fun DetailQuickActionTile(
+    active: Boolean,
     label: String,
-    value: String,
-    visible: Boolean,
-    isDark: Boolean,
-    onToggleVisible: () -> Unit
+    modifier: Modifier = Modifier,
+    dimmed: Boolean = false,
+    icon: @Composable (Color) -> Unit,
+    onClick: () -> Unit
 ) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 10.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
+    val contentTint = when {
+        active -> MaterialTheme.colorScheme.onPrimary
+        dimmed -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f)
+        else -> MaterialTheme.colorScheme.onSurface
+    }
+    Surface(
+        onClick = onClick,
+        modifier = modifier.height(64.dp),
+        shape = RoundedCornerShape(18.dp),
+        color = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
+        border = BorderStroke(
+            1.dp,
+            if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
+        )
     ) {
-        Column(modifier = Modifier.weight(1f)) {
+        Column(
+            modifier = Modifier.fillMaxSize().padding(horizontal = 4.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterVertically)
+        ) {
+            icon(contentTint)
             Text(
                 text = label,
-                color = if (isDark) TextGray else TextMuted,
-                fontSize = 12.sp
-            )
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = value,
-                color = MaterialTheme.colorScheme.onBackground,
-                fontSize = 16.sp,
-                fontWeight = FontWeight.SemiBold,
-                fontFamily = FontFamily.Monospace
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.Medium,
+                color = contentTint,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
         }
+    }
+}
 
-        IconButton(onClick = onToggleVisible) {
-            Icon(
-                imageVector = if (visible) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
-                contentDescription = "${label}可见性",
-                tint = if (isDark) NeonCyan else GoldPrimary
-            )
+@Composable
+private fun DetailCardBox(
+    title: String,
+    trailing: @Composable () -> Unit = {},
+    content: @Composable ColumnScope.() -> Unit
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+    ) {
+        Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                trailing()
+            }
+            DetailDivider(isDark = false)
+            content()
         }
     }
 }
@@ -739,8 +950,8 @@ private fun SensitiveValueRow(
 @Composable
 private fun DetailDivider(isDark: Boolean) {
     HorizontalDivider(
-        color = if (isDark) Color.White.copy(alpha = 0.06f) else Color.Black.copy(alpha = 0.06f),
-        modifier = Modifier.padding(vertical = 4.dp)
+        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (isDark) 0.7f else 0.75f),
+        thickness = 0.8.dp
     )
 }
 
@@ -782,7 +993,7 @@ private fun MediaThumbnail(
                 bitmap != null -> {
                     Image(
                         bitmap = bitmap.asImageBitmap(),
-                        contentDescription = "卡片图片 ${index + 1}",
+                        contentDescription = stringResource(R.string.detail_card_image_cd, index + 1),
                         modifier = Modifier
                             .fillMaxSize()
                             .clip(RoundedCornerShape(9.dp)),
@@ -797,7 +1008,7 @@ private fun MediaThumbnail(
                     )
                 }
                 else -> {
-                    Text("无法预览", color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
+                    Text(stringResource(R.string.wallet_detail_media_unavailable), color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
                 }
             }
 
@@ -810,21 +1021,23 @@ private fun MediaThumbnail(
                 Text("${index + 1}/$total", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
             }
         }
+        val fallbackImageName = stringResource(R.string.detail_image_fallback_name, index + 1)
+        val unknownText = stringResource(R.string.common_unknown)
         Text(
-            text = previewName(preview, index),
+            text = previewName(preview, fallbackImageName),
             color = MaterialTheme.colorScheme.onSurface,
             fontSize = 11.sp,
             maxLines = 1,
             overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
         )
         Text(
-            text = "上传时间 ${formatPreviewUploadTime(preview)}",
+            text = stringResource(R.string.detail_upload_time, formatPreviewUploadTime(preview, unknownText)),
             color = if (isDark) TextGray else TextMuted,
             fontSize = 10.sp,
             maxLines = 1
         )
         Text(
-            text = "文件大小 ${formatFileSize(previewByteSize(preview))}",
+            text = stringResource(R.string.detail_file_size, formatFileSize(previewByteSize(preview))),
             color = if (isDark) TextGray else TextMuted,
             fontSize = 10.sp,
             maxLines = 1
@@ -883,22 +1096,22 @@ fun InfoRow(
 }
 
 private fun formatDate(epochMillis: Long): String {
-    return SimpleDateFormat("yyyy年MM月dd日", java.util.Locale.CHINA).format(Date(epochMillis))
+    return SimpleDateFormat("yyyy-MM-dd", java.util.Locale.getDefault()).format(Date(epochMillis))
 }
 
 private fun formatDateTime(epochMillis: Long): String {
-    return SimpleDateFormat("yyyy年MM月dd日 HH:mm", java.util.Locale.CHINA).format(Date(epochMillis))
+    return SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.getDefault()).format(Date(epochMillis))
 }
 
 private fun copyCardNumberToClipboard(context: android.content.Context, cardNumber: String) {
     val cleanNumber = cardNumber.filter { it.isDigit() }
     if (cleanNumber.isBlank()) {
-        Toast.makeText(context, "暂无可复制的卡号", Toast.LENGTH_SHORT).show()
+        Toast.makeText(context, context.getString(R.string.wallet_detail_copy_empty), Toast.LENGTH_SHORT).show()
         return
     }
 
     val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
-    val clip = android.content.ClipData.newPlainText("银行卡卡号", cleanNumber).apply {
+    val clip = android.content.ClipData.newPlainText(context.getString(R.string.wallet_card_number), cleanNumber).apply {
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
             description.extras = android.os.PersistableBundle().apply {
                 putBoolean(android.content.ClipDescription.EXTRA_IS_SENSITIVE, true)
@@ -906,7 +1119,7 @@ private fun copyCardNumberToClipboard(context: android.content.Context, cardNumb
         }
     }
     clipboard.setPrimaryClip(clip)
-    Toast.makeText(context, "已复制完整卡号", Toast.LENGTH_SHORT).show()
+    Toast.makeText(context, context.getString(R.string.wallet_detail_copied), Toast.LENGTH_SHORT).show()
 }
 
 private fun decodePreviewBitmap(preview: PreviewImage): android.graphics.Bitmap? {
@@ -964,22 +1177,22 @@ fun formatSpacingCardNumber(rawNum: String): String {
 /**
  * 获取年费收取提示
  */
-private fun getAnnualFeeWarningMessage(card: SharedCard): String? {
+private fun getAnnualFeeWarningMessage(context: android.content.Context, card: SharedCard): String? {
     val result = CardReminderRules.annualFeeDetection(card) ?: return null
     return when (result.kind) {
         AnnualFeeDetectionKind.UNQUALIFIED ->
-            "⚠️ 年费未达标：距离扣年费时间还剩 ${result.days} 天，请尽快确认刷卡笔数或额度。"
+            context.getString(R.string.wallet_detail_warn_fee_unqualified, result.days)
         AnnualFeeDetectionKind.WARNING ->
-            "⚠️ 年费即将扣收：${result.days} 天后收取年费，请确认今年是否已经达标。"
+            context.getString(R.string.wallet_detail_warn_fee_upcoming, result.days)
         AnnualFeeDetectionKind.OVERDUE ->
-            "⚠️ 年费已过期：已过 ${result.days} 天，请核对是否已扣费并更新卡片状态。"
+            context.getString(R.string.wallet_detail_warn_fee_overdue, result.days)
     }
 }
 
-private fun getExpiryWarningMessage(card: SharedCard): String? {
+private fun getExpiryWarningMessage(context: android.content.Context, card: SharedCard): String? {
     return when (CardReminderRules.cardExpiryStatus(card.valid)) {
-        CardExpiryStatus.EXPIRED -> "⚠️ 卡片有效期已过期：请确认是否已换发新卡并更新有效期。"
-        CardExpiryStatus.SOON_EXPIRING -> "⚠️ 卡片将在 6 个月内到期：请留意银行换卡进度。"
+        CardExpiryStatus.EXPIRED -> context.getString(R.string.wallet_detail_warn_expired)
+        CardExpiryStatus.SOON_EXPIRING -> context.getString(R.string.wallet_detail_warn_expiring)
         CardExpiryStatus.NORMAL, null -> null
     }
 }
@@ -997,12 +1210,12 @@ private fun previewByteSize(preview: PreviewImage): Long = when (preview) {
     is PreviewImage.LocalFile -> preview.file.length().coerceAtLeast(0L)
 }
 
-private fun previewName(preview: PreviewImage, index: Int): String = when (preview) {
-    is PreviewImage.Asset -> preview.asset.name.ifBlank { preview.asset.source.ifBlank { "图片 ${index + 1}" } }
-    is PreviewImage.LocalFile -> preview.file.name.ifBlank { "图片 ${index + 1}" }
+private fun previewName(preview: PreviewImage, fallbackName: String): String = when (preview) {
+    is PreviewImage.Asset -> preview.asset.name.ifBlank { preview.asset.source.ifBlank { fallbackName } }
+    is PreviewImage.LocalFile -> preview.file.name.ifBlank { fallbackName }
 }
 
-private fun formatPreviewUploadTime(preview: PreviewImage): String {
+private fun formatPreviewUploadTime(preview: PreviewImage, unknownLabel: String): String {
     val rawTimestamp = when (preview) {
         is PreviewImage.Asset -> preview.asset.createdAt
         is PreviewImage.LocalFile -> preview.file.lastModified()
@@ -1012,7 +1225,7 @@ private fun formatPreviewUploadTime(preview: PreviewImage): String {
     } else {
         rawTimestamp
     }
-    return if (timestamp > 0) formatDateTime(timestamp) else "未知"
+    return if (timestamp > 0) formatDateTime(timestamp) else unknownLabel
 }
 
 private fun formatFileSize(bytes: Long): String {

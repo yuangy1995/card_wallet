@@ -8,6 +8,7 @@ import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
+import com.example.creditcard.R
 
 object BiometricAuthHelper {
     private const val AUTHENTICATORS =
@@ -26,24 +27,25 @@ object BiometricAuthHelper {
         val hasIris = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q &&
             packageManager.hasSystemFeature(PackageManager.FEATURE_IRIS)
 
-        return when {
-            hasFingerprint && !hasFace && !hasIris -> "指纹识别"
-            hasFace && !hasFingerprint && !hasIris -> "人脸识别"
-            hasIris && !hasFingerprint && !hasFace -> "虹膜识别"
-            else -> "生物识别"
+        val resId = when {
+            hasFingerprint && !hasFace && !hasIris -> R.string.bio_modality_fingerprint
+            hasFace && !hasFingerprint && !hasIris -> R.string.bio_modality_face
+            hasIris && !hasFingerprint && !hasFace -> R.string.bio_modality_iris
+            else -> R.string.bio_modality_generic
         }
+        return context.getString(resId)
     }
 
-    fun unlockLabel(context: Context): String = "使用${modalityLabel(context)}解锁"
+    fun unlockLabel(context: Context): String = context.getString(R.string.bio_unlock_with, modalityLabel(context))
 
     fun availabilityMessage(context: Context): String {
         val label = modalityLabel(context)
         return when (BiometricManager.from(context.applicationContext).canAuthenticate(AUTHENTICATORS)) {
-            BiometricManager.BIOMETRIC_SUCCESS -> "当前设备支持${label}解锁"
-            BiometricManager.BIOMETRIC_ERROR_NO_HARDWARE -> "当前手机不支持生物识别"
-            BiometricManager.BIOMETRIC_ERROR_HW_UNAVAILABLE -> "生物识别硬件暂不可用"
-            BiometricManager.BIOMETRIC_ERROR_NONE_ENROLLED -> "请先在系统设置中录入可用的生物识别信息"
-            else -> "当前设备暂不支持生物识别解锁"
+            BiometricManager.BIOMETRIC_SUCCESS -> context.getString(R.string.bio_avail_supported, label)
+            BiometricManager.BIOMETRIC_ERROR_NO_HARDWARE -> context.getString(R.string.bio_avail_no_hardware)
+            BiometricManager.BIOMETRIC_ERROR_HW_UNAVAILABLE -> context.getString(R.string.bio_avail_unavailable)
+            BiometricManager.BIOMETRIC_ERROR_NONE_ENROLLED -> context.getString(R.string.bio_avail_none_enrolled)
+            else -> context.getString(R.string.bio_avail_unsupported)
         }
     }
 
@@ -51,7 +53,7 @@ object BiometricAuthHelper {
         activity: FragmentActivity,
         title: String,
         subtitle: String,
-        negativeButtonText: String = "使用数字密码",
+        negativeButtonText: String = activity.getString(R.string.bio_use_pin),
         onSuccess: () -> Unit,
         onError: (String) -> Unit
     ) {

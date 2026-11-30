@@ -1,24 +1,24 @@
 package com.example.creditcard.theme
 
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 
-private val ColorDarkPrimaryContainer = Color(0xFF304852)
-private val ColorDarkOutline = Color(0xFF889BAA)
-private val ColorDarkErrorContainer = Color(0xFF4B2527)
-private val ColorDarkErrorText = Color(0xFFFFDAD7)
-private val ColorLightPrimaryContainer = Color(0xFFE0EAEE)
-private val ColorLightPrimaryText = Color(0xFF243C4B)
-private val ColorLightOutline = Color(0xFF748795)
-private val ColorLightError = Color(0xFFB3261E)
-private val ColorLightErrorContainer = Color(0xFFFFDAD6)
-private val ColorLightErrorText = Color(0xFF410002)
+private val ColorDarkPrimaryContainer = Color(0xFF232834)
+private val ColorDarkOutline = Color(0xFF3A4150)
+private val ColorDarkErrorContainer = Color(0xFF3B191E)
+private val ColorDarkErrorText = Color(0xFFFCA5A5)
+private val ColorLightPrimaryContainer = Color(0xFFE5E7EB)
+private val ColorLightPrimaryText = Color(0xFF111827)
+private val ColorLightOutline = Color(0xFFD1D5DB)
+private val ColorLightError = Color(0xFFDC2626)
+private val ColorLightErrorContainer = Color(0xFFFEF2F2)
+private val ColorLightErrorText = Color(0xFF991B1B)
 
 private val DarkColorScheme = darkColorScheme(
     primary = NeonCyan,
@@ -45,7 +45,7 @@ private val DarkColorScheme = darkColorScheme(
     surfaceContainer = DarkCardBg,
     surfaceContainerHigh = DarkSurfaceVariant,
     surfaceContainerHighest = DarkSurfaceVariant,
-    inverseSurface = LightBg,
+    inverseSurface = LightCardBg,
     inverseOnSurface = TextDark
 )
 
@@ -79,16 +79,15 @@ private val LightColorScheme = lightColorScheme(
 )
 
 private val AppShapes = Shapes(
-    extraSmall = RoundedCornerShape(6.dp),
-    small = RoundedCornerShape(12.dp),
-    medium = RoundedCornerShape(16.dp),
-    large = RoundedCornerShape(24.dp),
+    extraSmall = RoundedCornerShape(8.dp),
+    small = RoundedCornerShape(14.dp),
+    medium = RoundedCornerShape(18.dp),
+    large = RoundedCornerShape(22.dp),
     extraLarge = RoundedCornerShape(28.dp)
 )
 
 /**
- * 信用卡应用全局主题包装器。
- * 深浅色模式使用同一套信息层级和语义颜色。
+ * 卡包全局主题：浅色纯净留白与深色炭黑高对比体系。
  */
 @Composable
 fun CreditCardTheme(

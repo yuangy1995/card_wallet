@@ -77,4 +77,14 @@ class GitHubReleaseTest {
         assertNull(selectAndroidRelease(listOf(invalid), 2))
         assertNull(selectAndroidRelease(listOf(release(3).copy(tag = "android-vnightly-3")), 2))
     }
+
+    @Test fun autoDownloadRespectsToggleAndNetworkPolicy() {
+        assertFalse(shouldAutoDownloadUpdate(false, UpdateDownloadNetwork.WIFI_ONLY, hasWifiOrEthernet = true, hasCellular = true))
+        assertTrue(shouldAutoDownloadUpdate(true, UpdateDownloadNetwork.WIFI_ONLY, hasWifiOrEthernet = true, hasCellular = false))
+        assertFalse(shouldAutoDownloadUpdate(true, UpdateDownloadNetwork.WIFI_ONLY, hasWifiOrEthernet = false, hasCellular = true))
+        assertTrue(shouldAutoDownloadUpdate(true, UpdateDownloadNetwork.WIFI_AND_CELLULAR, hasWifiOrEthernet = false, hasCellular = true))
+        assertFalse(shouldAutoDownloadUpdate(true, UpdateDownloadNetwork.WIFI_AND_CELLULAR, hasWifiOrEthernet = false, hasCellular = false))
+        assertEquals(UpdateDownloadNetwork.WIFI_ONLY, UpdateDownloadNetwork.fromId(null))
+        assertEquals(UpdateDownloadNetwork.WIFI_AND_CELLULAR, UpdateDownloadNetwork.fromId("wifi_and_cellular"))
+    }
 }

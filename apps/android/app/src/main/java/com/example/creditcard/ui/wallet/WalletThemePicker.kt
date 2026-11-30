@@ -2,56 +2,112 @@ package com.example.creditcard.ui.wallet
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.outlined.GridView
+import androidx.compose.material.icons.outlined.Language
+import androidx.compose.material.icons.outlined.Memory
+import androidx.compose.material.icons.outlined.WbSunny
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.creditcard.R
 import com.example.creditcard.utils.AppIconManager
 import com.example.creditcard.utils.AppIconOption
+import com.example.creditcard.utils.AppLanguage
+import com.example.creditcard.utils.AppLanguageManager
 import com.example.creditcard.utils.AppThemeMode
 import com.example.creditcard.utils.ThemeManager
 
+/**
+ * 单行紧凑三态外观模式切换（自动 / 浅色 / 深色）。
+ */
 @Composable
 internal fun WalletThemePicker() {
     val context = LocalContext.current
     val current by ThemeManager.themeMode.collectAsState()
-    Row(Modifier.fillMaxWidth().testTag("wallet_theme_picker"), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        listOf(Triple(AppThemeMode.SYSTEM, R.string.theme_system, Icons.Default.PhoneAndroid),
-            Triple(AppThemeMode.LIGHT, R.string.theme_light, Icons.Default.LightMode),
-            Triple(AppThemeMode.DARK, R.string.theme_dark, Icons.Default.DarkMode)).forEach { (mode, label, icon) ->
-            val checked = current == mode
-            Surface(onClick = { ThemeManager.setThemeMode(context, mode) },
-                modifier = Modifier.weight(1f).semantics { selected = checked }.testTag("wallet_theme_${mode.name}"),
-                shape = RoundedCornerShape(14.dp),
-                color = if (checked) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
-                border = if (checked) BorderStroke(1.dp, MaterialTheme.colorScheme.primary) else null) {
-                Box {
-                    Column(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 14.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                        Icon(icon, null, Modifier.size(22.dp), tint = MaterialTheme.colorScheme.primary)
-                        Text(stringResource(label), style = MaterialTheme.typography.labelMedium,
-                            maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                    if (checked) Surface(modifier = Modifier.align(Alignment.TopEnd).padding(5.dp).size(16.dp),
-                        shape = CircleShape, color = MaterialTheme.colorScheme.primary,
-                        contentColor = MaterialTheme.colorScheme.onPrimary) {
-                        Icon(Icons.Default.Check, stringResource(R.string.selected), Modifier.padding(2.dp))
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 56.dp)
+            .padding(horizontal = 16.dp, vertical = 10.dp)
+            .testTag("wallet_theme_picker"),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(34.dp)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.surfaceVariant),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = Icons.Outlined.WbSunny,
+                contentDescription = null,
+                modifier = Modifier.size(18.dp),
+                tint = MaterialTheme.colorScheme.onSurface
+            )
+        }
+        Text(
+            text = stringResource(R.string.wallet_theme_mode_title),
+            style = MaterialTheme.typography.bodyLarge,
+            fontWeight = FontWeight.Medium,
+            modifier = Modifier.weight(1f),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        Surface(
+            shape = CircleShape,
+            color = MaterialTheme.colorScheme.surfaceVariant
+        ) {
+            Row(
+                modifier = Modifier.padding(3.dp),
+                horizontalArrangement = Arrangement.spacedBy(2.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                listOf(
+                    AppThemeMode.SYSTEM to R.string.wallet_theme_auto_short,
+                    AppThemeMode.LIGHT to R.string.theme_light,
+                    AppThemeMode.DARK to R.string.theme_dark
+                ).forEach { (mode, labelRes) ->
+                    val checked = current == mode
+                    Surface(
+                        onClick = { ThemeManager.setThemeMode(context, mode) },
+                        modifier = Modifier
+                            .semantics { selected = checked }
+                            .testTag("wallet_theme_${mode.name}"),
+                        shape = CircleShape,
+                        color = if (checked) MaterialTheme.colorScheme.surface else Color.Transparent,
+                        shadowElevation = if (checked) 1.dp else 0.dp
+                    ) {
+                        Text(
+                            text = stringResource(labelRes),
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = if (checked) FontWeight.SemiBold else FontWeight.Medium,
+                            color = if (checked) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                        )
                     }
                 }
             }
@@ -60,66 +116,351 @@ internal fun WalletThemePicker() {
 }
 
 /**
- * 应用图标选择器：沿用主题卡片视觉风格，展示 4 套可选图标。
+ * 收起式应用图标行：默认只占一行（右侧显示当前图标缩略图 + 名称），点击后弹出底部抽屉选择 4 套图标。
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun WalletAppIconPicker() {
     val context = LocalContext.current
     val current by AppIconManager.currentIcon.collectAsState()
-    Column(
-        modifier = Modifier.fillMaxWidth().testTag("wallet_app_icon_picker"),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+    var showSheet by remember { mutableStateOf(false) }
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 56.dp)
+            .clickable { showSheet = true }
+            .padding(horizontal = 16.dp, vertical = 10.dp)
+            .testTag("wallet_app_icon_picker"),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        Box(
+            modifier = Modifier
+                .size(34.dp)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.surfaceVariant),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = Icons.Outlined.GridView,
+                contentDescription = null,
+                modifier = Modifier.size(18.dp),
+                tint = MaterialTheme.colorScheme.onSurface
+            )
+        }
         Text(
             text = stringResource(R.string.app_icon_title),
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            style = MaterialTheme.typography.bodyLarge,
+            fontWeight = FontWeight.Medium,
+            modifier = Modifier.weight(1f),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
         )
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            AppIconOption.entries.forEach { option ->
-                val checked = current == option
-                Surface(
-                    onClick = { AppIconManager.setIcon(context, option) },
-                    modifier = Modifier.weight(1f).semantics { selected = checked }.testTag("wallet_icon_${option.id}"),
-                    shape = RoundedCornerShape(14.dp),
-                    color = if (checked) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
-                    border = if (checked) BorderStroke(1.dp, MaterialTheme.colorScheme.primary) else null
+        Image(
+            painter = painterResource(current.previewRes),
+            contentDescription = stringResource(current.labelRes),
+            contentScale = ContentScale.Crop,
+            modifier = Modifier
+                .size(26.dp)
+                .clip(RoundedCornerShape(7.dp))
+        )
+        Text(
+            text = stringResource(current.labelRes),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1
+        )
+        Icon(
+            imageVector = Icons.Rounded.ChevronRight,
+            contentDescription = null,
+            modifier = Modifier.size(18.dp),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+
+    if (showSheet) {
+        ModalBottomSheet(
+            onDismissRequest = { showSheet = false },
+            containerColor = MaterialTheme.colorScheme.surface,
+            shape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp)
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .padding(horizontal = 20.dp)
+                    .padding(bottom = 24.dp)
+                    .testTag("wallet_app_icon_sheet"),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Box {
-                        Column(
-                            Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 10.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            Image(
-                                painter = painterResource(option.previewRes),
-                                contentDescription = stringResource(option.labelRes),
-                                contentScale = ContentScale.Crop,
-                                modifier = Modifier.size(44.dp).clip(RoundedCornerShape(10.dp))
-                            )
-                            Text(
-                                text = stringResource(option.labelRes),
-                                style = MaterialTheme.typography.labelSmall,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                        if (checked) Surface(
-                            modifier = Modifier.align(Alignment.TopEnd).padding(4.dp).size(16.dp),
-                            shape = CircleShape,
-                            color = MaterialTheme.colorScheme.primary,
-                            contentColor = MaterialTheme.colorScheme.onPrimary
-                        ) {
-                            Icon(Icons.Default.Check, stringResource(R.string.selected), Modifier.padding(2.dp))
+                    Text(
+                        text = stringResource(R.string.wallet_app_icon_sheet_title),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.weight(1f)
+                    )
+                    TextButton(onClick = { showSheet = false }) {
+                        Text(stringResource(R.string.wallet_done))
+                    }
+                }
+                AppIconOption.entries.chunked(2).forEach { pair ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        pair.forEach { option ->
+                            val checked = current == option
+                            Surface(
+                                onClick = { AppIconManager.setIcon(context, option) },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .semantics { selected = checked }
+                                    .testTag("wallet_icon_${option.id}"),
+                                shape = RoundedCornerShape(18.dp),
+                                color = if (checked) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.background,
+                                border = BorderStroke(
+                                    if (checked) 1.5.dp else 1.dp,
+                                    if (checked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
+                                )
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(12.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    Image(
+                                        painter = painterResource(option.previewRes),
+                                        contentDescription = stringResource(option.labelRes),
+                                        contentScale = ContentScale.Crop,
+                                        modifier = Modifier.size(42.dp).clip(RoundedCornerShape(11.dp))
+                                    )
+                                    Text(
+                                        text = stringResource(option.labelRes),
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.SemiBold,
+                                        modifier = Modifier.weight(1f),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    if (checked) {
+                                        Surface(
+                                            modifier = Modifier.size(18.dp),
+                                            shape = CircleShape,
+                                            color = MaterialTheme.colorScheme.primary,
+                                            contentColor = MaterialTheme.colorScheme.onPrimary
+                                        ) {
+                                            Icon(
+                                                Icons.Rounded.Check,
+                                                contentDescription = stringResource(R.string.selected),
+                                                modifier = Modifier.padding(2.dp)
+                                            )
+                                        }
+                                    }
+                                }
+                            }
                         }
                     }
                 }
             }
         }
+    }
+}
+
+/**
+ * 自定义显示开关：控制展开卡面上是否展示金属 EMV 芯片与闪付图标。
+ */
+@Composable
+internal fun WalletCardChipToggleRow() {
+    val walletPreferences = rememberWalletPreferences()
+    val checked = walletPreferences.state.showCardChip
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 56.dp)
+            .clickable { walletPreferences.setShowCardChip(!checked) }
+            .padding(horizontal = 16.dp, vertical = 10.dp)
+            .testTag("wallet_chip_toggle"),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(34.dp)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.surfaceVariant),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = Icons.Outlined.Memory,
+                contentDescription = null,
+                modifier = Modifier.size(18.dp),
+                tint = MaterialTheme.colorScheme.onSurface
+            )
+        }
         Text(
-            text = stringResource(R.string.app_icon_hint),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            text = stringResource(R.string.wallet_card_chip_title),
+            style = MaterialTheme.typography.bodyLarge,
+            fontWeight = FontWeight.Medium,
+            modifier = Modifier.weight(1f),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
         )
+        Switch(
+            checked = checked,
+            onCheckedChange = walletPreferences::setShowCardChip,
+            modifier = Modifier.testTag("wallet_chip_switch")
+        )
+    }
+}
+
+/**
+ * 收起式语言切换行：点击弹出底部抽屉，支持跟随系统 / 简体中文 / English。
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun WalletLanguagePicker() {
+    val context = LocalContext.current
+    val current by AppLanguageManager.currentLanguage.collectAsState()
+    var showSheet by remember { mutableStateOf(false) }
+
+    val currentLabelRes = when (current) {
+        AppLanguage.SYSTEM -> R.string.wallet_language_system
+        AppLanguage.ZH -> R.string.wallet_language_zh
+        AppLanguage.EN -> R.string.wallet_language_en
+    }
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 56.dp)
+            .clickable { showSheet = true }
+            .padding(horizontal = 16.dp, vertical = 10.dp)
+            .testTag("wallet_language_picker"),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(34.dp)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.surfaceVariant),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = Icons.Outlined.Language,
+                contentDescription = null,
+                modifier = Modifier.size(18.dp),
+                tint = MaterialTheme.colorScheme.onSurface
+            )
+        }
+        Text(
+            text = stringResource(R.string.wallet_language_title),
+            style = MaterialTheme.typography.bodyLarge,
+            fontWeight = FontWeight.Medium,
+            modifier = Modifier.weight(1f),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        Text(
+            text = stringResource(currentLabelRes),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1
+        )
+        Icon(
+            imageVector = Icons.Rounded.ChevronRight,
+            contentDescription = null,
+            modifier = Modifier.size(18.dp),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+
+    if (showSheet) {
+        ModalBottomSheet(
+            onDismissRequest = { showSheet = false },
+            containerColor = MaterialTheme.colorScheme.surface,
+            shape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp)
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .padding(horizontal = 20.dp)
+                    .padding(bottom = 24.dp)
+                    .testTag("wallet_language_sheet"),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = stringResource(R.string.wallet_language_sheet_title),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.weight(1f)
+                    )
+                    TextButton(onClick = { showSheet = false }) {
+                        Text(stringResource(R.string.wallet_done))
+                    }
+                }
+                listOf(
+                    AppLanguage.SYSTEM to R.string.wallet_language_system,
+                    AppLanguage.ZH to R.string.wallet_language_zh,
+                    AppLanguage.EN to R.string.wallet_language_en
+                ).forEach { (option, titleRes) ->
+                    val checked = current == option
+                    Surface(
+                        onClick = {
+                            showSheet = false
+                            AppLanguageManager.setLanguage(context, option)
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .semantics { selected = checked }
+                            .testTag("wallet_language_${option.id}"),
+                        shape = RoundedCornerShape(16.dp),
+                        color = if (checked) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.background,
+                        border = BorderStroke(
+                            if (checked) 1.5.dp else 1.dp,
+                            if (checked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
+                        )
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Text(
+                                text = stringResource(titleRes),
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier.weight(1f)
+                            )
+                            if (checked) {
+                                Surface(
+                                    modifier = Modifier.size(20.dp),
+                                    shape = CircleShape,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    contentColor = MaterialTheme.colorScheme.onPrimary
+                                ) {
+                                    Icon(
+                                        Icons.Rounded.Check,
+                                        contentDescription = stringResource(R.string.selected),
+                                        modifier = Modifier.padding(2.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 }

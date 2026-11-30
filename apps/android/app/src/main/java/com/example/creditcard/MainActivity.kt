@@ -1,6 +1,7 @@
 package com.example.creditcard
 
 import android.app.PendingIntent
+import android.content.Context
 import android.content.Intent
 import android.nfc.NfcAdapter
 import android.nfc.Tag
@@ -32,6 +33,7 @@ import com.example.creditcard.theme.CreditCardTheme
 import com.example.creditcard.ui.security.SecurityLockScreen
 import com.example.creditcard.ui.security.LocalCardsLoadingScreen
 import com.example.creditcard.utils.AppIconManager
+import com.example.creditcard.utils.AppLanguageManager
 import com.example.creditcard.utils.LocalCardLoadState
 import com.example.creditcard.utils.SecurityLockManager
 import com.example.creditcard.utils.SyncCoordinator
@@ -55,6 +57,10 @@ class MainActivity : FragmentActivity() {
     private var isNfcDispatchEnabled = false
     private var nfcReadJob: Job? = null
 
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppLanguageManager.wrapContext(newBase))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.setFlags(
@@ -62,8 +68,9 @@ class MainActivity : FragmentActivity() {
             WindowManager.LayoutParams.FLAG_SECURE
         )
 
-        // 1. 初始化本地主题、应用图标偏好及数据仓库
+        // 1. 初始化本地主题、语言、应用图标偏好及数据仓库
         ThemeManager.init(this)
+        AppLanguageManager.init(this)
         AppIconManager.init(this)
         SecurityLockManager.init(this)
         if (savedInstanceState == null) {
@@ -193,7 +200,7 @@ class MainActivity : FragmentActivity() {
             return
         }
         if (SecurityLockManager.state.value.locked) {
-            Toast.makeText(this, "请先解锁应用", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, getString(R.string.nfc_unlock_first), Toast.LENGTH_SHORT).show()
             return
         }
         val action = intent.action
@@ -223,22 +230,19 @@ class MainActivity : FragmentActivity() {
                         finishedNotified = true
                         if (cardInfo != null) {
                             val (scannedNo, scannedVal) = cardInfo
-                            // 将读取到的卡号与有效期分发至全局 Flow，带入界面中
                             NfcScannerManager.onCardScanned(scannedNo, scannedVal)
                             val lastFour = scannedNo.filter(Char::isDigit).takeLast(4)
                             val message = if (lastFour.isNotEmpty()) {
-                                "NFC 读卡成功：尾号 $lastFour"
+                                getString(R.string.nfc_read_success_last4, lastFour)
                             } else {
-                                "NFC 读卡成功"
+                                getString(R.string.nfc_read_success)
                             }
                             Toast.makeText(this@MainActivity, message, Toast.LENGTH_SHORT).show()
                         } else {
-                            // 触发未支持卡片全局事件流，使 UI 能展示“暂不支持该卡片”
                             NfcScannerManager.onUnsupportedCardDetected()
-                            // 回退展示原有读取失败 Toast
                             Toast.makeText(
                                 this@MainActivity,
-                                "未读取到银行卡号，请换个角度重新贴近卡片",
+                                getString(R.string.nfc_read_failed),
                                 Toast.LENGTH_SHORT
                             ).show()
                         }
@@ -251,7 +255,7 @@ class MainActivity : FragmentActivity() {
             } else {
                 Toast.makeText(
                     this,
-                    "未读取到银行卡号，请换个角度重新贴近卡片",
+                    getString(R.string.nfc_read_failed),
                     Toast.LENGTH_SHORT
                 ).show()
             }

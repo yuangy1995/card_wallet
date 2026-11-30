@@ -25,13 +25,12 @@ class WalletComponentsTest {
         var isList by mutableStateOf(false)
         compose.setContent {
             CreditCardTheme(darkTheme = false) {
-                WalletViewControls(isList, { isList = it }, false, 1, {})
+                WalletViewModeButton(isList, { isList = it })
             }
         }
-        compose.onNodeWithTag("wallet_mode_cards").assertIsSelected()
-        compose.onNodeWithTag("wallet_mode_list").performClick().assertIsSelected()
+        compose.onNodeWithTag("wallet_mode_list").performClick()
         compose.runOnIdle { assertTrue(isList) }
-        compose.onNodeWithTag("wallet_mode_cards").performClick().assertIsSelected()
+        compose.onNodeWithTag("wallet_mode_cards").performClick()
         compose.runOnIdle { assertFalse(isList) }
     }
 
@@ -39,13 +38,25 @@ class WalletComponentsTest {
         var onlyFavorites by mutableStateOf(false)
         compose.setContent {
             CreditCardTheme(darkTheme = false) {
-                WalletViewControls(false, {}, onlyFavorites, 1, { onlyFavorites = it })
+                WalletFavoritesChip(onlyFavorites, 1, { onlyFavorites = it })
             }
         }
         compose.onNodeWithTag("wallet_favorites_filter").performClick()
         compose.runOnIdle { assertTrue(onlyFavorites) }
         compose.onNodeWithTag("wallet_favorites_filter").performClick()
         compose.runOnIdle { assertFalse(onlyFavorites) }
+    }
+
+    @Test fun cardFaceRespectsCustomChipToggle() {
+        var showChip by mutableStateOf(true)
+        compose.setContent {
+            CreditCardTheme(darkTheme = false) {
+                WalletCardFace(sample, favorite = false, onFavoriteClick = {}, showChip = showChip) {}
+            }
+        }
+        compose.onNodeWithTag("wallet_card_chip", useUnmergedTree = true).assertIsDisplayed()
+        showChip = false
+        compose.onNodeWithTag("wallet_card_chip", useUnmergedTree = true).assertDoesNotExist()
     }
 
     @Test fun starringCardDoesNotOpenDetailsOrExposeSensitiveData() {

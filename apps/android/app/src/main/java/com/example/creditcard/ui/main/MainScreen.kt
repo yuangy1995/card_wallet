@@ -1,5 +1,7 @@
 package com.example.creditcard.ui.main
 
+import com.example.creditcard.utils.DataQualityIssueCode
+import com.example.creditcard.utils.DataQualitySeverity
 import com.example.creditcard.utils.WalletCardRules
 import com.example.creditcard.utils.normalizeBankNameForMatch
 
@@ -23,6 +25,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -37,6 +40,41 @@ import androidx.compose.material.icons.automirrored.filled.EventNote
 import androidx.compose.material.icons.automirrored.filled.HelpOutline
 import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.BarChart
+import androidx.compose.material.icons.outlined.CloudDone
+import androidx.compose.material.icons.outlined.CloudOff
+import androidx.compose.material.icons.outlined.CloudQueue
+import androidx.compose.material.icons.outlined.CreditCard
+import androidx.compose.material.icons.outlined.GridView
+import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Language
+import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.Nfc
+import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.PhotoCamera
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.Shield
+import androidx.compose.material.icons.outlined.Storage
+import androidx.compose.material.icons.outlined.SystemUpdate
+import androidx.compose.material.icons.outlined.VerifiedUser
+import androidx.compose.material.icons.outlined.Vibration
+import androidx.compose.material.icons.rounded.AccountBalanceWallet
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.CloudDone
+import androidx.compose.material.icons.rounded.CloudOff
+import androidx.compose.material.icons.rounded.CloudQueue
+import androidx.compose.material.icons.rounded.CreditCard
+import androidx.compose.material.icons.rounded.GridView
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.Shield
+import androidx.compose.material.icons.rounded.Storage
+import androidx.compose.material.icons.rounded.SystemUpdate
+import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.rounded.VerifiedUser
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -83,6 +121,7 @@ import com.example.creditcard.data.SyncHistoryEntry
 import com.example.creditcard.theme.*
 import com.example.creditcard.ui.components.AppBackButton
 import com.example.creditcard.utils.AppIconManager
+import com.example.creditcard.utils.AppLanguageManager
 import com.example.creditcard.utils.AppStorageManager
 import com.example.creditcard.utils.AppStorageSnapshot
 import com.example.creditcard.utils.AnnualFeeDetectionKind
@@ -159,6 +198,7 @@ private data class ToolMenuItem(
     val title: String,
     val subtitle: String,
     val accent: Color,
+    val badge: String = "",
     val onClick: () -> Unit
 )
 
@@ -226,9 +266,10 @@ fun MainScreen(
         }
     }
     
-    // 卡包搜索状态
+    // 卡包搜索与抽屉状态
     var searchQuery by rememberSaveable { mutableStateOf("") }
     var showCardManagement by remember { mutableStateOf(false) }
+    var showAddCardSheet by remember { mutableStateOf(false) }
     var cardCategoryFilter by rememberSaveable { mutableStateOf("all") }
     val cardListPrefs = remember(context) {
         context.getSharedPreferences(CARD_LIST_PREFS, Context.MODE_PRIVATE)
@@ -243,8 +284,7 @@ fun MainScreen(
     val isCompactView = walletPreferences.state.isList
     val favoriteCardIDs = walletPreferences.state.favorites
     val favoritesOnly = walletPreferences.state.favoritesOnly
-    var showGroupMenu by remember { mutableStateOf(false) }
-    var showSortMenu by remember { mutableStateOf(false) }
+    val showCardChip = walletPreferences.state.showCardChip
     var selectionMode by remember { mutableStateOf(false) }
     var selectedCardIDs by remember { mutableStateOf(setOf<String>()) }
     var showBatchEditor by remember { mutableStateOf(false) }
@@ -300,7 +340,11 @@ fun MainScreen(
     }
     val allVisibleCardsSelected = filteredCards.isNotEmpty() && filteredCards.all { it.id in selectedCardIDs }
 
-    val groupedCards = remember(filteredCards, groupOption, sortOption, calendarDay) {
+    val unsetBankText = stringResource(R.string.bank_unset)
+    val unsetLevelText = stringResource(R.string.wallet_group_unset_level)
+    val unsetCountryText = stringResource(R.string.wallet_group_unset_country)
+
+    val groupedCards = remember(filteredCards, groupOption, sortOption, calendarDay, unsetBankText, unsetLevelText, unsetCountryText) {
         val key = if (sortOption == CardListSortOption.MODIFIED_DESC) "modifyTime" else sortOption.storedValue.replace('_', '-')
         val sortedCards = WalletCardRules.sorted(filteredCards, key, calendarDay)
         if (groupOption == CardListGroupOption.NONE) {
@@ -308,10 +352,10 @@ fun MainScreen(
         } else {
             val grouped = sortedCards.groupBy { card ->
                 when (groupOption) {
-                    CardListGroupOption.BANK -> normalizeBankNameForMatch(card.bank).ifBlank { "未设置银行" }
+                    CardListGroupOption.BANK -> normalizeBankNameForMatch(card.bank).ifBlank { unsetBankText }
                     CardListGroupOption.BRAND -> getCardBrand(card.cardNumber, card.level)
-                    CardListGroupOption.LEVEL -> card.level.ifBlank { "未设置级别" }
-                    CardListGroupOption.COUNTRY -> card.country.ifBlank { "未设置国家/地区" }
+                    CardListGroupOption.LEVEL -> card.level.ifBlank { unsetLevelText }
+                    CardListGroupOption.COUNTRY -> card.country.ifBlank { unsetCountryText }
                     CardListGroupOption.NONE -> ""
                 }
             }
@@ -330,16 +374,16 @@ fun MainScreen(
     if (needsCellularSyncConfirmation) {
         AlertDialog(
             onDismissRequest = SyncCoordinator::cancelCellularSyncConfirmation,
-            title = { Text("当前将使用移动数据进行同步") },
-            text = { Text("同步可能会产生流量费用，请确保流量充足！") },
+            title = { Text(stringResource(R.string.wallet_cellular_sync_title)) },
+            text = { Text(stringResource(R.string.wallet_cellular_sync_body)) },
             confirmButton = {
                 TextButton(onClick = { SyncCoordinator.confirmCellularSync(context) }) {
-                    Text("继续")
+                    Text(stringResource(R.string.wallet_continue))
                 }
             },
             dismissButton = {
                 TextButton(onClick = SyncCoordinator::cancelCellularSyncConfirmation) {
-                    Text("取消")
+                    Text(stringResource(R.string.wallet_cancel))
                 }
             }
         )
@@ -386,8 +430,8 @@ fun MainScreen(
     if (showBatchDeleteConfirmation) {
         AlertDialog(
             onDismissRequest = { showBatchDeleteConfirmation = false },
-            title = { Text("批量删除确认") },
-            text = { Text("将删除已选择的 ${selectedCardIDs.size} 张卡片，并把删除记录同步到其他设备。") },
+            title = { Text(stringResource(R.string.wallet_batch_delete_title)) },
+            text = { Text(stringResource(R.string.wallet_batch_delete_body, selectedCardIDs.size)) },
             confirmButton = {
                 TextButton(
                     onClick = {
@@ -396,77 +440,96 @@ fun MainScreen(
                         selectionMode = false
                         showBatchDeleteConfirmation = false
                     }
-                ) { Text("删除", color = MaterialTheme.colorScheme.error) }
+                ) { Text(stringResource(R.string.wallet_batch_delete), color = MaterialTheme.colorScheme.error) }
             },
             dismissButton = {
-                TextButton(onClick = { showBatchDeleteConfirmation = false }) { Text("取消") }
+                TextButton(onClick = { showBatchDeleteConfirmation = false }) { Text(stringResource(R.string.wallet_cancel)) }
             }
         )
     }
 
+    if (showAddCardSheet) {
+        WalletAddCardSheet(
+            onDismiss = { showAddCardSheet = false },
+            onAddCredit = { onItemClick(CardForm(cardId = null, cardCategory = "credit")) },
+            onAddDebit = { onItemClick(CardForm(cardId = null, cardCategory = "debit")) }
+        )
+    }
+
+    if (showCardManagement) {
+        CardManagementSheet(
+            groupOption = groupOption,
+            sortOption = sortOption,
+            selectionMode = selectionMode,
+            onGroupOptionChange = { groupOption = it },
+            onSortOptionChange = { sortOption = it },
+            onToggleSelectionMode = {
+                selectionMode = !selectionMode
+                if (!selectionMode) selectedCardIDs = emptySet()
+                showCardManagement = false
+            },
+            onDismiss = { showCardManagement = false }
+        )
+    }
+
+    val reminderTotalCount = billingReminderCount + annualReminderCount + expiryReminderCount
+
     Scaffold(
         bottomBar = {
             if (!isSubPage) {
-                NavigationBar(
-                    containerColor = MaterialTheme.colorScheme.surface,
-                    tonalElevation = 0.dp
-                ) {
-                    NavigationBarItem(
-                        selected = selectedTab == 0,
-                        onClick = {
-                            selectedTab = 0
-                            toolsMode = ToolsMode.HOME
-                            settingsMode = SettingsMode.MAIN
-                        },
-                        icon = { Icon(Icons.Filled.Wallet, contentDescription = stringResource(R.string.nav_wallet)) },
-                        label = { Text(stringResource(R.string.nav_wallet)) },
-                        colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = if (isDark) NeonCyan else GoldPrimary,
-                            indicatorColor = (if (isDark) NeonCyan else GoldPrimary).copy(alpha = 0.15f)
+                Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface)) {
+                    HorizontalDivider(thickness = 0.8.dp, color = MaterialTheme.colorScheme.outlineVariant)
+                    NavigationBar(
+                        containerColor = MaterialTheme.colorScheme.surface,
+                        tonalElevation = 0.dp
+                    ) {
+                        val navColors = NavigationBarItemDefaults.colors(
+                            selectedIconColor = MaterialTheme.colorScheme.primary,
+                            selectedTextColor = MaterialTheme.colorScheme.primary,
+                            unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                            unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                            indicatorColor = Color.Transparent
                         )
-                    )
-                    NavigationBarItem(
-                        selected = selectedTab == 1,
-                        onClick = {
-                            selectedTab = 1
-                            toolsMode = ToolsMode.HOME
-                            settingsMode = SettingsMode.MAIN
-                        },
-                        icon = { Icon(Icons.Filled.Handyman, contentDescription = stringResource(R.string.nav_tools)) },
-                        label = { Text(stringResource(R.string.nav_tools)) },
-                        colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = if (isDark) NeonCyan else GoldPrimary,
-                            indicatorColor = (if (isDark) NeonCyan else GoldPrimary).copy(alpha = 0.15f)
+                        NavigationBarItem(
+                            selected = selectedTab == 0,
+                            onClick = {
+                                selectedTab = 0
+                                toolsMode = ToolsMode.HOME
+                                settingsMode = SettingsMode.MAIN
+                            },
+                            icon = { Icon(Icons.Outlined.CreditCard, contentDescription = stringResource(R.string.nav_wallet)) },
+                            label = { Text(stringResource(R.string.nav_wallet), fontWeight = if (selectedTab == 0) FontWeight.SemiBold else FontWeight.Normal) },
+                            colors = navColors
                         )
-                    )
-                    NavigationBarItem(
-                        selected = selectedTab == 2,
-                        onClick = {
-                            selectedTab = 2
-                            toolsMode = ToolsMode.HOME
-                            settingsMode = SettingsMode.MAIN
-                        },
-                        icon = { Icon(Icons.Filled.Settings, contentDescription = stringResource(R.string.nav_settings)) },
-                        label = { Text(stringResource(R.string.nav_settings)) },
-                        colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = if (isDark) NeonCyan else GoldPrimary,
-                            indicatorColor = (if (isDark) NeonCyan else GoldPrimary).copy(alpha = 0.15f)
+                        NavigationBarItem(
+                            selected = selectedTab == 1,
+                            onClick = {
+                                selectedTab = 1
+                                toolsMode = ToolsMode.HOME
+                                settingsMode = SettingsMode.MAIN
+                            },
+                            icon = { Icon(Icons.Outlined.GridView, contentDescription = stringResource(R.string.nav_tools)) },
+                            label = { Text(stringResource(R.string.nav_tools), fontWeight = if (selectedTab == 1) FontWeight.SemiBold else FontWeight.Normal) },
+                            colors = navColors
                         )
-                    )
+                        NavigationBarItem(
+                            selected = selectedTab == 2,
+                            onClick = {
+                                selectedTab = 2
+                                toolsMode = ToolsMode.HOME
+                                settingsMode = SettingsMode.MAIN
+                            },
+                            icon = { Icon(Icons.Outlined.Settings, contentDescription = stringResource(R.string.nav_settings)) },
+                            label = { Text(stringResource(R.string.nav_settings), fontWeight = if (selectedTab == 2) FontWeight.SemiBold else FontWeight.Normal) },
+                            colors = navColors
+                        )
+                    }
                 }
             }
         },
         floatingActionButton = {
-            val count = billingReminderCount + annualReminderCount + expiryReminderCount
-            if (selectedTab == 0 && !selectionMode) {
-                if (cards.isEmpty()) {
-                    WalletAddFab(
-                        onAddCredit = { onItemClick(CardForm(cardId = null, cardCategory = "credit")) },
-                        onAddDebit = { onItemClick(CardForm(cardId = null, cardCategory = "debit")) }
-                    )
-                } else if (count > 0) {
-                    WalletReminderButton(count) { onItemClick(CardReminders) }
-                }
+            if (selectedTab == 0 && !selectionMode && cards.isNotEmpty()) {
+                WalletAddFab(onClick = { showAddCardSheet = true })
             }
         },
         containerColor = MaterialTheme.colorScheme.background
@@ -515,28 +578,16 @@ fun MainScreen(
                                     else if (!syncConfigured) { selectedTab = 2; settingsMode = SettingsMode.WEBDAV }
                                     else SyncCoordinator.requestManualSync(context)
                                 },
-                                onManage = { showCardManagement = !showCardManagement },
-                                onAddCredit = { onItemClick(CardForm(cardId = null, cardCategory = "credit")) },
-                                onAddDebit = { onItemClick(CardForm(cardId = null, cardCategory = "debit")) }
+                                reminderCount = reminderTotalCount,
+                                onOpenReminders = { onItemClick(CardReminders) },
+                                onManage = { showCardManagement = true },
+                                isDark = isDark
                             )
                         }
-                        // 2. 搜寻与管理扩展面板
-                        item(key = "card_management_panel") {
-                            AnimatedVisibility(visible = showCardManagement || selectionMode) {
-                                CardManagementPanel(
-                                    groupOption = groupOption,
-                                    sortOption = sortOption,
-                                    showGroupMenu = showGroupMenu,
-                                    showSortMenu = showSortMenu,
-                                    onShowGroupMenuChange = { showGroupMenu = it },
-                                    onShowSortMenuChange = { showSortMenu = it },
-                                    onGroupOptionChange = { groupOption = it },
-                                    onSortOptionChange = { sortOption = it },
-                                    selectionMode = selectionMode,
-                                    onSelectionModeChange = {
-                                        selectionMode = it
-                                        if (!it) selectedCardIDs = emptySet()
-                                    },
+                        // 多选批量操作条（仅进入多选模式时展示）
+                        item(key = "batch_selection_bar") {
+                            AnimatedVisibility(visible = selectionMode) {
+                                BatchSelectionBar(
                                     selectedCount = selectedCardIDs.size,
                                     allVisibleSelected = allVisibleCardsSelected,
                                     onToggleSelectAll = {
@@ -544,17 +595,25 @@ fun MainScreen(
                                         selectedCardIDs = if (allVisibleCardsSelected) selectedCardIDs - visibleIDs else selectedCardIDs + visibleIDs
                                     },
                                     onBatchEdit = { showBatchEditor = true },
-                                    onBatchDelete = { showBatchDeleteConfirmation = true }
+                                    onBatchDelete = { showBatchDeleteConfirmation = true },
+                                    onExit = {
+                                        selectionMode = false
+                                        selectedCardIDs = emptySet()
+                                    }
                                 )
                             }
                         }
 
-                        // 5. 空状态与展示
+                        // 空状态与展示
                         if (filteredCards.isEmpty()) {
                             item(key = "empty_state", contentType = "empty") {
                                 WalletEmptyState(
-                                    hasCards = cards.isNotEmpty(), favoritesOnly = favoritesOnly,
-                                    onReset = { searchQuery = ""; cardCategoryFilter = "all"; walletPreferences.setFavoritesOnly(false) }
+                                    hasCards = cards.isNotEmpty(),
+                                    favoritesOnly = favoritesOnly,
+                                    onAddClick = { showAddCardSheet = true },
+                                    onSetupSync = { selectedTab = 2; settingsMode = SettingsMode.WEBDAV },
+                                    onReset = { searchQuery = ""; cardCategoryFilter = "all"; walletPreferences.setFavoritesOnly(false) },
+                                    modifier = if (cards.isEmpty()) Modifier.fillParentMaxHeight(0.76f) else Modifier.padding(top = 36.dp)
                                 )
                             }
                         } else {
@@ -564,25 +623,19 @@ fun MainScreen(
                                         Row(
                                             modifier = Modifier
                                                 .fillMaxWidth()
-                                                .padding(horizontal = 16.dp, vertical = 6.dp),
+                                                .padding(horizontal = 20.dp, vertical = 6.dp),
                                             verticalAlignment = Alignment.CenterVertically
                                         ) {
-                                            Box(
-                                                modifier = Modifier
-                                                    .width(4.dp)
-                                                    .height(14.dp)
-                                                    .background(if (isDark) NeonCyan else GoldPrimary, RoundedCornerShape(2.dp))
-                                            )
-                                            Spacer(modifier = Modifier.width(8.dp))
                                             Text(
                                                 text = groupName,
-                                                style = MaterialTheme.typography.titleSmall,
-                                                fontWeight = FontWeight.Bold
+                                                style = MaterialTheme.typography.labelLarge,
+                                                fontWeight = FontWeight.SemiBold,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
                                             )
                                             Spacer(modifier = Modifier.weight(1f))
                                             Text(
                                                 text = stringResource(R.string.cards_count, groupCards.size),
-                                                style = MaterialTheme.typography.labelMedium,
+                                                style = MaterialTheme.typography.labelSmall,
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                                             )
                                         }
@@ -594,12 +647,13 @@ fun MainScreen(
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .padding(horizontal = 16.dp)
-                                            .padding(top = 0.dp,
-                                                bottom = if (index == groupCards.lastIndex) 16.dp else if (selectionMode && !isCompactView) 8.dp else 0.dp)
+                                            .padding(
+                                                top = 0.dp,
+                                                bottom = if (index == groupCards.lastIndex) 16.dp else if (selectionMode && !isCompactView) 8.dp else 0.dp
+                                            )
                                             .zIndex(index.toFloat())
                                     ) {
                                         if (isCompactView) {
-                                            // 简洁模式 (Compact List Mode)
                                             WalletListRow(
                                                 card = card,
                                                 favorite = card.id in favoriteCardIDs,
@@ -621,12 +675,12 @@ fun MainScreen(
                                                 }
                                             )
                                         } else {
-                                            // 丰富模式 (Detailed Card Mode)
                                             WalletCardFace(
                                                 card = card,
                                                 favorite = card.id in favoriteCardIDs,
                                                 onFavoriteClick = { walletPreferences.toggleFavorite(card.id) },
                                                 collapsed = index != groupCards.lastIndex && !selectionMode,
+                                                showChip = showCardChip,
                                                 selectionMode = selectionMode,
                                                 selected = card.id in selectedCardIDs,
                                                 onClick = {
@@ -660,7 +714,7 @@ fun MainScreen(
                             onOpenStats = { toolsMode = ToolsMode.STATS },
                             onStartVerify = {
                                 if (android.nfc.NfcAdapter.getDefaultAdapter(context) == null) {
-                                    Toast.makeText(context, "当前手机不支持 NFC，无法使用快速验卡功能", Toast.LENGTH_LONG).show()
+                                    Toast.makeText(context, context.getString(R.string.verify_nfc_unsupported_toast), Toast.LENGTH_LONG).show()
                                 } else {
                                     verifySessionSeed += 1
                                     toolsMode = ToolsMode.VERIFY_PREFETCH
@@ -727,111 +781,150 @@ fun MainScreen(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun CardManagementPanel(
+private fun CardManagementSheet(
     groupOption: CardListGroupOption,
     sortOption: CardListSortOption,
-    showGroupMenu: Boolean,
-    showSortMenu: Boolean,
-    onShowGroupMenuChange: (Boolean) -> Unit,
-    onShowSortMenuChange: (Boolean) -> Unit,
+    selectionMode: Boolean,
     onGroupOptionChange: (CardListGroupOption) -> Unit,
     onSortOptionChange: (CardListSortOption) -> Unit,
-    selectionMode: Boolean,
-    onSelectionModeChange: (Boolean) -> Unit,
+    onToggleSelectionMode: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        containerColor = MaterialTheme.colorScheme.surface,
+        shape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(horizontal = 20.dp)
+                .padding(bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            Text(
+                text = stringResource(R.string.wallet_manage_sheet_title),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold
+            )
+
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = stringResource(R.string.wallet_manage_group_title),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    CardListGroupOption.entries.forEach { option ->
+                        val active = groupOption == option
+                        Surface(
+                            onClick = { onGroupOptionChange(option) },
+                            shape = CircleShape,
+                            color = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant
+                        ) {
+                            Text(
+                                text = stringResource(option.labelRes),
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Medium,
+                                color = if (active) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
+                            )
+                        }
+                    }
+                }
+            }
+
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = stringResource(R.string.wallet_manage_sort_title),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    CardListSortOption.entries.forEach { option ->
+                        val active = sortOption == option
+                        Surface(
+                            onClick = { onSortOptionChange(option) },
+                            shape = CircleShape,
+                            color = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant
+                        ) {
+                            Text(
+                                text = stringResource(option.labelRes),
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Medium,
+                                color = if (active) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
+                            )
+                        }
+                    }
+                }
+            }
+
+            OutlinedButton(
+                onClick = onToggleSelectionMode,
+                modifier = Modifier.fillMaxWidth().height(46.dp),
+                shape = CircleShape,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+            ) {
+                Icon(
+                    imageVector = if (selectionMode) Icons.Filled.Close else Icons.Filled.Checklist,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = stringResource(
+                        if (selectionMode) R.string.wallet_manage_batch_exit else R.string.wallet_manage_batch_enter
+                    ),
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun BatchSelectionBar(
     selectedCount: Int,
     allVisibleSelected: Boolean,
     onToggleSelectAll: () -> Unit,
     onBatchEdit: () -> Unit,
-    onBatchDelete: () -> Unit
+    onBatchDelete: () -> Unit,
+    onExit: () -> Unit
 ) {
-    Column(
+    Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 4.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+            .padding(horizontal = 16.dp, vertical = 6.dp),
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     ) {
-
         Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            Box(modifier = Modifier.weight(1f)) {
-                OutlinedButton(
-                    onClick = { onShowGroupMenuChange(true) },
-                    modifier = Modifier.fillMaxWidth(),
-                    contentPadding = PaddingValues(horizontal = 10.dp)
-                ) {
-                    Icon(Icons.Filled.ViewAgenda, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(stringResource(groupOption.labelRes), maxLines = 1)
-                }
-                DropdownMenu(expanded = showGroupMenu, onDismissRequest = { onShowGroupMenuChange(false) }) {
-                    CardListGroupOption.entries.forEach { option ->
-                        DropdownMenuItem(
-                            text = { Text(stringResource(option.labelRes)) },
-                            trailingIcon = { if (groupOption == option) Icon(Icons.Filled.Check, contentDescription = null) },
-                            onClick = {
-                                onGroupOptionChange(option)
-                                onShowGroupMenuChange(false)
-                            }
-                        )
-                    }
-                }
+            Text(stringResource(R.string.wallet_batch_selected, selectedCount), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+            TextButton(onClick = onToggleSelectAll) {
+                Text(stringResource(if (allVisibleSelected) R.string.wallet_batch_unselect_all else R.string.wallet_batch_select_all))
             }
-            Box(modifier = Modifier.weight(1f)) {
-                OutlinedButton(
-                    onClick = { onShowSortMenuChange(true) },
-                    modifier = Modifier.fillMaxWidth(),
-                    contentPadding = PaddingValues(horizontal = 10.dp)
-                ) {
-                    Icon(Icons.AutoMirrored.Filled.Sort, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(stringResource(sortOption.labelRes), maxLines = 1)
-                }
-                DropdownMenu(expanded = showSortMenu, onDismissRequest = { onShowSortMenuChange(false) }) {
-                    CardListSortOption.entries.forEach { option ->
-                        DropdownMenuItem(
-                            text = { Text(stringResource(option.labelRes)) },
-                            trailingIcon = { if (sortOption == option) Icon(Icons.Filled.Check, contentDescription = null) },
-                            onClick = {
-                                onSortOptionChange(option)
-                                onShowSortMenuChange(false)
-                            }
-                        )
-                    }
-                }
+            Spacer(modifier = Modifier.weight(1f))
+            TextButton(onClick = onBatchEdit, enabled = selectedCount > 0) { Text(stringResource(R.string.wallet_batch_edit)) }
+            TextButton(onClick = onBatchDelete, enabled = selectedCount > 0) {
+                Text(stringResource(R.string.wallet_batch_delete), color = MaterialTheme.colorScheme.error)
             }
-            OutlinedButton(onClick = { onSelectionModeChange(!selectionMode) }) {
-                Icon(
-                    if (selectionMode) Icons.Filled.Close else Icons.Filled.Checklist,
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp)
-                )
-                Spacer(modifier = Modifier.width(6.dp))
-                Text(if (selectionMode) "退出" else "批量")
-            }
-        }
-
-        if (selectionMode) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(MaterialTheme.colorScheme.primaryContainer, MaterialTheme.shapes.small)
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Text("已选 $selectedCount 张", style = MaterialTheme.typography.labelLarge)
-                TextButton(onClick = onToggleSelectAll) {
-                    Text(if (allVisibleSelected) "取消全选" else "全选")
-                }
-                Spacer(modifier = Modifier.weight(1f))
-                TextButton(onClick = onBatchEdit, enabled = selectedCount > 0) { Text("修改") }
-                TextButton(onClick = onBatchDelete, enabled = selectedCount > 0) {
-                    Text("删除", color = MaterialTheme.colorScheme.error)
-                }
+            IconButton(onClick = onExit, modifier = Modifier.size(34.dp)) {
+                Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.wallet_manage_batch_exit), modifier = Modifier.size(18.dp))
             }
         }
     }
@@ -848,75 +941,103 @@ fun ReminderDetailsPanel(
     val billingItems = remember(cards) { CardReminderRules.billingCycleAlerts(cards) }
     val annualItems = remember(cards) { CardReminderRules.annualFeeAlerts(cards) }
     val expiryItems = remember(cards) { CardReminderRules.cardExpiryAlerts(cards) }
-    val accent = if (isDark) NeonCyan else GoldPrimary
+    val totalCount = billingItems.size + annualItems.size + expiryItems.size
+    var activeFilter by remember { mutableStateOf("all") }
+    val highColor = if (isDark) Color(0xFFFCA5A5) else Color(0xFFDC2626)
+    val highBg = if (isDark) Color(0xFF3B191E) else Color(0xFFFEF2F2)
+    val warnColor = if (isDark) Color(0xFFFDBA74) else Color(0xFFC2410C)
+    val warnBg = if (isDark) Color(0xFF3B2A12) else Color(0xFFFFF7ED)
 
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
             .statusBarsPadding()
+            .navigationBarsPadding()
             .padding(horizontal = 16.dp)
     ) {
+        // 顶部返回按钮 + 居中标题
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = 10.dp),
+            modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            AppBackButton(
-                onClick = onBack,
-                contentDescription = "返回卡包",
-                tint = accent,
-                containerColor = MaterialTheme.colorScheme.surface,
-                borderColor = accent.copy(alpha = 0.34f)
-            )
-            Spacer(modifier = Modifier.width(12.dp))
-            Column {
-                Text("卡片提醒", fontSize = 22.sp, fontWeight = FontWeight.Black)
+            AppBackButton(onClick = onBack, contentDescription = stringResource(R.string.back))
+            Column(
+                modifier = Modifier.weight(1f),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
                 Text(
-                    "还款、账单、年费与有效期",
-                    fontSize = 12.sp,
-                    color = accent,
-                    fontWeight = FontWeight.SemiBold
+                    text = stringResource(R.string.wallet_reminders_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    text = stringResource(R.string.wallet_reminders_total, totalCount),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
+            Spacer(modifier = Modifier.width(48.dp))
         }
 
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            contentPadding = PaddingValues(top = 4.dp, bottom = 28.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
+            // 三分类居中统计卡片（点击可筛选）
             item {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    ReminderCountCard("还款/账单", billingItems.size, Color(0xFFFF5252), Modifier.weight(1f))
-                    ReminderCountCard("年费", annualItems.size, Color(0xFFFF9100), Modifier.weight(1f))
-                    ReminderCountCard("有效期", expiryItems.size, accent, Modifier.weight(1f))
+                    ReminderCountCard(
+                        title = stringResource(R.string.wallet_reminders_billing_short),
+                        count = billingItems.size,
+                        color = highColor,
+                        selected = activeFilter == "billing",
+                        modifier = Modifier.weight(1f),
+                        onClick = { activeFilter = if (activeFilter == "billing") "all" else "billing" }
+                    )
+                    ReminderCountCard(
+                        title = stringResource(R.string.wallet_reminders_annual_short),
+                        count = annualItems.size,
+                        color = warnColor,
+                        selected = activeFilter == "annual",
+                        modifier = Modifier.weight(1f),
+                        onClick = { activeFilter = if (activeFilter == "annual") "all" else "annual" }
+                    )
+                    ReminderCountCard(
+                        title = stringResource(R.string.wallet_reminders_expiry_short),
+                        count = expiryItems.size,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        selected = activeFilter == "expiry",
+                        modifier = Modifier.weight(1f),
+                        onClick = { activeFilter = if (activeFilter == "expiry") "all" else "expiry" }
+                    )
                 }
             }
 
-            if (billingItems.isNotEmpty()) {
+            if ((activeFilter == "all" || activeFilter == "billing") && billingItems.isNotEmpty()) {
                 item {
-                    ReminderGroupCard("还款与账单提醒", Icons.Filled.EventBusy, isDark) {
-                        billingItems.forEach { (card, reminder) ->
-                            val color = if (reminder.kind == BillingCycleReminderKind.REPAYMENT) {
-                                NeonRed
-                            } else {
-                                Color(0xFFFF9100)
+                    ReminderGroupCard(title = stringResource(R.string.wallet_reminders_billing_group), count = billingItems.size) {
+                        billingItems.forEachIndexed { idx, (card, reminder) ->
+                            val isRepay = reminder.kind == BillingCycleReminderKind.REPAYMENT
+                            val localizedTitle = when {
+                                isRepay && reminder.days == 0 -> stringResource(R.string.wallet_reminders_repay_today)
+                                isRepay && reminder.days == 1 -> stringResource(R.string.wallet_reminders_repay_tomorrow)
+                                isRepay -> stringResource(R.string.wallet_reminders_repay_in_days, reminder.days)
+                                reminder.days == 0 -> stringResource(R.string.wallet_reminders_bill_today)
+                                reminder.days == 1 -> stringResource(R.string.wallet_reminders_bill_tomorrow)
+                                else -> stringResource(R.string.wallet_reminders_bill_in_days, reminder.days)
                             }
-                            ReminderDetailRow(
-                                icon = if (reminder.kind == BillingCycleReminderKind.REPAYMENT) {
-                                    Icons.Filled.EventBusy
-                                } else {
-                                    Icons.AutoMirrored.Filled.EventNote
-                                },
-                                color = color,
-                                title = card.bank,
-                                subtitle = card.alias.ifBlank { "未命名卡片" },
-                                detail = reminder.date.toString(),
-                                trailing = reminder.title,
+                            ReminderCardItemRow(
+                                card = card,
+                                subtitle = "${card.alias.ifBlank { stringResource(R.string.credit_cards) }} · ${reminder.date}",
+                                badgeText = localizedTitle,
+                                badgeColor = if (isRepay) highColor else warnColor,
+                                badgeBg = if (isRepay) highBg else warnBg,
+                                showDivider = idx < billingItems.lastIndex,
                                 onClick = { onCardClick(card.id) }
                             )
                         }
@@ -924,41 +1045,66 @@ fun ReminderDetailsPanel(
                 }
             }
 
-            if (annualItems.isNotEmpty()) {
+            if ((activeFilter == "all" || activeFilter == "annual") && annualItems.isNotEmpty()) {
                 item {
-                    ReminderGroupCard("年费提醒", Icons.Filled.PriceCheck, isDark) {
-                        annualItems.forEach { (card, result) ->
-                            val color = when (result.kind) {
-                                AnnualFeeDetectionKind.OVERDUE -> NeonRed
-                                AnnualFeeDetectionKind.UNQUALIFIED -> Color(0xFFFF9100)
-                                AnnualFeeDetectionKind.WARNING -> accent
+                    ReminderGroupCard(title = stringResource(R.string.wallet_reminders_annual_group), count = annualItems.size) {
+                        annualItems.forEachIndexed { idx, (card, result) ->
+                            val (fg, bg) = when (result.kind) {
+                                AnnualFeeDetectionKind.OVERDUE -> highColor to highBg
+                                AnnualFeeDetectionKind.UNQUALIFIED -> warnColor to warnBg
+                                AnnualFeeDetectionKind.WARNING -> MaterialTheme.colorScheme.onSurface to MaterialTheme.colorScheme.surfaceVariant
                             }
-                            val trailing = when (result.kind) {
-                                AnnualFeeDetectionKind.OVERDUE -> "已过 ${result.days} 天"
-                                AnnualFeeDetectionKind.UNQUALIFIED -> "未达标 · 剩 ${result.days} 天"
-                                AnnualFeeDetectionKind.WARNING -> "待确认 · 剩 ${result.days} 天"
+                            val badge = when (result.kind) {
+                                AnnualFeeDetectionKind.OVERDUE -> stringResource(R.string.wallet_reminders_fee_overdue, result.days)
+                                AnnualFeeDetectionKind.UNQUALIFIED -> stringResource(R.string.wallet_reminders_fee_left, result.days)
+                                AnnualFeeDetectionKind.WARNING -> stringResource(R.string.wallet_reminders_fee_confirm, result.days)
                             }
                             Column {
-                                ReminderDetailRow(
-                                    icon = Icons.Filled.PriceCheck,
-                                    color = color,
-                                    title = card.bank,
-                                    subtitle = card.alias.ifBlank { "未命名卡片" },
-                                    detail = "年费 ${card.type} ${card.annualFee}",
-                                    trailing = trailing,
+                                ReminderCardItemRow(
+                                    card = card,
+                                    subtitle = "${card.alias.ifBlank { stringResource(R.string.credit_cards) }} · ${card.type} ${card.annualFee}",
+                                    badgeText = badge,
+                                    badgeColor = fg,
+                                    badgeBg = bg,
+                                    showDivider = false,
                                     onClick = { onCardClick(card.id) }
                                 )
-                                TextButton(
-                                    onClick = { onConfirmAnnualFeeQualified(card) },
-                                    modifier = Modifier.align(Alignment.End)
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(start = 14.dp, end = 14.dp, bottom = 12.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                                    verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Icon(
-                                        Icons.Filled.CheckCircle,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(16.dp)
+                                    OutlinedButton(
+                                        onClick = { onCardClick(card.id) },
+                                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
+                                        modifier = Modifier.height(34.dp),
+                                        shape = CircleShape,
+                                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                                    ) {
+                                        Text(stringResource(R.string.wallet_reminders_view_card), style = MaterialTheme.typography.labelMedium)
+                                    }
+                                    Button(
+                                        onClick = { onConfirmAnnualFeeQualified(card) },
+                                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
+                                        modifier = Modifier.height(34.dp),
+                                        shape = CircleShape,
+                                        colors = ButtonDefaults.buttonColors(
+                                            containerColor = MaterialTheme.colorScheme.primary,
+                                            contentColor = MaterialTheme.colorScheme.onPrimary
+                                        )
+                                    ) {
+                                        Icon(Icons.Rounded.Check, contentDescription = null, modifier = Modifier.size(14.dp))
+                                        Spacer(modifier = Modifier.width(4.dp))
+                                        Text(stringResource(R.string.wallet_reminders_confirm_fee), style = MaterialTheme.typography.labelMedium)
+                                    }
+                                }
+                                if (idx < annualItems.lastIndex) {
+                                    HorizontalDivider(
+                                        modifier = Modifier.padding(horizontal = 14.dp),
+                                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)
                                     )
-                                    Spacer(modifier = Modifier.width(4.dp))
-                                    Text("确认本周期已达标")
                                 }
                             }
                         }
@@ -966,21 +1112,19 @@ fun ReminderDetailsPanel(
                 }
             }
 
-            if (expiryItems.isNotEmpty()) {
+            if ((activeFilter == "all" || activeFilter == "expiry") && expiryItems.isNotEmpty()) {
                 item {
-                    ReminderGroupCard("有效期提醒", Icons.Filled.CreditCardOff, isDark) {
-                        expiryItems.forEach { (card, status) ->
+                    ReminderGroupCard(title = stringResource(R.string.wallet_reminders_expiry_group), count = expiryItems.size) {
+                        expiryItems.forEachIndexed { idx, (card, status) ->
                             val expired = status == CardExpiryStatus.EXPIRED
-                            val color = if (expired) NeonRed else Color(0xFFFF9100)
-                            ReminderDetailRow(
-                                icon = Icons.Filled.CreditCardOff,
-                                color = color,
-                                title = card.bank,
-                                subtitle = card.alias.ifBlank {
-                                    if (card.cardCategory == "debit") "储蓄卡" else "信用卡"
-                                },
-                                detail = "有效期 ${card.valid.ifBlank { "--/--" }}",
-                                trailing = if (expired) "已过期" else "即将到期",
+                            val fallbackLabel = stringResource(if (card.cardCategory == "debit") R.string.debit_cards else R.string.credit_cards)
+                            ReminderCardItemRow(
+                                card = card,
+                                subtitle = "${card.alias.ifBlank { fallbackLabel }} · ${card.valid.ifBlank { "--/--" }}",
+                                badgeText = stringResource(if (expired) R.string.wallet_reminders_expired else R.string.wallet_reminders_expiring_soon),
+                                badgeColor = if (expired) highColor else warnColor,
+                                badgeBg = if (expired) highBg else warnBg,
+                                showDivider = idx < expiryItems.lastIndex,
                                 onClick = { onCardClick(card.id) }
                             )
                         }
@@ -988,22 +1132,35 @@ fun ReminderDetailsPanel(
                 }
             }
 
-            if (billingItems.isEmpty() && annualItems.isEmpty() && expiryItems.isEmpty()) {
+            if (totalCount == 0) {
                 item {
                     Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 80.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
+                        modifier = Modifier.fillMaxWidth().padding(top = 72.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Icon(
-                            Icons.Filled.VerifiedUser,
-                            contentDescription = null,
-                            tint = accent,
-                            modifier = Modifier.size(48.dp)
+                        Surface(
+                            modifier = Modifier.size(56.dp),
+                            shape = RoundedCornerShape(18.dp),
+                            color = MaterialTheme.colorScheme.surface,
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = Icons.Rounded.VerifiedUser,
+                                    contentDescription = null,
+                                    tint = if (isDark) NeonGreen else ForestGreen,
+                                    modifier = Modifier.size(26.dp)
+                                )
+                            }
+                        }
+                        Text(stringResource(R.string.wallet_reminders_empty_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                        Text(
+                            text = stringResource(R.string.wallet_reminders_empty_body),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center
                         )
-                        Spacer(modifier = Modifier.height(12.dp))
-                        Text("暂无卡片提醒", fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -1016,109 +1173,149 @@ private fun ReminderCountCard(
     title: String,
     count: Int,
     color: Color,
-    modifier: Modifier = Modifier
+    selected: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
 ) {
-    Column(
-        modifier = modifier
-            .clip(RoundedCornerShape(12.dp))
-            .background(color.copy(alpha = 0.12f))
-            .padding(vertical = 12.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
+    Surface(
+        onClick = onClick,
+        modifier = modifier,
+        shape = RoundedCornerShape(18.dp),
+        color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
+        border = BorderStroke(
+            1.dp,
+            if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
+        )
     ) {
-        Text("$count", fontSize = 20.sp, fontWeight = FontWeight.Black, color = color)
-        Text(title, fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f))
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(vertical = 14.dp, horizontal = 8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Text(
+                text = count.toString(),
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold,
+                color = if (selected) MaterialTheme.colorScheme.onPrimary else color,
+                textAlign = TextAlign.Center
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = title,
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.Medium,
+                color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                maxLines = 1
+            )
+        }
     }
 }
 
 @Composable
 private fun ReminderGroupCard(
     title: String,
-    icon: ImageVector,
-    isDark: Boolean,
-    initialExpanded: Boolean = true,
+    count: Int,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    var expanded by remember { mutableStateOf(initialExpanded) }
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .background(if (isDark) DarkCardBg else Color.White)
-            .border(
-                1.dp,
-                MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f),
-                RoundedCornerShape(14.dp)
-            )
-            .padding(12.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp)
-    ) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable { expanded = !expanded },
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp))
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(title, fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-            Icon(
-                imageVector = if (expanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
-                contentDescription = if (expanded) "折叠" else "展开",
-                modifier = Modifier.size(20.dp),
-                tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+            Text(
+                text = title,
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.Medium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Text(
+                text = stringResource(R.string.wallet_reminders_items_count, count),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
-        if (expanded) {
-            Spacer(modifier = Modifier.height(4.dp))
-            content()
+        Surface(
+            shape = RoundedCornerShape(20.dp),
+            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        ) {
+            Column(Modifier.fillMaxWidth(), content = content)
         }
     }
 }
 
 @Composable
-private fun ReminderDetailRow(
-    icon: ImageVector,
-    color: Color,
-    title: String,
+private fun ReminderCardItemRow(
+    card: SharedCard,
     subtitle: String,
-    detail: String,
-    trailing: String,
+    badgeText: String,
+    badgeColor: Color,
+    badgeBg: Color,
+    showDivider: Boolean,
     onClick: () -> Unit
 ) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(10.dp))
-            .clickable(onClick = onClick)
-            .padding(horizontal = 8.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(22.dp))
-        Spacer(modifier = Modifier.width(10.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            Text(title, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-            Text(
-                "$subtitle · $detail",
-                fontSize = 10.sp,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.58f),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+    val issuer = remember(card.bank, card.country) { WalletLogoCatalog.match(card.bank, card.country) }
+    val bankName = card.bank.ifBlank { stringResource(R.string.bank_unset) }
+    Column(Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(onClick = onClick)
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .width(40.dp)
+                    .height(34.dp)
+                    .clip(RoundedCornerShape(11.dp))
+                    .background(MaterialTheme.colorScheme.surfaceVariant),
+                contentAlignment = Alignment.Center
+            ) {
+                WalletBankLogo(issuer, bankName, onCard = false, width = 30.dp, height = 24.dp)
+            }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = bankName,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            Surface(shape = CircleShape, color = badgeBg) {
+                Text(
+                    text = badgeText,
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = badgeColor,
+                    maxLines = 1,
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                )
+            }
+            Icon(
+                imageVector = Icons.Rounded.ChevronRight,
+                contentDescription = stringResource(R.string.wallet_reminders_view_card),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(16.dp)
             )
         }
-        Text(
-            trailing,
-            fontSize = 11.sp,
-            fontWeight = FontWeight.Bold,
-            color = color,
-            textAlign = TextAlign.End
-        )
-        Spacer(modifier = Modifier.width(4.dp))
-        Icon(
-            Icons.Filled.ChevronRight,
-            contentDescription = "查看卡片",
-            tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.32f),
-            modifier = Modifier.size(16.dp)
-        )
+        if (showDivider) {
+            HorizontalDivider(
+                modifier = Modifier.padding(start = 64.dp, end = 14.dp),
+                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)
+            )
+        }
     }
 }
 
@@ -1128,6 +1325,7 @@ private fun AndroidBatchEditDialog(
     onDismiss: () -> Unit,
     onApply: (AndroidBatchUpdate) -> Unit
 ) {
+    val context = LocalContext.current
     var updateCategory by remember { mutableStateOf(false) }
     var category by remember { mutableStateOf("credit") }
     var updateStatus by remember { mutableStateOf(false) }
@@ -1142,21 +1340,22 @@ private fun AndroidBatchEditDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("批量修改 $selectedCount 张卡片") },
+        title = { Text(stringResource(R.string.batch_edit_title, selectedCount)) },
         text = {
             Column(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Text("仅启用的字段会被更新。", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Checkbox(updateCategory, onCheckedChange = { updateCategory = it })
-                    Text("更新卡类别")
+                    Text(stringResource(R.string.batch_edit_update_category))
                 }
                 if (updateCategory) {
                     SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                        listOf("credit" to "信用卡", "debit" to "储蓄卡").forEachIndexed { index, item ->
+                        listOf(
+                            "credit" to stringResource(R.string.common_credit_card),
+                            "debit" to stringResource(R.string.common_debit_card)
+                        ).forEachIndexed { index, item ->
                             SegmentedButton(
                                 selected = category == item.first,
                                 onClick = { category = item.first },
@@ -1168,10 +1367,14 @@ private fun AndroidBatchEditDialog(
 
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Checkbox(updateStatus, onCheckedChange = { updateStatus = it })
-                    Text("更新年费状态")
+                    Text(stringResource(R.string.batch_edit_update_fee_status))
                 }
                 if (updateStatus) {
-                    listOf("1" to "已达标", "2" to "未达标", "3" to "终免年费").forEach { item ->
+                    listOf(
+                        "1" to stringResource(R.string.wallet_detail_fee_qualified),
+                        "2" to stringResource(R.string.wallet_detail_fee_unqualified),
+                        "3" to stringResource(R.string.wallet_detail_fee_waived)
+                    ).forEach { item ->
                         Row(
                             modifier = Modifier.fillMaxWidth().clickable { status = item.first },
                             verticalAlignment = Alignment.CenterVertically
@@ -1184,13 +1387,13 @@ private fun AndroidBatchEditDialog(
 
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Checkbox(updateAnnualFee, onCheckedChange = { updateAnnualFee = it })
-                    Text("更新年费金额")
+                    Text(stringResource(R.string.batch_edit_update_fee_amount))
                 }
                 if (updateAnnualFee) {
                     OutlinedTextField(
                         value = annualFeeText,
                         onValueChange = { annualFeeText = it.filter { ch -> ch.isDigit() || ch == '.' } },
-                        label = { Text("年费金额") },
+                        label = { Text(stringResource(R.string.batch_edit_fee_amount_label)) },
                         singleLine = true
                     )
                 }
@@ -1201,7 +1404,7 @@ private fun AndroidBatchEditDialog(
                         onCheckedChange = { updateAnnualDate = it },
                         enabled = !(updateStatus && status == "3")
                     )
-                    Text("更新下次年费日期")
+                    Text(stringResource(R.string.batch_edit_update_fee_date))
                 }
                 if (updateAnnualDate && !(updateStatus && status == "3")) {
                     OutlinedTextField(
@@ -1214,7 +1417,7 @@ private fun AndroidBatchEditDialog(
 
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Checkbox(updateValid, onCheckedChange = { updateValid = it })
-                    Text("更新有效期")
+                    Text(stringResource(R.string.batch_edit_update_valid))
                 }
                 if (updateValid) {
                     OutlinedTextField(
@@ -1236,7 +1439,7 @@ private fun AndroidBatchEditDialog(
                 onClick = {
                     val annualFee = if (updateAnnualFee) annualFeeText.toDoubleOrNull() else null
                     if (updateAnnualFee && annualFee == null) {
-                        errorText = "请输入正确的年费金额"
+                        errorText = context.getString(R.string.batch_edit_err_fee)
                         return@TextButton
                     }
                     val annualTime = if (updateAnnualDate && !(updateStatus && status == "3")) {
@@ -1245,12 +1448,12 @@ private fun AndroidBatchEditDialog(
                         }.getOrNull()
                     } else null
                     if (updateAnnualDate && !(updateStatus && status == "3") && annualTime == null) {
-                        errorText = "下次年费日期格式应为 YYYY-MM-DD"
+                        errorText = context.getString(R.string.batch_edit_err_fee_date)
                         return@TextButton
                     }
                     val normalizedValid = validText.trim()
                     if (updateValid && !Regex("^(0[1-9]|1[0-2])/\\d{2}$").matches(normalizedValid)) {
-                        errorText = "有效期格式应为 MM/YY"
+                        errorText = context.getString(R.string.batch_edit_err_valid)
                         return@TextButton
                     }
                     onApply(
@@ -1263,10 +1466,10 @@ private fun AndroidBatchEditDialog(
                         )
                     )
                 }
-            ) { Text("应用修改") }
+            ) { Text(stringResource(R.string.batch_edit_apply)) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("取消") }
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.wallet_cancel)) }
         }
     )
 }
@@ -1293,45 +1496,68 @@ fun ToolsPanel(
     var draggingOffsetPx by remember { mutableFloatStateOf(0f) }
     val density = LocalDensity.current
     val reorderThresholdPx = with(density) { 82.dp.toPx() }
+    val syncStatus by SyncCoordinator.syncStatus.collectAsState()
+    val bestFreeDays = remember(cards) {
+        cards.filter { it.cardCategory != "debit" }
+            .maxOfOrNull { calculateInterestFreeDays(it) }
+            ?.takeIf { it > 0 }
+    }
+    val diagIssueCount = remember(cards) {
+        CardReminderRules.analyzeDataQuality(cards).size
+    }
+    val statsBadge = if (cards.isNotEmpty()) stringResource(R.string.cards_count, cards.size) else stringResource(R.string.wallet_tools_badge_overview)
+    val usageBadge = bestFreeDays?.let { stringResource(R.string.wallet_tools_badge_days, it) } ?: ""
+    val diagBadge = if (diagIssueCount == 0) stringResource(R.string.wallet_tools_badge_ok) else stringResource(R.string.wallet_tools_badge_issues, diagIssueCount)
+    val syncBadge = when {
+        syncStatus.isSyncing -> stringResource(R.string.wallet_settings_sync_badge_busy)
+        syncStatus.type == "error" -> stringResource(R.string.wallet_settings_sync_badge_error)
+        else -> stringResource(R.string.wallet_tools_badge_latest)
+    }
+
     val allTools = listOf(
         ToolMenuItem(
             id = "stats",
-            icon = Icons.Filled.Analytics,
+            icon = Icons.Outlined.BarChart,
             title = stringResource(R.string.tool_stats),
             subtitle = stringResource(R.string.tool_stats_desc),
             accent = if (isDark) NeonCyan else GoldPrimary,
+            badge = statsBadge,
             onClick = onOpenStats
         ),
         ToolMenuItem(
             id = "verify",
-            icon = Icons.AutoMirrored.Filled.FactCheck,
+            icon = Icons.Outlined.Nfc,
             title = stringResource(R.string.tool_verify),
             subtitle = stringResource(R.string.tool_verify_desc),
             accent = if (isDark) NeonGreen else ForestGreen,
+            badge = "NFC",
             onClick = onStartVerify
         ),
         ToolMenuItem(
             id = "best_usage",
-            icon = Icons.Filled.AutoAwesome,
+            icon = Icons.Outlined.AutoAwesome,
             title = stringResource(R.string.tool_usage),
             subtitle = stringResource(R.string.tool_usage_desc),
             accent = if (isDark) NeonPurple else NavySecondary,
+            badge = usageBadge,
             onClick = onOpenBestUsage
         ),
         ToolMenuItem(
             id = "sync_log",
-            icon = Icons.Filled.History,
+            icon = Icons.Outlined.History,
             title = stringResource(R.string.tool_sync),
             subtitle = stringResource(R.string.tool_sync_desc),
             accent = if (isDark) NeonCyan else GoldPrimary,
+            badge = syncBadge,
             onClick = onOpenSyncHistory
         ),
         ToolMenuItem(
             id = "data_diagnostics",
-            icon = Icons.Filled.ReportProblem,
+            icon = Icons.Outlined.VerifiedUser,
             title = stringResource(R.string.tool_diagnostics),
             subtitle = stringResource(R.string.tool_diagnostics_desc),
             accent = if (isDark) Color(0xFFFF9100) else WarmOrange,
+            badge = diagBadge,
             onClick = onOpenDataDiagnostics
         )
     )
@@ -1354,104 +1580,178 @@ fun ToolsPanel(
     ) {
         Spacer(modifier = Modifier.height(2.dp))
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Column(Modifier.weight(1f)) {
-                Text(stringResource(R.string.nav_tools), style = MaterialTheme.typography.headlineSmall)
-                Spacer(Modifier.height(4.dp))
-                Text(stringResource(R.string.tools_subtitle), style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
+            Text(
+                text = stringResource(R.string.nav_tools),
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.weight(1f)
+            )
 
-            TextButton(onClick = { showCustomizeDialog = true }) {
-                Icon(
-                    imageVector = Icons.Filled.Tune,
-                    contentDescription = "自定义工具列表",
-                    modifier = Modifier.size(17.dp),
-                    tint = if (isDark) NeonCyan else GoldPrimary
+            Surface(
+                onClick = { showCustomizeDialog = true },
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+            ) {
+                Text(
+                    text = stringResource(R.string.customize),
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Medium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp)
                 )
-                Spacer(modifier = Modifier.width(4.dp))
-                Text(stringResource(R.string.customize), fontSize = 14.sp, color = if (isDark) NeonCyan else GoldPrimary)
             }
         }
 
         if (visibleTools.isEmpty()) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(MaterialTheme.colorScheme.surface)
-                    .border(1.dp, (if (isDark) NeonCyan else GoldPrimary).copy(alpha = 0.18f), RoundedCornerShape(14.dp))
-                    .padding(18.dp),
-                contentAlignment = Alignment.Center
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(20.dp),
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
             ) {
                 Text(
-                    text = "暂无显示的工具，可点击右上角自定义恢复显示。",
-                    fontSize = 13.sp,
-                    color = if (isDark) TextGray else TextMuted,
-                    textAlign = TextAlign.Center
+                    text = stringResource(R.string.wallet_tools_empty),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth().padding(20.dp)
                 )
             }
         } else {
             val latestToolOrder by rememberUpdatedState(toolOrder)
             val latestHiddenToolIds by rememberUpdatedState(hiddenToolIds)
-            visibleTools.forEach { tool ->
-                key(tool.id) {
-                    val isDragging = draggingToolId == tool.id
-                    ToolActionTile(
-                        icon = tool.icon,
-                        title = tool.title,
-                        subtitle = tool.subtitle,
-                        accent = tool.accent,
-                        onClick = tool.onClick,
-                        modifier = Modifier
-                            .zIndex(if (isDragging) 1f else 0f)
-                            .graphicsLayer {
-                                translationY = if (isDragging) draggingOffsetPx else 0f
-                                shadowElevation = if (isDragging) 12.dp.toPx() else 0f
-                            }
-                            .pointerInput(tool.id) {
-                                detectDragGesturesAfterLongPress(
-                                    onDragStart = {
-                                        draggingToolId = tool.id
-                                        draggingOffsetPx = 0f
-                                    },
-                                    onDragCancel = {
-                                        draggingToolId = null
-                                        draggingOffsetPx = 0f
-                                    },
-                                    onDragEnd = {
-                                        draggingToolId = null
-                                        draggingOffsetPx = 0f
-                                    },
-                                    onDrag = { change, dragAmount ->
-                                        change.consume()
-                                        if (draggingToolId != tool.id) return@detectDragGesturesAfterLongPress
+            // 严格对齐设计图：统一大圆角白卡片容器 + 内部细腻分隔线（保留长按拖拽排序）
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(20.dp),
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+            ) {
+                Column(Modifier.fillMaxWidth()) {
+                    visibleTools.forEachIndexed { index, tool ->
+                        key(tool.id) {
+                            val isDragging = draggingToolId == tool.id
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .zIndex(if (isDragging) 1f else 0f)
+                                    .graphicsLayer {
+                                        translationY = if (isDragging) draggingOffsetPx else 0f
+                                        shadowElevation = if (isDragging) 10.dp.toPx() else 0f
+                                    }
+                                    .background(MaterialTheme.colorScheme.surface)
+                                    .pointerInput(tool.id) {
+                                        detectDragGesturesAfterLongPress(
+                                            onDragStart = {
+                                                draggingToolId = tool.id
+                                                draggingOffsetPx = 0f
+                                            },
+                                            onDragCancel = {
+                                                draggingToolId = null
+                                                draggingOffsetPx = 0f
+                                            },
+                                            onDragEnd = {
+                                                draggingToolId = null
+                                                draggingOffsetPx = 0f
+                                            },
+                                            onDrag = { change, dragAmount ->
+                                                change.consume()
+                                                if (draggingToolId != tool.id) return@detectDragGesturesAfterLongPress
 
-                                        draggingOffsetPx += dragAmount.y
-                                        val currentOrder = latestToolOrder
-                                        val currentHidden = latestHiddenToolIds
-                                        val currentVisibleIds = normalizeToolMenuOrder(currentOrder).filterNot { it in currentHidden }
-                                        val currentIndex = currentVisibleIds.indexOf(tool.id)
-                                        if (currentIndex == -1) return@detectDragGesturesAfterLongPress
+                                                draggingOffsetPx += dragAmount.y
+                                                val currentOrder = latestToolOrder
+                                                val currentHidden = latestHiddenToolIds
+                                                val currentVisibleIds = normalizeToolMenuOrder(currentOrder).filterNot { it in currentHidden }
+                                                val currentIndex = currentVisibleIds.indexOf(tool.id)
+                                                if (currentIndex == -1) return@detectDragGesturesAfterLongPress
 
-                                        if (draggingOffsetPx > reorderThresholdPx && currentIndex < currentVisibleIds.lastIndex) {
-                                            val nextVisibleOrder = moveListItem(currentVisibleIds, currentIndex, currentIndex + 1)
-                                            val nextOrder = mergeVisibleToolOrder(currentOrder, currentHidden, nextVisibleOrder)
-                                            updateToolMenu(nextOrder = nextOrder)
-                                            draggingOffsetPx -= reorderThresholdPx
-                                        } else if (draggingOffsetPx < -reorderThresholdPx && currentIndex > 0) {
-                                            val nextVisibleOrder = moveListItem(currentVisibleIds, currentIndex, currentIndex - 1)
-                                            val nextOrder = mergeVisibleToolOrder(currentOrder, currentHidden, nextVisibleOrder)
-                                            updateToolMenu(nextOrder = nextOrder)
-                                            draggingOffsetPx += reorderThresholdPx
+                                                if (draggingOffsetPx > reorderThresholdPx && currentIndex < currentVisibleIds.lastIndex) {
+                                                    val nextVisibleOrder = moveListItem(currentVisibleIds, currentIndex, currentIndex + 1)
+                                                    val nextOrder = mergeVisibleToolOrder(currentOrder, currentHidden, nextVisibleOrder)
+                                                    updateToolMenu(nextOrder = nextOrder)
+                                                    draggingOffsetPx -= reorderThresholdPx
+                                                } else if (draggingOffsetPx < -reorderThresholdPx && currentIndex > 0) {
+                                                    val nextVisibleOrder = moveListItem(currentVisibleIds, currentIndex, currentIndex - 1)
+                                                    val nextOrder = mergeVisibleToolOrder(currentOrder, currentHidden, nextVisibleOrder)
+                                                    updateToolMenu(nextOrder = nextOrder)
+                                                    draggingOffsetPx += reorderThresholdPx
+                                                }
+                                            }
+                                        )
+                                    }
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable(onClick = tool.onClick)
+                                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(38.dp)
+                                            .clip(CircleShape)
+                                            .background(MaterialTheme.colorScheme.surfaceVariant),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(
+                                            imageVector = tool.icon,
+                                            contentDescription = tool.title,
+                                            tint = MaterialTheme.colorScheme.onSurface,
+                                            modifier = Modifier.size(19.dp)
+                                        )
+                                    }
+                                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                        Text(
+                                            text = tool.title,
+                                            style = MaterialTheme.typography.titleSmall,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = MaterialTheme.colorScheme.onSurface
+                                        )
+                                        Text(
+                                            text = tool.subtitle,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                    if (tool.badge.isNotBlank()) {
+                                        Surface(
+                                            shape = CircleShape,
+                                            color = MaterialTheme.colorScheme.surfaceVariant
+                                        ) {
+                                            Text(
+                                                text = tool.badge,
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                maxLines = 1,
+                                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp)
+                                            )
                                         }
                                     }
-                                )
+                                    Icon(
+                                        imageVector = Icons.Rounded.ChevronRight,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
+                                if (index < visibleTools.lastIndex) {
+                                    HorizontalDivider(
+                                        modifier = Modifier.padding(start = 66.dp, end = 16.dp),
+                                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)
+                                    )
+                                }
                             }
-                    )
+                        }
+                    }
                 }
             }
         }
@@ -1480,6 +1780,7 @@ fun ToolsPanel(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ToolMenuCustomizeDialog(
     items: List<ToolMenuItem>,
@@ -1491,74 +1792,138 @@ private fun ToolMenuCustomizeDialog(
     onReset: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    AlertDialog(
+    ModalBottomSheet(
         onDismissRequest = onDismiss,
-        title = { Text("自定义工具列表", fontWeight = FontWeight.Bold) },
-        text = {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(max = 420.dp)
-                    .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+        containerColor = MaterialTheme.colorScheme.surface,
+        shape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(horizontal = 20.dp)
+                .padding(bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                items.forEachIndexed { index, item ->
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(if (isDark) DarkBg else LightBg)
-                            .padding(horizontal = 10.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            imageVector = item.icon,
-                            contentDescription = item.title,
-                            tint = item.accent,
-                            modifier = Modifier.size(22.dp)
-                        )
-                        Spacer(modifier = Modifier.width(10.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(item.title, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                Text(
+                    text = stringResource(R.string.tools_customize_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.weight(1f)
+                )
+                TextButton(onClick = onReset) {
+                    Text(
+                        text = stringResource(R.string.tools_customize_reset),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                TextButton(onClick = onDismiss) {
+                    Text(
+                        text = stringResource(R.string.wallet_done),
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+            }
+
+            Surface(
+                shape = RoundedCornerShape(20.dp),
+                color = MaterialTheme.colorScheme.background,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 420.dp)
+                        .verticalScroll(rememberScrollState())
+                ) {
+                    items.forEachIndexed { index, item ->
+                        val visible = item.id !in hiddenIds
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 14.dp, vertical = 11.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(36.dp)
+                                    .clip(CircleShape)
+                                    .background(MaterialTheme.colorScheme.surfaceVariant),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = item.icon,
+                                    contentDescription = item.title,
+                                    tint = if (visible) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
                             Text(
-                                text = if (item.id in hiddenIds) "已隐藏" else "已显示",
-                                fontSize = 11.sp,
-                                color = if (isDark) TextGray else TextMuted
+                                text = item.title,
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                color = if (visible) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Surface(
+                                onClick = { onMove(index, index - 1) },
+                                enabled = index > 0,
+                                shape = CircleShape,
+                                color = MaterialTheme.colorScheme.surface,
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                                modifier = Modifier.size(32.dp)
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        imageVector = Icons.Filled.KeyboardArrowUp,
+                                        contentDescription = stringResource(R.string.tools_customize_move_up),
+                                        tint = if (index > 0) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f),
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
+                            }
+                            Surface(
+                                onClick = { onMove(index, index + 1) },
+                                enabled = index < order.lastIndex,
+                                shape = CircleShape,
+                                color = MaterialTheme.colorScheme.surface,
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                                modifier = Modifier.size(32.dp)
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        imageVector = Icons.Filled.KeyboardArrowDown,
+                                        contentDescription = stringResource(R.string.tools_customize_move_down),
+                                        tint = if (index < order.lastIndex) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f),
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
+                            }
+                            Switch(
+                                checked = visible,
+                                onCheckedChange = { checked -> onVisibilityChange(item.id, checked) }
                             )
                         }
-                        IconButton(
-                            onClick = { onMove(index, index - 1) },
-                            enabled = index > 0,
-                            modifier = Modifier.size(34.dp)
-                        ) {
-                            Icon(Icons.Filled.KeyboardArrowUp, contentDescription = "上移")
+                        if (index < items.lastIndex) {
+                            HorizontalDivider(
+                                modifier = Modifier.padding(start = 60.dp, end = 14.dp),
+                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)
+                            )
                         }
-                        IconButton(
-                            onClick = { onMove(index, index + 1) },
-                            enabled = index < order.lastIndex,
-                            modifier = Modifier.size(34.dp)
-                        ) {
-                            Icon(Icons.Filled.KeyboardArrowDown, contentDescription = "下移")
-                        }
-                        Checkbox(
-                            checked = item.id !in hiddenIds,
-                            onCheckedChange = { checked -> onVisibilityChange(item.id, checked) }
-                        )
                     }
                 }
             }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss) {
-                Text("完成")
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onReset) {
-                Text("恢复默认")
-            }
         }
-    )
+    }
 }
 
 private fun loadToolMenuOrder(context: Context): List<String> {
@@ -1619,45 +1984,6 @@ private fun <T> moveListItem(items: List<T>, fromIndex: Int, toIndex: Int): List
 }
 
 @Composable
-fun ToolActionTile(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    title: String,
-    subtitle: String,
-    accent: Color,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(MaterialTheme.shapes.medium)
-            .clickable { onClick() }
-            .background(MaterialTheme.colorScheme.surface)
-            .padding(horizontal = 12.dp, vertical = 16.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Box(
-            modifier = Modifier
-                .size(44.dp)
-                .clip(CircleShape)
-                .background(accent.copy(alpha = 0.16f)),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(icon, contentDescription = title, tint = accent, modifier = Modifier.size(22.dp))
-        }
-        Spacer(modifier = Modifier.width(14.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onBackground)
-            if (subtitle.isNotBlank()) {
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        }
-        Icon(Icons.Filled.ChevronRight, contentDescription = "进入", tint = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.45f))
-    }
-}
-
-@Composable
 fun SmallMetric(label: String, value: String, unit: String, isDark: Boolean, modifier: Modifier = Modifier) {
     Column(
         modifier = modifier
@@ -1683,13 +2009,13 @@ fun ToolsStatsPanel(cards: List<SharedCard>, isDark: Boolean, onBack: () -> Unit
             val accent = if (isDark) NeonCyan else GoldPrimary
             AppBackButton(
                 onClick = onBack,
-                contentDescription = "返回工具",
+                contentDescription = stringResource(R.string.common_back_to_tools),
                 tint = accent,
                 containerColor = MaterialTheme.colorScheme.surface,
                 borderColor = accent.copy(alpha = 0.34f)
             )
             Spacer(modifier = Modifier.width(12.dp))
-            Text("统计分析", fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.tool_stats), fontSize = 18.sp, fontWeight = FontWeight.Bold)
         }
         AnalyticsPanel(cards = cards, isDark = isDark)
     }
@@ -1716,16 +2042,16 @@ fun DataDiagnosticsPanel(
             val accent = if (isDark) Color(0xFFFF9100) else WarmOrange
             AppBackButton(
                 onClick = onBack,
-                contentDescription = "返回工具",
+                contentDescription = stringResource(R.string.common_back_to_tools),
                 tint = accent,
                 containerColor = MaterialTheme.colorScheme.surface,
                 borderColor = accent.copy(alpha = 0.34f)
             )
             Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
-                Text("数据异常检测", fontSize = 22.sp, fontWeight = FontWeight.Black)
+                Text(stringResource(R.string.diag_title), fontSize = 22.sp, fontWeight = FontWeight.Black)
                 Text(
-                    text = if (issues.isEmpty()) "未发现明显数据异常" else "共发现 ${issues.size} 项需要确认",
+                    text = if (issues.isEmpty()) stringResource(R.string.diag_subtitle_ok) else stringResource(R.string.diag_subtitle_count, issues.size),
                     fontSize = 12.sp,
                     color = accent,
                     fontWeight = FontWeight.SemiBold
@@ -1744,7 +2070,7 @@ fun DataDiagnosticsPanel(
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = "未发现重复卡号、非法账单日/还款日、有效期格式异常或共享额度冲突。",
+                    text = stringResource(R.string.diag_empty_body),
                     fontSize = 13.sp,
                     lineHeight = 19.sp,
                     color = if (isDark) TextGray else TextMuted,
@@ -1753,10 +2079,41 @@ fun DataDiagnosticsPanel(
             }
         } else {
             issues.forEach { issue ->
-                val color = when (issue.severity) {
-                    "严重" -> NeonRed
-                    "警告" -> Color(0xFFFF9100)
-                    else -> if (isDark) NeonCyan else GoldPrimary
+                val color = when (issue.severityLevel) {
+                    DataQualitySeverity.CRITICAL -> NeonRed
+                    DataQualitySeverity.WARNING -> Color(0xFFFF9100)
+                    DataQualitySeverity.INFO -> if (isDark) NeonCyan else GoldPrimary
+                }
+                val severityLabel = when (issue.severityLevel) {
+                    DataQualitySeverity.CRITICAL -> stringResource(R.string.diag_sev_critical)
+                    DataQualitySeverity.WARNING -> stringResource(R.string.diag_sev_warning)
+                    DataQualitySeverity.INFO -> stringResource(R.string.diag_sev_info)
+                }
+                val issueTitle = when (issue.code) {
+                    DataQualityIssueCode.MISSING_NUMBER -> stringResource(R.string.diag_issue_missing_number_title)
+                    DataQualityIssueCode.MISSING_BANK -> stringResource(R.string.diag_issue_missing_bank_title)
+                    DataQualityIssueCode.INVALID_EXPIRY -> stringResource(R.string.diag_issue_invalid_expiry_title)
+                    DataQualityIssueCode.MISSING_BILLING -> stringResource(R.string.diag_issue_missing_billing_title)
+                    DataQualityIssueCode.INVALID_BILL_DAY -> stringResource(R.string.diag_issue_invalid_bill_day_title)
+                    DataQualityIssueCode.INVALID_DUE_DAY -> stringResource(R.string.diag_issue_invalid_due_day_title)
+                    DataQualityIssueCode.MISSING_FEE_DATE -> stringResource(R.string.diag_issue_missing_fee_date_title)
+                    DataQualityIssueCode.DEBIT_HAS_CREDIT_FIELDS -> stringResource(R.string.diag_issue_debit_credit_fields_title)
+                    DataQualityIssueCode.DUPLICATE_NUMBER -> stringResource(R.string.diag_issue_duplicate_number_title)
+                    DataQualityIssueCode.SHARED_LIMIT_MISMATCH -> stringResource(R.string.diag_issue_shared_limit_mismatch_title)
+                    null -> issue.title
+                }
+                val issueDetail = when (issue.code) {
+                    DataQualityIssueCode.MISSING_NUMBER -> stringResource(R.string.diag_issue_missing_number_detail)
+                    DataQualityIssueCode.MISSING_BANK -> stringResource(R.string.diag_issue_missing_bank_detail)
+                    DataQualityIssueCode.INVALID_EXPIRY -> stringResource(R.string.diag_issue_invalid_expiry_detail, issue.arg)
+                    DataQualityIssueCode.MISSING_BILLING -> stringResource(R.string.diag_issue_missing_billing_detail)
+                    DataQualityIssueCode.INVALID_BILL_DAY -> stringResource(R.string.diag_issue_invalid_bill_day_detail)
+                    DataQualityIssueCode.INVALID_DUE_DAY -> stringResource(R.string.diag_issue_invalid_due_day_detail)
+                    DataQualityIssueCode.MISSING_FEE_DATE -> stringResource(R.string.diag_issue_missing_fee_date_detail)
+                    DataQualityIssueCode.DEBIT_HAS_CREDIT_FIELDS -> stringResource(R.string.diag_issue_debit_credit_fields_detail)
+                    DataQualityIssueCode.DUPLICATE_NUMBER,
+                    DataQualityIssueCode.SHARED_LIMIT_MISMATCH -> issue.arg.ifBlank { issue.detail }
+                    null -> issue.detail
                 }
                 Row(
                     modifier = Modifier
@@ -1768,19 +2125,19 @@ fun DataDiagnosticsPanel(
                     verticalAlignment = Alignment.Top
                 ) {
                     Icon(
-                        imageVector = when (issue.severity) {
-                            "严重" -> Icons.Filled.Error
-                            "警告" -> Icons.Filled.ReportProblem
-                            else -> Icons.Filled.Info
+                        imageVector = when (issue.severityLevel) {
+                            DataQualitySeverity.CRITICAL -> Icons.Filled.Error
+                            DataQualitySeverity.WARNING -> Icons.Filled.ReportProblem
+                            DataQualitySeverity.INFO -> Icons.Filled.Info
                         },
-                        contentDescription = issue.severity,
+                        contentDescription = severityLabel,
                         tint = color,
                         modifier = Modifier.size(22.dp)
                     )
                     Spacer(modifier = Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "${issue.severity} · ${issue.title}",
+                            text = "$severityLabel · $issueTitle",
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Bold,
                             color = color
@@ -1791,7 +2148,7 @@ fun DataDiagnosticsPanel(
                         }
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = issue.detail,
+                            text = issueDetail,
                             fontSize = 12.sp,
                             lineHeight = 17.sp,
                             color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.72f)
@@ -1830,24 +2187,21 @@ fun ToolsSyncHistoryPanel(
             val accent = if (isDark) NeonCyan else GoldPrimary
             AppBackButton(
                 onClick = onBack,
-                contentDescription = "返回工具",
+                contentDescription = stringResource(R.string.common_back_to_tools),
                 tint = accent,
                 containerColor = MaterialTheme.colorScheme.surface,
                 borderColor = accent.copy(alpha = 0.34f)
             )
             Spacer(modifier = Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text("同步记录", fontSize = 22.sp, fontWeight = FontWeight.Black)
-                Text(
-                    text = "WebDAV 云端同步记录",
-                    fontSize = 12.sp,
-                    color = if (isDark) NeonCyan else GoldPrimary,
-                    fontWeight = FontWeight.SemiBold
-                )
-            }
+            Text(
+                text = stringResource(R.string.sync_history_title),
+                fontSize = 22.sp,
+                fontWeight = FontWeight.Black,
+                modifier = Modifier.weight(1f)
+            )
         }
 
-        DetailSection(title = "当前同步状态与进度") {
+        DetailSection(title = stringResource(R.string.sync_history_status_section)) {
             SyncProgressBlock(
                 statusMessage = syncStatus.message,
                 isSyncing = syncStatus.isSyncing,
@@ -1863,7 +2217,7 @@ fun ToolsSyncHistoryPanel(
                 isDark = isDark,
                 onCancel = {
                     SyncCoordinator.cancelCurrentSync(context)
-                    Toast.makeText(context, "已请求终止当前同步", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, context.getString(R.string.sync_history_cancel_toast), Toast.LENGTH_SHORT).show()
                 },
                 onRetry = {
                     SyncCoordinator.requestManualSync(context)
@@ -1871,10 +2225,10 @@ fun ToolsSyncHistoryPanel(
             )
         }
 
-        DetailSection(title = "同步历史日志") {
+        DetailSection(title = stringResource(R.string.sync_history_log_section)) {
             if (syncHistory.isEmpty()) {
                 Text(
-                    text = "暂无同步记录。完成一次 WebDAV 同步后，这里会显示上传、下载和卡片变化详情。",
+                    text = stringResource(R.string.sync_history_empty),
                     fontSize = 13.sp,
                     lineHeight = 18.sp,
                     color = if (isDark) TextGray else TextMuted
@@ -1922,7 +2276,7 @@ fun VerifyCloudPrefetchPanel(
             runCatching { SyncCoordinator.loadConfig(context) }
         }
         val config = configResult.getOrElse {
-            failedMessage = "未能读取云同步配置，请检查云同步设置"
+            failedMessage = context.getString(R.string.verify_prefetch_config_error)
             return@LaunchedEffect
         }
         if (!config.isReadyForSync) {
@@ -1938,7 +2292,7 @@ fun VerifyCloudPrefetchPanel(
             status.message.contains("暂停") ||
             status.message.contains("终止")
         if (failed) {
-            failedMessage = status.message
+            failedMessage = localizeSyncMessage(context, status.message)
         } else {
             onReady()
         }
@@ -1958,13 +2312,13 @@ fun VerifyCloudPrefetchPanel(
             val accent = if (isDark) NeonCyan else GoldPrimary
             AppBackButton(
                 onClick = onCancel,
-                contentDescription = "返回工具",
+                contentDescription = stringResource(R.string.common_back_to_tools),
                 tint = accent,
                 containerColor = MaterialTheme.colorScheme.surface,
                 borderColor = accent.copy(alpha = 0.34f)
             )
             Spacer(modifier = Modifier.width(12.dp))
-            Text("快速验卡", fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.tool_verify), fontSize = 18.sp, fontWeight = FontWeight.Bold)
         }
 
         Column(
@@ -1989,14 +2343,14 @@ fun VerifyCloudPrefetchPanel(
                         style = Stroke(width = 4.dp.toPx())
                     )
                 }
-                Icon(Icons.Filled.CloudSync, contentDescription = "同步云端", modifier = Modifier.size(48.dp), tint = if (isDark) NeonCyan else GoldPrimary)
+                Icon(Icons.Filled.CloudSync, contentDescription = stringResource(R.string.verify_prefetch_sync_cd), modifier = Modifier.size(48.dp), tint = if (isDark) NeonCyan else GoldPrimary)
             }
 
             Spacer(modifier = Modifier.height(18.dp))
-            Text("正在从云端获取最新数据", fontSize = 19.sp, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.verify_prefetch_title), fontSize = 19.sp, fontWeight = FontWeight.Bold)
             Spacer(modifier = Modifier.height(8.dp))
             Text(
-                text = failedMessage ?: syncProgress.detail.ifBlank { "确保验卡时使用本机和云端的最新数据" },
+                text = failedMessage ?: syncProgress.detail.ifBlank { stringResource(R.string.verify_prefetch_subtitle) },
                 fontSize = 13.sp,
                 lineHeight = 18.sp,
                 textAlign = TextAlign.Center,
@@ -2007,14 +2361,14 @@ fun VerifyCloudPrefetchPanel(
                 Spacer(modifier = Modifier.height(20.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     OutlinedButton(onClick = { attempt += 1 }) {
-                        Text("重新获取")
+                        Text(stringResource(R.string.verify_prefetch_retry))
                     }
                     Button(onClick = onReady, colors = ButtonDefaults.buttonColors(containerColor = if (isDark) NeonCyan else GoldPrimary)) {
-                        Text("直接进入验卡")
+                        Text(stringResource(R.string.verify_prefetch_skip))
                     }
                 }
                 TextButton(onClick = onCancel) {
-                    Text("取消")
+                    Text(stringResource(R.string.wallet_cancel))
                 }
             }
         }
@@ -2054,7 +2408,7 @@ fun QuickVerifyPanel(
 
     var verifiedRecords by remember { mutableStateOf<List<VerifiedCardRecord>>(emptyList()) }
     var addedDuringVerification by remember { mutableStateOf(setOf<String>()) }
-    var currentMessage by remember { mutableStateOf("等待 NFC 贴卡") }
+    var currentMessage by remember { mutableStateOf(context.getString(R.string.verify_msg_waiting)) }
     var verifyUiState by remember { mutableStateOf(VerifyUiState.WAITING) }
     var currentScannedNumber by remember { mutableStateOf("") }
     var currentScannedValid by remember { mutableStateOf("") }
@@ -2067,23 +2421,20 @@ fun QuickVerifyPanel(
             NfcScannerManager.nfcCardData.collect { (number, valid) ->
                 val cleaned = cleanCardNumber(number)
                 if (cleaned.isBlank()) {
-                    currentMessage = "没有读取到有效卡号，请重新贴近 NFC 感应区"
+                    currentMessage = context.getString(R.string.verify_msg_invalid_number)
                     verifyUiState = VerifyUiState.WAITING
                     return@collect
                 }
                 currentScannedNumber = cleaned
                 currentScannedValid = valid
                 
-                // 1. 进入“读取完成，正在解析数据”阶段
                 verifyUiState = VerifyUiState.PARSING
-                currentMessage = "读取完成，正在解析数据....."
+                currentMessage = context.getString(R.string.verify_msg_parsing)
                 
-                // 2. 模拟高保真数据流解析仪式感延迟
                 kotlinx.coroutines.delay(1200)
                 
-                // 3. 真正执行验卡结果评估
                 if (verifiedRecords.any { it.cardNumber == cleaned }) {
-                    currentMessage = "这张卡刚才已经验过，请继续换卡验证"
+                    currentMessage = context.getString(R.string.verify_msg_already_checked)
                     verifyUiState = VerifyUiState.SUCCESS_EXIST
                     return@collect
                 }
@@ -2092,15 +2443,14 @@ fun QuickVerifyPanel(
                 verifiedRecords = verifiedRecords + VerifiedCardRecord(cleaned, valid, exists)
                 
                 if (exists) {
-                    currentMessage = "解析成功！本地已存在，请继续换卡"
+                    currentMessage = context.getString(R.string.verify_msg_exists)
                     verifyUiState = VerifyUiState.SUCCESS_EXIST
                 } else {
-                    currentMessage = "解析成功！本地未录入这张卡"
+                    currentMessage = context.getString(R.string.verify_msg_missing)
                     verifyUiState = VerifyUiState.SUCCESS_MISSING
                     showMissingDialog = true
                 }
                 
-                // 4. 触发智能震动
                 VibrationUtils.vibrate(context, 120)
             }
         }
@@ -2108,16 +2458,15 @@ fun QuickVerifyPanel(
             NfcScannerManager.nfcReadingState.collect { state ->
                 if (state == "READING") {
                     verifyUiState = VerifyUiState.READING
-                    currentMessage = "正在读取，请勿移动卡片..."
+                    currentMessage = context.getString(R.string.verify_msg_reading)
                 }
             }
         }
         launch {
             NfcScannerManager.nfcUnsupportedCard.collect {
                 verifyUiState = VerifyUiState.ERROR
-                currentMessage = "解析失败，该卡不支持读取"
+                currentMessage = context.getString(R.string.verify_msg_unsupported)
                 
-                // 触发错误短震动两次
                 VibrationUtils.vibratePattern(context, longArrayOf(0, 80, 80, 80))
             }
         }
@@ -2130,7 +2479,7 @@ fun QuickVerifyPanel(
             .toSet() - addedDuringVerification
         if (newlyAdded.isNotEmpty()) {
             addedDuringVerification = addedDuringVerification + newlyAdded
-            currentMessage = "已录入 ${newlyAdded.size} 张刚才未登记的卡，请继续验卡"
+            currentMessage = context.getString(R.string.verify_msg_newly_added, newlyAdded.size)
         }
     }
 
@@ -2146,14 +2495,14 @@ fun QuickVerifyPanel(
             contentAlignment = Alignment.Center
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Icon(Icons.Filled.Nfc, contentDescription = "不支持 NFC", modifier = Modifier.size(56.dp), tint = MaterialTheme.colorScheme.error)
+                Icon(Icons.Filled.Nfc, contentDescription = stringResource(R.string.verify_unsupported_title), modifier = Modifier.size(56.dp), tint = MaterialTheme.colorScheme.error)
                 Spacer(modifier = Modifier.height(14.dp))
-                Text("当前手机不支持 NFC", fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.verify_unsupported_title), fontSize = 20.sp, fontWeight = FontWeight.Bold)
                 Spacer(modifier = Modifier.height(6.dp))
-                Text("无法使用快速验卡功能", color = if (isDark) TextGray else TextMuted)
+                Text(stringResource(R.string.verify_unsupported_body), color = if (isDark) TextGray else TextMuted)
                 Spacer(modifier = Modifier.height(18.dp))
                 Button(onClick = onFinish) {
-                    Text("返回工具")
+                    Text(stringResource(R.string.common_back_to_tools))
                 }
             }
         }
@@ -2172,26 +2521,23 @@ fun QuickVerifyPanel(
                 val accent = if (isDark) NeonCyan else GoldPrimary
                 AppBackButton(
                     onClick = onFinish,
-                    contentDescription = "返回工具",
+                    contentDescription = stringResource(R.string.common_back_to_tools),
                     tint = accent,
                     containerColor = MaterialTheme.colorScheme.surface,
                     borderColor = accent.copy(alpha = 0.34f)
                 )
                 Spacer(modifier = Modifier.width(12.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text("快速验卡", fontSize = 22.sp, fontWeight = FontWeight.Black)
-                    Text(
-                        text = "NFC 模式",
-                        fontSize = 12.sp,
-                        color = if (isDark) NeonCyan else GoldPrimary,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                }
+                Text(
+                    text = stringResource(R.string.tool_verify),
+                    fontSize = 22.sp,
+                    fontWeight = FontWeight.Black,
+                    modifier = Modifier.weight(1f)
+                )
                 OutlinedButton(
                     onClick = { showSummaryDialog = true },
                     shape = RoundedCornerShape(12.dp)
                 ) {
-                    Text("结束")
+                    Text(stringResource(R.string.common_finish))
                 }
             }
 
@@ -2202,7 +2548,7 @@ fun QuickVerifyPanel(
                 uiState = verifyUiState
             )
 
-            DetailSection(title = "当前验卡结果") {
+            DetailSection(title = stringResource(R.string.verify_result_section)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
                         imageVector = when (verifyUiState) {
@@ -2211,7 +2557,7 @@ fun QuickVerifyPanel(
                             VerifyUiState.ERROR -> Icons.Filled.Cancel
                             else -> Icons.Filled.Nfc
                         },
-                        contentDescription = "验卡状态",
+                        contentDescription = stringResource(R.string.verify_status_cd),
                         tint = when (verifyUiState) {
                             VerifyUiState.SUCCESS_MISSING -> if (isDark) NeonRed else WarmOrange
                             VerifyUiState.SUCCESS_EXIST -> if (isDark) NeonGreen else ForestGreen
@@ -2221,20 +2567,14 @@ fun QuickVerifyPanel(
                         modifier = Modifier.size(28.dp)
                     )
                     Spacer(modifier = Modifier.width(10.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = currentMessage,
-                            fontSize = 17.sp,
-                            lineHeight = 22.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onBackground
-                        )
-                        Text(
-                            text = "请将下一张卡贴近手机背面 NFC 感应区",
-                            fontSize = 12.sp,
-                            color = if (isDark) TextGray else TextMuted
-                        )
-                    }
+                    Text(
+                        text = currentMessage,
+                        fontSize = 17.sp,
+                        lineHeight = 22.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onBackground,
+                        modifier = Modifier.weight(1f)
+                    )
                 }
                 if (currentScannedNumber.isNotBlank()) {
                     Spacer(modifier = Modifier.height(12.dp))
@@ -2245,7 +2585,7 @@ fun QuickVerifyPanel(
                             .background(if (isDark) DarkBg else LightBg)
                             .padding(12.dp)
                     ) {
-                        Text("最近读取卡号", fontSize = 11.sp, color = if (isDark) TextGray else TextMuted)
+                        Text(stringResource(R.string.verify_last_number), fontSize = 11.sp, color = if (isDark) TextGray else TextMuted)
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
@@ -2265,37 +2605,38 @@ fun QuickVerifyPanel(
                             ) {
                                 Icon(
                                     imageVector = if (isNumberVisible) Icons.Filled.Visibility else Icons.Filled.VisibilityOff,
-                                    contentDescription = "切换卡号防窥",
+                                    contentDescription = stringResource(R.string.verify_toggle_visibility),
                                     tint = (if (isDark) NeonCyan else GoldPrimary).copy(alpha = 0.8f),
                                     modifier = Modifier.size(16.dp)
                                 )
                             }
                         }
                         if (currentScannedValid.isNotBlank()) {
-                            Text("有效期：$currentScannedValid", fontSize = 12.sp, color = if (isDark) TextGray else TextMuted)
+                            Text(stringResource(R.string.verify_valid_label, currentScannedValid), fontSize = 12.sp, color = if (isDark) TextGray else TextMuted)
                         }
                     }
                 }
             }
 
-            DetailSection(title = "实时验卡统计") {
+            DetailSection(title = stringResource(R.string.verify_stats_section)) {
+                val cardUnit = stringResource(R.string.stats_unit_count)
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                    SmallMetric("已验", "${verifiedRecords.size}", "张", isDark, Modifier.weight(1f))
-                    SmallMetric("本地存在", "$existedCount", "张", isDark, Modifier.weight(1f))
+                    SmallMetric(stringResource(R.string.verify_stat_checked), "${verifiedRecords.size}", cardUnit, isDark, Modifier.weight(1f))
+                    SmallMetric(stringResource(R.string.verify_stat_exists), "$existedCount", cardUnit, isDark, Modifier.weight(1f))
                 }
                 Spacer(modifier = Modifier.height(10.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                    SmallMetric("未录入", "${openMissingNumbers.size}", "张", isDark, Modifier.weight(1f))
-                    SmallMetric("已补录", "${addedDuringVerification.size}", "张", isDark, Modifier.weight(1f))
+                    SmallMetric(stringResource(R.string.verify_stat_missing), "${openMissingNumbers.size}", cardUnit, isDark, Modifier.weight(1f))
+                    SmallMetric(stringResource(R.string.verify_stat_added), "${addedDuringVerification.size}", cardUnit, isDark, Modifier.weight(1f))
                 }
                 if (addedDuringVerification.isNotEmpty()) {
                     Spacer(modifier = Modifier.height(10.dp))
-                    Text("本次验卡过程中已补录 ${addedDuringVerification.size} 张", color = if (isDark) NeonGreen else ForestGreen, fontSize = 12.sp)
+                    Text(stringResource(R.string.verify_added_note, addedDuringVerification.size), color = if (isDark) NeonGreen else ForestGreen, fontSize = 12.sp)
                 }
             }
 
             if (openMissingNumbers.isNotEmpty()) {
-                DetailSection(title = "⚠️ 未录入卡号") {
+                DetailSection(title = stringResource(R.string.verify_missing_section)) {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         openMissingNumbers.forEach { number ->
                             Row(
@@ -2306,7 +2647,7 @@ fun QuickVerifyPanel(
                                     .padding(horizontal = 12.dp, vertical = 10.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Icon(Icons.Filled.CreditCardOff, contentDescription = "未录入", tint = if (isDark) NeonRed else WarmOrange, modifier = Modifier.size(18.dp))
+                                Icon(Icons.Filled.CreditCardOff, contentDescription = stringResource(R.string.verify_stat_missing), tint = if (isDark) NeonRed else WarmOrange, modifier = Modifier.size(18.dp))
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text(if (isNumberVisible) formatSpacingCardNumber(number) else formatMaskedCardNumber(number), fontFamily = FontFamily.Monospace, fontSize = 14.sp, modifier = Modifier.weight(1f))
                             }
@@ -2322,8 +2663,11 @@ fun QuickVerifyPanel(
     if (showMissingDialog) {
         AlertDialog(
             onDismissRequest = { showMissingDialog = false },
-            title = { Text("本地未录入这张卡") },
-            text = { Text("卡号 ${if (isNumberVisible) formatSpacingCardNumber(currentScannedNumber) else formatMaskedCardNumber(currentScannedNumber)} 不在本地数据中。可以现在录入，也可以继续验卡。") },
+            title = { Text(stringResource(R.string.verify_missing_dialog_title)) },
+            text = {
+                val formatted = if (isNumberVisible) formatSpacingCardNumber(currentScannedNumber) else formatMaskedCardNumber(currentScannedNumber)
+                Text(stringResource(R.string.verify_missing_dialog_body, formatted))
+            },
             confirmButton = {
                 TextButton(
                     onClick = {
@@ -2331,12 +2675,12 @@ fun QuickVerifyPanel(
                         onAddCard(currentScannedNumber, currentScannedValid)
                     }
                 ) {
-                    Text("现在录入")
+                    Text(stringResource(R.string.verify_missing_add_now))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showMissingDialog = false }) {
-                    Text("继续验卡")
+                    Text(stringResource(R.string.verify_continue))
                 }
             }
         )
@@ -2345,20 +2689,26 @@ fun QuickVerifyPanel(
     if (showSummaryDialog) {
         AlertDialog(
             onDismissRequest = { showSummaryDialog = false },
-            title = { Text("验卡完成") },
+            title = { Text(stringResource(R.string.verify_summary_title)) },
             text = {
                 Text(
-                    "本次验卡 ${verifiedRecords.size} 张；本地已存在 $existedCount 张；未录入 ${missingNumbers.size} 张；验卡过程中已添加 ${addedDuringVerification.size} 张。"
+                    stringResource(
+                        R.string.verify_summary_body,
+                        verifiedRecords.size,
+                        existedCount,
+                        missingNumbers.size,
+                        addedDuringVerification.size
+                    )
                 )
             },
             confirmButton = {
                 TextButton(onClick = onFinish) {
-                    Text("完成")
+                    Text(stringResource(R.string.wallet_done))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showSummaryDialog = false }) {
-                    Text("继续验卡")
+                    Text(stringResource(R.string.verify_continue))
                 }
             }
         )
@@ -2454,7 +2804,7 @@ fun NfcVerifyHero(
                         VerifyUiState.SUCCESS_EXIST, VerifyUiState.SUCCESS_MISSING -> {
                             Icon(
                                 imageVector = Icons.Filled.Check,
-                                contentDescription = "成功",
+                                contentDescription = stringResource(R.string.verify_hero_success_cd),
                                 tint = accent,
                                 modifier = Modifier.size(42.dp)
                             )
@@ -2462,7 +2812,7 @@ fun NfcVerifyHero(
                         VerifyUiState.ERROR -> {
                             Icon(
                                 imageVector = Icons.Filled.Close,
-                                contentDescription = "失败",
+                                contentDescription = stringResource(R.string.verify_hero_failed_cd),
                                 tint = accent,
                                 modifier = Modifier.size(42.dp)
                             )
@@ -2470,7 +2820,7 @@ fun NfcVerifyHero(
                         else -> {
                             Icon(
                                 imageVector = if (hasReadCard) Icons.Filled.CreditCard else Icons.Filled.Nfc,
-                                contentDescription = "NFC 验卡",
+                                contentDescription = stringResource(R.string.verify_hero_nfc_cd),
                                 tint = accent,
                                 modifier = Modifier.size(42.dp)
                             )
@@ -2487,13 +2837,6 @@ fun NfcVerifyHero(
                 fontWeight = FontWeight.Black,
                 textAlign = TextAlign.Center,
                 color = MaterialTheme.colorScheme.onBackground
-            )
-            Spacer(modifier = Modifier.height(6.dp))
-            Text(
-                text = "仅使用真实 NFC 读取结果，不再启用相机验卡",
-                fontSize = 12.sp,
-                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.62f),
-                textAlign = TextAlign.Center
             )
         }
     }
@@ -2512,18 +2855,18 @@ private fun cleanCardNumber(value: String): String = value.filter { it.isDigit()
 fun AnalyticsPanel(cards: List<SharedCard>, isDark: Boolean) {
     if (cards.isEmpty()) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Text(text = "暂无卡片数据，无法进行财务统计分析", color = if (isDark) TextGray else TextMuted, fontSize = 14.sp)
+            Text(text = stringResource(R.string.stats_empty), color = if (isDark) TextGray else TextMuted, fontSize = 14.sp)
         }
         return
     }
 
+    val currencyUnset = stringResource(R.string.common_currency_unset)
     val creditCards = remember(cards) { cards.filter { it.cardCategory != "debit" } }
     val debitCards = remember(cards) { cards.filter { it.cardCategory == "debit" } }
     val debitCountryCount = remember(debitCards) { debitCards.map { it.country.trim() }.filter { it.isNotBlank() }.distinct().size }
     val debitBankCount = remember(debitCards) { debitCards.map { normalizeBankNameForMatch(it.bank) }.filter { it.isNotBlank() }.distinct().size }
     val debitCurrencyCount = remember(debitCards) { debitCards.map { it.type.trim().uppercase() }.filter { it.isNotBlank() }.distinct().size }
 
-    // Keep independent amounts and region/bank/currency pools separate.
     val currencySummary = remember(creditCards) {
         val totals = WalletCardRules.creditLimits(creditCards)
         creditCards.groupBy { WalletCardRules.currency(it) }.mapValues { (currency, group) ->
@@ -2531,7 +2874,6 @@ fun AnalyticsPanel(cards: List<SharedCard>, isDark: Boolean) {
         }.toSortedMap()
     }
 
-    // B. 还款/账单、年费与有效期提醒，规则与 Web/macOS/iOS 对齐，呈现保持移动端非阻塞列表
     val billingAlerts = remember(creditCards) {
         CardReminderRules.billingCycleAlerts(creditCards)
     }
@@ -2545,14 +2887,12 @@ fun AnalyticsPanel(cards: List<SharedCard>, isDark: Boolean) {
         CardReminderRules.cardExpiryStats(cards)
     }
 
-    // C. 共享额度组看板数据
-    val sharedLimitGroups = remember(creditCards) {
+    val sharedLimitGroups = remember(creditCards, currencyUnset) {
         creditCards.filter { it.isSharedLimit && it.bank.isNotEmpty() }
-            .groupBy { "${WalletCardRules.pool(it).country} · ${WalletCardRules.pool(it).bank} · ${WalletCardRules.currency(it).ifEmpty { "未设置币种" }}" }
+            .groupBy { "${WalletCardRules.pool(it).country} · ${WalletCardRules.pool(it).bank} · ${WalletCardRules.currency(it).ifEmpty { currencyUnset }}" }
             .filter { it.value.size > 1 }
     }
 
-    // D. 共享额度组折叠状态控制 (第 6 点)
     var expandedGroups by remember { mutableStateOf(setOf<String>()) }
 
     Column(
@@ -2564,34 +2904,36 @@ fun AnalyticsPanel(cards: List<SharedCard>, isDark: Boolean) {
     ) {
         Spacer(modifier = Modifier.height(6.dp))
 
-        DetailSection(title = "卡包概览", isCollapsible = true) {
+        DetailSection(title = stringResource(R.string.stats_overview), isCollapsible = true) {
+            val countUnit = stringResource(R.string.stats_unit_count)
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                SmallMetric("全部", "${cards.size}", "张", isDark, Modifier.weight(1f))
-                SmallMetric("信用卡", "${creditCards.size}", "张", isDark, Modifier.weight(1f))
-                SmallMetric("储蓄卡", "${debitCards.size}", "张", isDark, Modifier.weight(1f))
+                SmallMetric(stringResource(R.string.stats_metric_all), "${cards.size}", countUnit, isDark, Modifier.weight(1f))
+                SmallMetric(stringResource(R.string.stats_metric_credit), "${creditCards.size}", countUnit, isDark, Modifier.weight(1f))
+                SmallMetric(stringResource(R.string.stats_metric_debit), "${debitCards.size}", countUnit, isDark, Modifier.weight(1f))
             }
             if (debitCards.isNotEmpty()) {
                 Spacer(modifier = Modifier.height(10.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                    SmallMetric("储蓄卡国家/地区", "$debitCountryCount", "个", isDark, Modifier.weight(1f))
-                    SmallMetric("储蓄卡银行", "$debitBankCount", "家", isDark, Modifier.weight(1f))
-                    SmallMetric("储蓄卡币种", "$debitCurrencyCount", "种", isDark, Modifier.weight(1f))
+                    SmallMetric(stringResource(R.string.stats_metric_debit_countries), "$debitCountryCount", stringResource(R.string.stats_unit_count), isDark, Modifier.weight(1f))
+                    SmallMetric(stringResource(R.string.stats_metric_debit_banks), "$debitBankCount", stringResource(R.string.stats_unit_banks), isDark, Modifier.weight(1f))
+                    SmallMetric(stringResource(R.string.stats_metric_debit_currencies), "$debitCurrencyCount", stringResource(R.string.stats_unit_currencies), isDark, Modifier.weight(1f))
                 }
             }
             if (billingAlerts.isNotEmpty() || feeAlerts.isNotEmpty() || expiryAlerts.isNotEmpty()) {
                 Spacer(modifier = Modifier.height(10.dp))
+                val itemUnit = stringResource(R.string.stats_unit_items)
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                    SmallMetric("还款/账单提醒", "${billingAlerts.size}", "项", isDark, Modifier.weight(1f))
-                    SmallMetric("年费提醒", "${feeAlerts.size}", "项", isDark, Modifier.weight(1f))
-                    SmallMetric("有效期提醒", "${expiryAlerts.size}", "项", isDark, Modifier.weight(1f))
+                    SmallMetric(stringResource(R.string.stats_metric_billing_alerts), "${billingAlerts.size}", itemUnit, isDark, Modifier.weight(1f))
+                    SmallMetric(stringResource(R.string.stats_metric_fee_alerts), "${feeAlerts.size}", itemUnit, isDark, Modifier.weight(1f))
+                    SmallMetric(stringResource(R.string.stats_metric_expiry_alerts), "${expiryAlerts.size}", itemUnit, isDark, Modifier.weight(1f))
                 }
             }
         }
 
         if (creditCards.isEmpty()) {
-            DetailSection(title = "信用卡统计", isCollapsible = true) {
+            DetailSection(title = stringResource(R.string.stats_credit_section), isCollapsible = true) {
                 Text(
-                    text = "当前卡包仅包含储蓄卡，信用额度、年费和免息期统计不适用。",
+                    text = stringResource(R.string.stats_debit_only_hint),
                     fontSize = 13.sp,
                     lineHeight = 18.sp,
                     color = if (isDark) TextGray else TextMuted
@@ -2600,15 +2942,13 @@ fun AnalyticsPanel(cards: List<SharedCard>, isDark: Boolean) {
             Spacer(modifier = Modifier.height(30.dp))
         } else {
 
-        // 不同币种的金额不能直接比较占比；环形图显示各币种的卡片数量。
-        DetailSection(title = "币种卡片数量分布", isCollapsible = true) {
+        DetailSection(title = stringResource(R.string.stats_currency_dist), isCollapsible = true) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                // 左侧环形图
                 Box(
                     modifier = Modifier
                         .size(130.dp)
@@ -2618,8 +2958,6 @@ fun AnalyticsPanel(cards: List<SharedCard>, isDark: Boolean) {
                     Canvas(modifier = Modifier.size(110.dp)) {
                         val stroke = Stroke(width = 14.dp.toPx())
                         var startAngle = -90f
-                        
-                        // 用卡片数量计算比例，不把不同货币直接相加。
                         val totalLimit = currencySummary.values.sumOf { it.third }.toDouble()
 
                         if (totalLimit <= 0) {
@@ -2648,12 +2986,11 @@ fun AnalyticsPanel(cards: List<SharedCard>, isDark: Boolean) {
                         }
                     }
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(text = "币种归集", fontSize = 10.sp, color = if (isDark) TextGray else TextMuted)
-                        Text(text = "${currencySummary.size} 种", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                        Text(text = stringResource(R.string.stats_currency_group), fontSize = 10.sp, color = if (isDark) TextGray else TextMuted)
+                        Text(text = stringResource(R.string.stats_currency_count, currencySummary.size), fontSize = 16.sp, fontWeight = FontWeight.Bold)
                     }
                 }
 
-                // 右侧图例列表
                 Column(
                     modifier = Modifier
                         .weight(1.2f)
@@ -2662,7 +2999,7 @@ fun AnalyticsPanel(cards: List<SharedCard>, isDark: Boolean) {
                 ) {
                     val colors = listOf(NeonCyan, NeonPurple, NeonGreen, Color(0xFFFF9100), NeonRed, GoldPrimary, NavySecondary)
                     var colorIndex = 0
-                    currencySummary.forEach { (currency, triple) ->
+                    currencySummary.forEach { (currency, _) ->
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Box(
                                 modifier = Modifier
@@ -2672,7 +3009,7 @@ fun AnalyticsPanel(cards: List<SharedCard>, isDark: Boolean) {
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
-                                text = "${currency.ifEmpty { "未设置币种" }} 信用总额",
+                                text = stringResource(R.string.stats_currency_limit_legend, currency.ifEmpty { currencyUnset }),
                                 fontSize = 11.sp,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
@@ -2686,7 +3023,7 @@ fun AnalyticsPanel(cards: List<SharedCard>, isDark: Boolean) {
         }
 
         if (billingAlerts.isNotEmpty()) {
-            DetailSection(title = "⏱️ 还款与账单雷达", isCollapsible = true) {
+            DetailSection(title = stringResource(R.string.stats_billing_radar), isCollapsible = true) {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     billingAlerts.forEach { (card, reminder) ->
                         val alertColor = when (reminder.kind) {
@@ -2694,8 +3031,20 @@ fun AnalyticsPanel(cards: List<SharedCard>, isDark: Boolean) {
                             BillingCycleReminderKind.BILL -> Color(0xFFFF9100)
                         }
                         val label = when (reminder.kind) {
-                            BillingCycleReminderKind.REPAYMENT -> "还款日"
-                            BillingCycleReminderKind.BILL -> "账单日"
+                            BillingCycleReminderKind.REPAYMENT -> stringResource(R.string.stats_repayment_day)
+                            BillingCycleReminderKind.BILL -> stringResource(R.string.stats_bill_day)
+                        }
+                        val reminderBadge = when (reminder.kind) {
+                            BillingCycleReminderKind.REPAYMENT -> when (reminder.days) {
+                                0 -> stringResource(R.string.wallet_reminders_repay_today)
+                                1 -> stringResource(R.string.wallet_reminders_repay_tomorrow)
+                                else -> stringResource(R.string.wallet_reminders_repay_in_days, reminder.days)
+                            }
+                            BillingCycleReminderKind.BILL -> when (reminder.days) {
+                                0 -> stringResource(R.string.wallet_reminders_bill_today)
+                                1 -> stringResource(R.string.wallet_reminders_bill_tomorrow)
+                                else -> stringResource(R.string.wallet_reminders_bill_in_days, reminder.days)
+                            }
                         }
                         Row(
                             modifier = Modifier
@@ -2708,7 +3057,7 @@ fun AnalyticsPanel(cards: List<SharedCard>, isDark: Boolean) {
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = "${card.bank} (${card.alias.ifBlank { "信用卡" }})",
+                                    text = "${card.bank} (${card.alias.ifBlank { stringResource(R.string.common_credit_card) }})",
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 13.sp,
                                     color = alertColor,
@@ -2716,33 +3065,25 @@ fun AnalyticsPanel(cards: List<SharedCard>, isDark: Boolean) {
                                     overflow = TextOverflow.Ellipsis
                                 )
                                 Text(
-                                    text = "${label}：${reminder.date}",
+                                    text = stringResource(R.string.stats_label_date, label, reminder.date.toString()),
                                     fontSize = 11.sp,
                                     color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.8f)
                                 )
                             }
-                            Column(horizontalAlignment = Alignment.End) {
-                                Text(
-                                    text = reminder.title,
-                                    fontWeight = FontWeight.Black,
-                                    fontSize = 13.sp,
-                                    color = alertColor
-                                )
-                                Text(
-                                    text = if (reminder.kind == BillingCycleReminderKind.REPAYMENT) "请核对是否已还款" else "请关注本期出账",
-                                    fontSize = 9.sp,
-                                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.5f)
-                                )
-                            }
+                            Text(
+                                text = reminderBadge,
+                                fontWeight = FontWeight.Black,
+                                fontSize = 13.sp,
+                                color = alertColor
+                            )
                         }
                     }
                 }
             }
         }
 
-        // 3. 年费到达预警橙红色警报雷达
         if (feeAlerts.isNotEmpty()) {
-            DetailSection(title = "年费扣缴提醒", isCollapsible = true) {
+            DetailSection(title = stringResource(R.string.stats_fee_radar), isCollapsible = true) {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     feeAlerts.forEach { (card, result) ->
                         val alertColor = when (result.kind) {
@@ -2751,13 +3092,13 @@ fun AnalyticsPanel(cards: List<SharedCard>, isDark: Boolean) {
                             AnnualFeeDetectionKind.OVERDUE -> NeonRed
                         }
                         val statusText = when (result.kind) {
-                            AnnualFeeDetectionKind.UNQUALIFIED -> "未达标"
-                            AnnualFeeDetectionKind.WARNING -> "即将扣收"
-                            AnnualFeeDetectionKind.OVERDUE -> "已过期"
+                            AnnualFeeDetectionKind.UNQUALIFIED -> stringResource(R.string.stats_fee_status_unqualified)
+                            AnnualFeeDetectionKind.WARNING -> stringResource(R.string.stats_fee_status_warning)
+                            AnnualFeeDetectionKind.OVERDUE -> stringResource(R.string.stats_fee_status_overdue)
                         }
                         val daysText = when (result.kind) {
-                            AnnualFeeDetectionKind.OVERDUE -> "已过 ${result.days} 天"
-                            else -> "剩 ${result.days} 天"
+                            AnnualFeeDetectionKind.OVERDUE -> stringResource(R.string.stats_fee_overdue_days, result.days)
+                            else -> stringResource(R.string.stats_fee_left_days, result.days)
                         }
                         Row(
                             modifier = Modifier
@@ -2776,24 +3117,17 @@ fun AnalyticsPanel(cards: List<SharedCard>, isDark: Boolean) {
                                     color = alertColor
                                 )
                                 Text(
-                                    text = "年费: ${formatWalletCurrencyAmount(card.type, card.annualFee)} | 状态: $statusText",
+                                    text = stringResource(R.string.stats_fee_line, formatWalletCurrencyAmount(card.type, card.annualFee), statusText),
                                     fontSize = 11.sp,
                                     color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.8f)
                                 )
                             }
-                            Column(horizontalAlignment = Alignment.End) {
-                                Text(
-                                    text = daysText,
-                                    fontWeight = FontWeight.Black,
-                                    fontSize = 14.sp,
-                                    color = alertColor
-                                )
-                                Text(
-                                    text = "到期扣收",
-                                    fontSize = 9.sp,
-                                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.5f)
-                                )
-                            }
+                            Text(
+                                text = daysText,
+                                fontWeight = FontWeight.Black,
+                                fontSize = 14.sp,
+                                color = alertColor
+                            )
                         }
                     }
                 }
@@ -2801,9 +3135,9 @@ fun AnalyticsPanel(cards: List<SharedCard>, isDark: Boolean) {
         }
 
         if (expiryAlerts.isNotEmpty()) {
-            DetailSection(title = "卡片有效期雷达", isCollapsible = true) {
+            DetailSection(title = stringResource(R.string.stats_expiry_radar), isCollapsible = true) {
                 Text(
-                    text = "已过期 ${expiryStats.expiredCards} 张 / 6个月内 ${expiryStats.soonExpiring} 张 / 正常 ${expiryStats.normalCards} 张",
+                    text = stringResource(R.string.stats_expiry_summary, expiryStats.expiredCards, expiryStats.soonExpiring, expiryStats.normalCards),
                     fontSize = 11.sp,
                     color = if (isDark) TextGray else TextMuted
                 )
@@ -2812,6 +3146,7 @@ fun AnalyticsPanel(cards: List<SharedCard>, isDark: Boolean) {
                     expiryAlerts.take(10).forEach { (card, status) ->
                         val isExpired = status == CardExpiryStatus.EXPIRED
                         val alertColor = if (isExpired) NeonRed else Color(0xFFFF9100)
+                        val fallbackCategory = stringResource(if (card.cardCategory == "debit") R.string.common_debit_card else R.string.common_credit_card)
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -2823,7 +3158,7 @@ fun AnalyticsPanel(cards: List<SharedCard>, isDark: Boolean) {
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = "${card.bank} (${card.alias.ifBlank { if (card.cardCategory == "debit") "储蓄卡" else "信用卡" }})",
+                                    text = "${card.bank} (${card.alias.ifBlank { fallbackCategory }})",
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 13.sp,
                                     color = alertColor,
@@ -2831,13 +3166,13 @@ fun AnalyticsPanel(cards: List<SharedCard>, isDark: Boolean) {
                                     overflow = TextOverflow.Ellipsis
                                 )
                                 Text(
-                                    text = "有效期 ${card.valid.ifBlank { "--" }}",
+                                    text = stringResource(R.string.stats_expiry_valid, card.valid.ifBlank { "--" }),
                                     fontSize = 11.sp,
                                     color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.8f)
                                 )
                             }
                             Text(
-                                text = if (isExpired) "已过期" else "6个月内到期",
+                                text = stringResource(if (isExpired) R.string.stats_expiry_expired else R.string.stats_expiry_soon),
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 12.sp,
                                 color = alertColor
@@ -2846,7 +3181,7 @@ fun AnalyticsPanel(cards: List<SharedCard>, isDark: Boolean) {
                     }
                     if (expiryAlerts.size > 10) {
                         Text(
-                            text = "另有 ${expiryAlerts.size - 10} 张卡片需要处理",
+                            text = stringResource(R.string.stats_expiry_more, expiryAlerts.size - 10),
                             fontSize = 11.sp,
                             color = if (isDark) TextGray else TextMuted
                         )
@@ -2855,9 +3190,8 @@ fun AnalyticsPanel(cards: List<SharedCard>, isDark: Boolean) {
             }
         }
 
-        // 3. 共享额度组看版 - 精美折叠支持，收放自如 (第 6 点)
         if (sharedLimitGroups.isNotEmpty()) {
-            DetailSection(title = "共享额度组（点击行展开）", isCollapsible = true) {
+            DetailSection(title = stringResource(R.string.stats_shared_groups), isCollapsible = true) {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     sharedLimitGroups.forEach { (bank, groupCards) ->
                         val representative = groupCards.first()
@@ -2898,7 +3232,7 @@ fun AnalyticsPanel(cards: List<SharedCard>, isDark: Boolean) {
                                             .padding(horizontal = 4.dp, vertical = 2.dp)
                                     ) {
                                         Text(
-                                            text = "${groupCards.size}张卡共享",
+                                            text = stringResource(R.string.stats_shared_count, groupCards.size),
                                             fontSize = 9.sp,
                                             fontWeight = FontWeight.SemiBold,
                                             color = if (isDark) NeonCyan else GoldPrimary
@@ -2920,14 +3254,13 @@ fun AnalyticsPanel(cards: List<SharedCard>, isDark: Boolean) {
                                     Spacer(modifier = Modifier.width(4.dp))
                                     Icon(
                                         imageVector = if (isExpanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
-                                        contentDescription = "展开折叠",
+                                        contentDescription = stringResource(R.string.common_expand_collapse),
                                         tint = if (isDark) TextGray else TextMuted,
                                         modifier = Modifier.size(16.dp)
                                     )
                                 }
                             }
                             
-                            // 平滑折叠动画区域
                             AnimatedVisibility(
                                 visible = isExpanded,
                                 enter = expandVertically() + fadeIn(),
@@ -2939,6 +3272,7 @@ fun AnalyticsPanel(cards: List<SharedCard>, isDark: Boolean) {
                                         thickness = 1.dp,
                                         modifier = Modifier.padding(vertical = 6.dp)
                                     )
+                                    val cardFallback = stringResource(R.string.common_card_fallback)
                                     groupCards.forEach { card ->
                                         Row(
                                             modifier = Modifier
@@ -2948,7 +3282,7 @@ fun AnalyticsPanel(cards: List<SharedCard>, isDark: Boolean) {
                                             verticalAlignment = Alignment.CenterVertically
                                         ) {
                                             Text(
-                                                text = "• ${card.alias.ifEmpty { "卡片" }} (${formatMaskedCardNumber(card.cardNumber).takeLast(4)})",
+                                                text = "• ${card.alias.ifEmpty { cardFallback }} (${formatMaskedCardNumber(card.cardNumber).takeLast(4)})",
                                                 fontSize = 11.sp,
                                                 color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.8f),
                                                 maxLines = 1,
@@ -2957,7 +3291,7 @@ fun AnalyticsPanel(cards: List<SharedCard>, isDark: Boolean) {
                                             )
                                             Spacer(modifier = Modifier.width(8.dp))
                                             Text(
-                                                text = "共享锁定中",
+                                                text = stringResource(R.string.stats_shared_locked),
                                                 color = if (isDark) NeonGreen else ForestGreen,
                                                 fontSize = 10.sp,
                                                 fontWeight = FontWeight.SemiBold
@@ -2972,11 +3306,11 @@ fun AnalyticsPanel(cards: List<SharedCard>, isDark: Boolean) {
             }
         }
 
-        // 4. 多币种信用资产看板 (已应用共享去重算法，100%精准财务资产)
-        DetailSection(title = "多币种信用额度", isCollapsible = true) {
+        DetailSection(title = stringResource(R.string.stats_multi_currency), isCollapsible = true) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 currencySummary.forEach { (currency, triple) ->
                     val (totalLimit, totalFee, cardCount) = triple
+                    val displayCurrency = currency.ifEmpty { currencyUnset }
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -2987,9 +3321,9 @@ fun AnalyticsPanel(cards: List<SharedCard>, isDark: Boolean) {
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(text = "币种：$currency", fontWeight = FontWeight.Medium, fontSize = 14.sp)
+                            Text(text = stringResource(R.string.stats_currency_title, displayCurrency), fontWeight = FontWeight.Medium, fontSize = 14.sp)
                             Text(
-                                text = "共绑定 $cardCount 张卡片，已去除共享额度重复计算",
+                                text = stringResource(R.string.stats_currency_dedup_note, cardCount),
                                 fontSize = 11.sp,
                                 color = if (isDark) TextGray else TextMuted,
                                 lineHeight = 15.sp
@@ -3001,7 +3335,7 @@ fun AnalyticsPanel(cards: List<SharedCard>, isDark: Boolean) {
                             modifier = Modifier.weight(0.9f)
                         ) {
                             Text(
-                                text = "${currency.ifEmpty { "未设置币种" }} ${String.format("%,.2f", totalLimit)}",
+                                text = "$displayCurrency ${String.format("%,.2f", totalLimit)}",
                                 fontWeight = FontWeight.Black,
                                 fontSize = 15.sp,
                                 color = if (isDark) NeonCyan else GoldPrimary,
@@ -3010,7 +3344,7 @@ fun AnalyticsPanel(cards: List<SharedCard>, isDark: Boolean) {
                                 textAlign = TextAlign.End
                             )
                             Text(
-                                text = "总年费: $currency ${String.format("%,.0f", totalFee)}",
+                                text = stringResource(R.string.stats_total_annual_fee, currency, String.format("%,.0f", totalFee)),
                                 fontSize = 10.sp,
                                 color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f),
                                 maxLines = 1,
@@ -3114,6 +3448,7 @@ fun SettingsMainPanel(
     onOpenUpdates: () -> Unit
 ) {
     val context = LocalContext.current
+    val cards by SyncCoordinator.cardsFlow.collectAsState()
     val syncConfigured by SyncCoordinator.syncConfigured.collectAsState()
     var syncReady by remember(syncConfigured) { mutableStateOf(syncConfigured) }
     LaunchedEffect(syncConfigured) {
@@ -3125,59 +3460,351 @@ fun SettingsMainPanel(
     }
     val sync by SyncCoordinator.syncStatus.collectAsState()
     val security by SecurityLockManager.state.collectAsState()
-    val accent = MaterialTheme.colorScheme.primary
+    val versionName = remember(context) {
+        runCatching {
+            context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty()
+        }.getOrDefault("")
+    }
+
+    val successBg = if (isDark) Color(0xFF112A1D) else Color(0xFFECFDF3)
+    val successFg = if (isDark) NeonGreen else ForestGreen
+    val errorBg = MaterialTheme.colorScheme.errorContainer
+    val errorFg = MaterialTheme.colorScheme.error
+
+    val (syncBadgeText, syncBadgeBg, syncBadgeFg) = when {
+        !syncReady -> Triple(
+            stringResource(R.string.wallet_settings_sync_badge_off),
+            MaterialTheme.colorScheme.surfaceVariant,
+            MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        sync.isSyncing -> Triple(
+            stringResource(R.string.wallet_settings_sync_badge_busy),
+            MaterialTheme.colorScheme.surfaceVariant,
+            MaterialTheme.colorScheme.onSurface
+        )
+        sync.type == "error" -> Triple(
+            stringResource(R.string.wallet_settings_sync_badge_error),
+            errorBg,
+            errorFg
+        )
+        else -> Triple(
+            stringResource(R.string.wallet_settings_sync_badge_ready),
+            successBg,
+            successFg
+        )
+    }
+    val syncCardSubtitle = if (syncReady) {
+        stringResource(R.string.wallet_settings_sync_cards_summary, cards.size)
+    } else {
+        stringResource(R.string.wallet_settings_sync_setup_short)
+    }
+
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 32.dp),
-        verticalArrangement = Arrangement.spacedBy(20.dp)
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 36.dp),
+        verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
         item {
-            Text(stringResource(R.string.nav_settings), style = MaterialTheme.typography.headlineSmall)
-            Spacer(Modifier.height(4.dp))
-            Text(stringResource(R.string.settings_subtitle), color = MaterialTheme.colorScheme.onSurfaceVariant,
-                style = MaterialTheme.typography.bodyMedium)
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = stringResource(R.string.nav_settings),
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold
+                )
+                if (versionName.isNotBlank()) {
+                    Surface(
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.surface,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                    ) {
+                        Text(
+                            text = "v$versionName",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                        )
+                    }
+                }
+            }
         }
+
+        // 顶部双状态磁贴（严格对齐设计图布局 2：云同步 + 安全锁）
         item {
-            WalletSection(stringResource(R.string.appearance)) {
-                ModernThemeSelector(isDark)
-                Spacer(Modifier.height(14.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                SettingsQuickStatusTile(
+                    icon = when {
+                        !syncReady -> Icons.Outlined.CloudQueue
+                        sync.type == "error" -> Icons.Outlined.CloudOff
+                        else -> Icons.Outlined.CloudDone
+                    },
+                    iconBg = if (syncReady && sync.type != "error") successBg else if (sync.type == "error") errorBg else MaterialTheme.colorScheme.surfaceVariant,
+                    iconTint = if (syncReady && sync.type != "error") successFg else if (sync.type == "error") errorFg else MaterialTheme.colorScheme.onSurface,
+                    badgeText = syncBadgeText,
+                    badgeBg = syncBadgeBg,
+                    badgeFg = syncBadgeFg,
+                    title = stringResource(R.string.settings_sync),
+                    subtitle = syncCardSubtitle,
+                    modifier = Modifier.weight(1f),
+                    onClick = onOpenWebDAV
+                )
+                SettingsQuickStatusTile(
+                    icon = Icons.Outlined.Lock,
+                    iconBg = MaterialTheme.colorScheme.surfaceVariant,
+                    iconTint = MaterialTheme.colorScheme.onSurface,
+                    badgeText = stringResource(if (security.enabled) R.string.wallet_settings_lock_badge_on else R.string.wallet_settings_lock_badge_off),
+                    badgeBg = MaterialTheme.colorScheme.surfaceVariant,
+                    badgeFg = if (security.enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                    title = stringResource(R.string.settings_security),
+                    subtitle = stringResource(if (security.enabled) R.string.wallet_settings_lock_on_short else R.string.wallet_settings_lock_off_short),
+                    modifier = Modifier.weight(1f),
+                    onClick = onOpenSecurity
+                )
+            }
+        }
+
+        // 分组 1：外观与自定义显示（语言与应用图标默认收起，点击弹出底部抽屉）
+        item {
+            SettingsGroupCard(title = stringResource(R.string.appearance)) {
+                WalletThemePicker()
+                SettingsRowDivider()
+                WalletLanguagePicker()
+                SettingsRowDivider()
                 WalletAppIconPicker()
+                SettingsRowDivider()
+                WalletCardChipToggleRow()
             }
         }
+
+        // 分组 2：存储与隐私
         item {
-            WalletSection(stringResource(R.string.settings_data)) {
-                ToolActionTile(Icons.Default.CloudQueue, stringResource(R.string.settings_sync),
-                    stringResource(when {
-                        !syncReady -> R.string.settings_sync_off
-                        sync.isSyncing -> R.string.settings_sync_busy
-                        sync.type == "error" -> R.string.settings_sync_error
-                        else -> R.string.settings_sync_ready
-                    }), accent, onOpenWebDAV)
-                ToolActionTile(Icons.Default.Lock, stringResource(R.string.settings_security),
-                    stringResource(if (security.enabled) R.string.settings_security_on else R.string.settings_security_off),
-                    accent, onOpenSecurity)
-                ToolActionTile(Icons.Default.Storage, stringResource(R.string.settings_storage),
-                    stringResource(R.string.settings_storage_desc), accent, onOpenStorage)
-                ToolActionTile(Icons.Default.Security, stringResource(R.string.settings_privacy),
-                    stringResource(R.string.settings_privacy_desc), accent, onOpenPrivacy)
+            SettingsGroupCard(title = stringResource(R.string.wallet_settings_storage_privacy)) {
+                SettingsRowItem(
+                    icon = Icons.Outlined.Storage,
+                    title = stringResource(R.string.settings_storage),
+                    onClick = onOpenStorage
+                )
+                SettingsRowDivider()
+                SettingsRowItem(
+                    icon = Icons.Outlined.Shield,
+                    title = stringResource(R.string.settings_privacy),
+                    onClick = onOpenPrivacy
+                )
             }
         }
+
+        // 分组 3：应用
         item {
-            WalletSection(stringResource(R.string.settings_app)) {
-                ToolActionTile(Icons.Default.SystemUpdate, stringResource(R.string.update_title),
-                    stringResource(R.string.update_desc), accent, onOpenUpdates)
-                ToolActionTile(Icons.AutoMirrored.Filled.HelpOutline, stringResource(R.string.settings_help), "", accent, onOpenHelp)
-                ToolActionTile(Icons.Default.Info, stringResource(R.string.settings_about), "", accent, onOpenAbout)
+            SettingsGroupCard(title = stringResource(R.string.settings_app)) {
+                SettingsRowItem(
+                    icon = Icons.Outlined.SystemUpdate,
+                    title = stringResource(R.string.update_title),
+                    trailingText = if (versionName.isNotBlank()) "v$versionName" else "",
+                    onClick = onOpenUpdates
+                )
+                SettingsRowDivider()
+                SettingsRowItem(
+                    icon = Icons.AutoMirrored.Filled.HelpOutline,
+                    title = stringResource(R.string.settings_help),
+                    onClick = onOpenHelp
+                )
+                SettingsRowDivider()
+                SettingsRowItem(
+                    icon = Icons.Outlined.Info,
+                    title = stringResource(R.string.settings_about),
+                    onClick = onOpenAbout
+                )
             }
         }
     }
 }
 
 @Composable
-fun ModernThemeSelector(isDark: Boolean) {
-    WalletThemePicker()
+private fun SettingsQuickStatusTile(
+    icon: ImageVector,
+    iconBg: Color,
+    iconTint: Color,
+    badgeText: String,
+    badgeBg: Color,
+    badgeFg: Color,
+    title: String,
+    subtitle: String,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    Surface(
+        onClick = onClick,
+        modifier = modifier,
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(34.dp)
+                        .clip(CircleShape)
+                        .background(iconBg),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                        tint = iconTint
+                    )
+                }
+                Surface(shape = CircleShape, color = badgeBg) {
+                    Text(
+                        text = badgeText,
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Medium,
+                        color = badgeFg,
+                        maxLines = 1,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                    )
+                }
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+    }
 }
 
+@Composable
+private fun SettingsGroupCard(
+    title: String,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.Medium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 4.dp)
+        )
+        Surface(
+            shape = RoundedCornerShape(20.dp),
+            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        ) {
+            Column(Modifier.fillMaxWidth(), content = content)
+        }
+    }
+}
+
+@Composable
+private fun SettingsRowDivider() {
+    HorizontalDivider(
+        modifier = Modifier.padding(start = 62.dp, end = 16.dp),
+        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)
+    )
+}
+
+@Composable
+private fun SettingsRowItem(
+    icon: ImageVector,
+    title: String,
+    subtitle: String = "",
+    trailingText: String = "",
+    statusDot: Color? = null,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 56.dp)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 11.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(34.dp)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.surfaceVariant),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                modifier = Modifier.size(18.dp),
+                tint = MaterialTheme.colorScheme.onSurface
+            )
+        }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.Medium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            if (subtitle.isNotBlank()) {
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+        if (statusDot != null) {
+            Box(
+                modifier = Modifier
+                    .size(7.dp)
+                    .clip(CircleShape)
+                    .background(statusDot)
+            )
+        }
+        if (trailingText.isNotBlank()) {
+            Text(
+                text = trailingText,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        Icon(
+            imageVector = Icons.Rounded.ChevronRight,
+            contentDescription = null,
+            modifier = Modifier.size(18.dp),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsStoragePanel(
     isDark: Boolean,
@@ -3192,6 +3819,7 @@ fun SettingsStoragePanel(
     var isCleaning by remember { mutableStateOf(false) }
 
     var isFetchingCloud by remember { mutableStateOf(false) }
+    var cloudUnconfigured by remember { mutableStateOf(false) }
     var cloudError by remember { mutableStateOf<String?>(null) }
     var cloudSizes by remember { mutableStateOf<Map<String, Long>>(emptyMap()) }
 
@@ -3204,14 +3832,17 @@ fun SettingsStoragePanel(
             runCatching { SyncCoordinator.loadConfig(context) }
         }
         val config = configResult.getOrElse {
-            cloudError = "同步配置暂时无法读取"
+            cloudUnconfigured = false
+            cloudError = context.getString(R.string.storage_cloud_config_error)
             cloudSizes = emptyMap()
             return@LaunchedEffect
         }
         if (config.url.isEmpty() || config.user.isEmpty() || config.pass.isEmpty()) {
-            cloudError = "未配置云端同步"
+            cloudUnconfigured = true
+            cloudError = null
             cloudSizes = emptyMap()
         } else {
+            cloudUnconfigured = false
             isFetchingCloud = true
             cloudError = null
             try {
@@ -3231,7 +3862,7 @@ fun SettingsStoragePanel(
                 }
                 cloudSizes = sizes
             } catch (e: Exception) {
-                cloudError = e.message ?: "未知网络错误"
+                cloudError = e.message ?: context.getString(R.string.storage_cloud_unknown_error)
                 cloudSizes = emptyMap()
             } finally {
                 isFetchingCloud = false
@@ -3242,43 +3873,30 @@ fun SettingsStoragePanel(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(if (isDark) DarkBg else LightBg)
+            .background(MaterialTheme.colorScheme.background)
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            val accent = if (isDark) NeonCyan else GoldPrimary
-            AppBackButton(
-                onClick = onBack,
-                contentDescription = "返回设置",
-                tint = accent,
-                containerColor = MaterialTheme.colorScheme.surface,
-                borderColor = accent.copy(alpha = 0.34f)
-            )
-            Spacer(modifier = Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f)) {
+        CenterAlignedTopAppBar(
+            title = {
                 Text(
-                    text = "存储管理",
-                    fontSize = 22.sp,
-                    fontWeight = FontWeight.Black,
-                    color = if (isDark) TextWhite else TextDark
+                    text = stringResource(R.string.storage_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
                 )
-                Text(
-                    text = "查看本机数据占用与重置应用",
-                    fontSize = 12.sp,
-                    color = if (isDark) NeonCyan else GoldPrimary,
-                    fontWeight = FontWeight.SemiBold
+            },
+            navigationIcon = {
+                AppBackButton(
+                    onClick = onBack,
+                    contentDescription = stringResource(R.string.common_back_to_settings)
                 )
-            }
-        }
+            },
+            windowInsets = WindowInsets(0, 0, 0, 0),
+            colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
+        )
 
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             item {
                 val current = snapshot
@@ -3286,12 +3904,10 @@ fun SettingsStoragePanel(
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(160.dp),
+                            .height(150.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        CircularProgressIndicator(
-                            color = if (isDark) NeonCyan else GoldPrimary
-                        )
+                        CircularProgressIndicator(strokeWidth = 2.dp)
                     }
                 } else {
                     StorageTotalCard(snapshot = current, isDark = isDark)
@@ -3300,195 +3916,128 @@ fun SettingsStoragePanel(
 
             snapshot?.let { current ->
                 item {
-                    DetailSection(title = "占用明细") {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(if (isDark) DarkCardBg else LightCardBg)
-                                .padding(12.dp),
-                            verticalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
+                    val rows = buildList {
+                        add(Triple(Icons.Filled.Dataset, R.string.storage_row_db_title, current.databaseBytes))
+                        add(Triple(Icons.Filled.Image, R.string.storage_row_images_title, current.inlineImageBytes))
+                        add(Triple(Icons.Filled.SettingsApplications, R.string.storage_row_prefs_title, current.preferenceBytes))
+                        add(Triple(Icons.Filled.Cached, R.string.storage_row_cache_title, current.cacheBytes))
+                        if (current.legacyImageBytes > 0L) {
+                            add(Triple(Icons.Filled.PhotoLibrary, R.string.storage_row_legacy_title, current.legacyImageBytes))
+                        }
+                        val otherTotal = current.privateFileBytes + current.otherBytes
+                        if (otherTotal > 0L) {
+                            add(Triple(Icons.Filled.Folder, R.string.storage_row_other_title, otherTotal))
+                        }
+                    }
+
+                    SettingsGroupCard(title = stringResource(R.string.storage_breakdown_section)) {
+                        rows.forEachIndexed { index, (icon, titleRes, bytes) ->
                             StorageUsageRow(
-                                icon = Icons.Filled.Dataset,
-                                title = "本地数据库",
-                                description = "卡片资料、同步账本以及内嵌图片的实际数据库文件",
-                                bytes = current.databaseBytes,
-                                totalBytes = current.totalBytes,
-                                isDark = isDark
+                                icon = icon,
+                                title = stringResource(titleRes),
+                                bytes = bytes
                             )
-                            StorageUsageRow(
-                                icon = Icons.Filled.Image,
-                                title = "卡片图片数据",
-                                description = "${current.imageCount} 张图片，当前版本以内嵌方式保存在数据库中",
-                                bytes = current.inlineImageBytes,
-                                totalBytes = current.totalBytes,
-                                isDark = isDark
-                            )
-                            StorageUsageRow(
-                                icon = Icons.Filled.PhotoLibrary,
-                                title = "旧版扫描图片",
-                                description = "历史版本保存在私有目录的扫描裁剪图",
-                                bytes = current.legacyImageBytes,
-                                totalBytes = current.totalBytes,
-                                isDark = isDark
-                            )
-                            StorageUsageRow(
-                                icon = Icons.Filled.SettingsApplications,
-                                title = "偏好与云同步配置",
-                                description = "主题、工具菜单、WebDAV 配置及同步状态",
-                                bytes = current.preferenceBytes,
-                                totalBytes = current.totalBytes,
-                                isDark = isDark
-                            )
-                            StorageUsageRow(
-                                icon = Icons.Filled.Cached,
-                                title = "临时缓存",
-                                description = "扫描、图片处理和系统运行产生的临时文件",
-                                bytes = current.cacheBytes,
-                                totalBytes = current.totalBytes,
-                                isDark = isDark
-                            )
-                            StorageUsageRow(
-                                icon = Icons.Filled.CleaningServices,
-                                title = "可安全清理",
-                                description = "缓存、代码缓存、外部缓存和未绑定卡片的旧扫描残留",
-                                bytes = current.cleanableBytes,
-                                totalBytes = current.totalBytes,
-                                isDark = isDark
-                            )
-                            StorageUsageRow(
-                                icon = Icons.Filled.Folder,
-                                title = "其他私有文件",
-                                description = "应用沙盒中除旧版扫描图片以外的私有文件",
-                                bytes = current.privateFileBytes,
-                                totalBytes = current.totalBytes,
-                                isDark = isDark
-                            )
-                            StorageUsageRow(
-                                icon = Icons.Filled.MoreHoriz,
-                                title = "系统管理数据",
-                                description = "系统为应用维护的目录、锁文件或运行残留",
-                                bytes = current.otherBytes,
-                                totalBytes = current.totalBytes,
-                                isDark = isDark
-                            )
-                            Text(
-                                text = "总占用按应用私有沙盒实际大小统计。卡片图片数据已包含在数据库文件中，仅用于说明图片本身的占用规模。",
-                                fontSize = 10.sp,
-                                lineHeight = 15.sp,
-                                color = if (isDark) TextGray else TextMuted
-                            )
+                            if (index < rows.lastIndex) {
+                                SettingsRowDivider()
+                            }
                         }
                     }
                 }
             }
 
             item {
-                DetailSection(title = "云端资源占用") {
+                SettingsGroupCard(title = stringResource(R.string.storage_cloud_section)) {
                     Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(if (isDark) DarkCardBg else LightCardBg)
-                            .padding(12.dp),
+                        modifier = Modifier.fillMaxWidth().padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         if (isFetchingCloud) {
                             Row(
-                                modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
+                                modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
                                 horizontalArrangement = Arrangement.Center,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                CircularProgressIndicator(
-                                    modifier = Modifier.size(16.dp),
-                                    color = if (isDark) NeonCyan else GoldPrimary,
-                                    strokeWidth = 2.dp
-                                )
+                                CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text(
-                                    text = "正在获取云端空间占用...",
-                                    fontSize = 12.sp,
-                                    color = if (isDark) TextGray else TextMuted
+                                    text = stringResource(R.string.storage_cloud_loading),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        } else if (cloudUnconfigured) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(34.dp)
+                                        .clip(CircleShape)
+                                        .background(MaterialTheme.colorScheme.surfaceVariant),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.CloudOff,
+                                        contentDescription = stringResource(R.string.storage_cloud_unconfigured),
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
+                                Text(
+                                    text = stringResource(R.string.storage_cloud_unconfigured),
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    fontWeight = FontWeight.Medium,
+                                    modifier = Modifier.weight(1f)
                                 )
                             }
                         } else if (cloudError != null) {
                             val error = cloudError!!
-                            if (error == "未配置云端同步") {
-                                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
                                         Icon(
-                                            imageVector = Icons.Filled.CloudOff,
-                                            contentDescription = "云端同步未配置",
-                                            tint = if (isDark) TextGray else TextMuted,
+                                            imageVector = Icons.Filled.SyncProblem,
+                                            contentDescription = stringResource(R.string.storage_cloud_failed),
+                                            tint = if (isDark) Color(0xFFFF9100) else WarmOrange,
                                             modifier = Modifier.size(18.dp)
                                         )
-                                        Spacer(modifier = Modifier.width(8.dp))
                                         Text(
-                                            text = "云端同步未配置",
-                                            fontSize = 12.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            color = if (isDark) TextWhite else TextDark
+                                            text = stringResource(R.string.storage_cloud_failed),
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            fontWeight = FontWeight.SemiBold
                                         )
                                     }
-                                    Text(
-                                        text = "您可以在设置中配置 WebDAV 云端同步，配置后即可查看云端空间占用。",
-                                        fontSize = 11.sp,
-                                        lineHeight = 15.sp,
-                                        color = if (isDark) TextGray else TextMuted
-                                    )
-                                }
-                            } else {
-                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalAlignment = Alignment.CenterVertically
+                                    TextButton(
+                                        onClick = { refreshSeed++ },
+                                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
                                     ) {
-                                        Row(verticalAlignment = Alignment.CenterVertically) {
-                                            Icon(
-                                                imageVector = Icons.Filled.SyncProblem,
-                                                contentDescription = "云端获取失败",
-                                                tint = if (isDark) Color(0xFFFF9100) else WarmOrange,
-                                                modifier = Modifier.size(18.dp)
-                                            )
-                                            Spacer(modifier = Modifier.width(8.dp))
-                                            Text(
-                                                text = "云端获取失败",
-                                                fontSize = 12.sp,
-                                                fontWeight = FontWeight.Bold,
-                                                color = if (isDark) TextWhite else TextDark
-                                            )
-                                        }
-                                        Text(
-                                            text = "重试",
-                                            fontSize = 12.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            color = if (isDark) NeonCyan else GoldPrimary,
-                                            modifier = Modifier.clickable { refreshSeed++ }
-                                        )
+                                        Text(stringResource(R.string.common_retry))
                                     }
-                                    Text(
-                                        text = error,
-                                        fontSize = 11.sp,
-                                        lineHeight = 15.sp,
-                                        color = if (isDark) TextGray else TextMuted
-                                    )
                                 }
+                                Text(
+                                    text = error,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
                             }
                         } else {
                             val totalCloudBytes = cloudSizes.values.sum()
                             if (totalCloudBytes == 0L) {
-                                Box(
-                                    modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Text(
-                                        text = "暂无云端备份文件",
-                                        fontSize = 12.sp,
-                                        color = if (isDark) TextGray else TextMuted
-                                    )
-                                }
+                                Text(
+                                    text = stringResource(R.string.storage_cloud_empty),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    textAlign = TextAlign.Center,
+                                    modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
+                                )
                             } else {
                                 val iosSize = cloudSizes["iOS"] ?: 0L
                                 val macSize = cloudSizes["Mac"] ?: 0L
@@ -3496,77 +4045,28 @@ fun SettingsStoragePanel(
                                 val androidSize = cloudSizes["Android"] ?: 0L
                                 val otherSize = cloudSizes["Other"] ?: 0L
 
-                                if (iosSize > 0L) {
-                                    CloudUsageRow(
-                                        icon = Icons.Filled.PhoneIphone,
-                                        title = "iOS 端占用",
-                                        bytes = iosSize,
-                                        isDark = isDark
-                                    )
-                                }
-                                if (macSize > 0L) {
-                                    CloudUsageRow(
-                                        icon = Icons.Filled.Laptop,
-                                        title = "Mac 端占用",
-                                        bytes = macSize,
-                                        isDark = isDark
-                                    )
-                                }
-                                if (webSize > 0L) {
-                                    CloudUsageRow(
-                                        icon = Icons.Filled.Language,
-                                        title = "Web 端占用",
-                                        bytes = webSize,
-                                        isDark = isDark
-                                    )
-                                }
-                                if (androidSize > 0L) {
-                                    CloudUsageRow(
-                                        icon = Icons.Filled.PhoneAndroid,
-                                        title = "Android 端占用",
-                                        bytes = androidSize,
-                                        isDark = isDark
-                                    )
-                                }
-                                if (otherSize > 0L) {
-                                    CloudUsageRow(
-                                        icon = Icons.Filled.MoreHoriz,
-                                        title = "其他备份占用",
-                                        bytes = otherSize,
-                                        isDark = isDark
-                                    )
-                                }
+                                if (iosSize > 0L) CloudUsageRow(Icons.Filled.PhoneIphone, stringResource(R.string.storage_cloud_ios), iosSize, isDark)
+                                if (macSize > 0L) CloudUsageRow(Icons.Filled.Laptop, stringResource(R.string.storage_cloud_mac), macSize, isDark)
+                                if (webSize > 0L) CloudUsageRow(Icons.Filled.Language, stringResource(R.string.storage_cloud_web), webSize, isDark)
+                                if (androidSize > 0L) CloudUsageRow(Icons.Filled.PhoneAndroid, stringResource(R.string.storage_cloud_android), androidSize, isDark)
+                                if (otherSize > 0L) CloudUsageRow(Icons.Filled.MoreHoriz, stringResource(R.string.storage_cloud_other), otherSize, isDark)
 
-                                HorizontalDivider(
-                                    color = (if (isDark) TextWhite else TextDark).copy(alpha = 0.08f),
-                                    thickness = 1.dp
-                                )
+                                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f))
 
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Icon(
-                                            imageVector = Icons.Filled.Cloud,
-                                            contentDescription = "云端总占用",
-                                            tint = if (isDark) NeonCyan else GoldPrimary,
-                                            modifier = Modifier.size(18.dp)
-                                        )
-                                        Spacer(modifier = Modifier.width(8.dp))
-                                        Text(
-                                            text = "云端总占用",
-                                            fontSize = 13.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            color = if (isDark) TextWhite else TextDark
-                                        )
-                                    }
+                                    Text(
+                                        text = stringResource(R.string.storage_cloud_total),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
                                     Text(
                                         text = formatStorageBytes(totalCloudBytes),
-                                        fontSize = 13.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = if (isDark) NeonCyan else GoldPrimary
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        fontWeight = FontWeight.Bold
                                     )
                                 }
                             }
@@ -3575,23 +4075,13 @@ fun SettingsStoragePanel(
                 }
             }
 
-            snapshot?.let { current ->
-                item {
-                    DetailSection(title = "缓存清理") {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(if (isDark) DarkCardBg else LightCardBg)
-                                .padding(14.dp),
-                            verticalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            Text(
-                                text = "只清理无关数据：临时缓存、代码缓存、外部缓存和无对应卡片的旧扫描残留。卡片资料、卡片图片、同步账本、WebDAV 配置、安全锁和主题设置都会保留。",
-                                fontSize = 11.sp,
-                                lineHeight = 17.sp,
-                                color = if (isDark) TextGray else TextMuted
-                            )
+            item {
+                SettingsGroupCard(title = stringResource(R.string.storage_actions_section)) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth().padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        snapshot?.let { current ->
                             Button(
                                 onClick = {
                                     coroutineScope.launch {
@@ -3600,90 +4090,61 @@ fun SettingsStoragePanel(
                                             val result = AppStorageManager.cleanupNonEssentialData(context)
                                             refreshSeed += 1
                                             val message = if (result.cleanedBytes > 0L || result.deletedFiles > 0) {
-                                                "已清理 ${formatStorageBytes(result.cleanedBytes)} 无关数据"
+                                                context.getString(R.string.storage_clean_done, formatStorageBytes(result.cleanedBytes))
                                             } else {
-                                                "没有可清理的无关数据"
+                                                context.getString(R.string.storage_clean_none)
                                             }
                                             Toast.makeText(context, message, Toast.LENGTH_LONG).show()
                                         } catch (e: Exception) {
-                                            Toast.makeText(context, "清理失败：${e.message ?: "未知错误"}", Toast.LENGTH_LONG).show()
+                                            Toast.makeText(
+                                                context,
+                                                context.getString(R.string.storage_clean_failed, e.message ?: context.getString(R.string.common_unknown)),
+                                                Toast.LENGTH_LONG
+                                            ).show()
                                         } finally {
                                             isCleaning = false
                                         }
                                     }
                                 },
                                 enabled = !isCleaning && !isResetting,
-                                modifier = Modifier.fillMaxWidth(),
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = (if (isDark) NeonGreen else ForestGreen).copy(alpha = 0.14f),
-                                    contentColor = if (isDark) NeonGreen else ForestGreen,
-                                    disabledContainerColor = (if (isDark) TextGray else TextMuted).copy(alpha = 0.12f),
-                                    disabledContentColor = if (isDark) TextGray else TextMuted
-                                ),
-                                border = BorderStroke(1.dp, (if (isDark) NeonGreen else ForestGreen).copy(alpha = 0.36f)),
-                                shape = RoundedCornerShape(8.dp)
+                                modifier = Modifier.fillMaxWidth().height(46.dp),
+                                shape = CircleShape
                             ) {
                                 Icon(
                                     imageVector = Icons.Filled.CleaningServices,
-                                    contentDescription = "清理无关数据",
+                                    contentDescription = stringResource(R.string.storage_clean_section),
                                     modifier = Modifier.size(16.dp)
                                 )
                                 Spacer(modifier = Modifier.width(6.dp))
                                 Text(
-                                    text = if (isCleaning) "正在清理..." else "一键清理无关数据和缓存",
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.Bold
+                                    text = if (isCleaning) {
+                                        stringResource(R.string.storage_cleaning_btn)
+                                    } else {
+                                        "${stringResource(R.string.storage_clean_btn)} (${formatStorageBytes(current.cleanableBytes)})"
+                                    },
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                             }
-                            Text(
-                                text = "当前可安全清理：${formatStorageBytes(current.cleanableBytes)}",
-                                fontSize = 10.sp,
-                                color = if (isDark) TextGray else TextMuted
-                            )
                         }
-                    }
-                }
-            }
 
-            item {
-                DetailSection(title = "一键重置") {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(if (isDark) DarkCardBg else LightCardBg)
-                            .padding(14.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Text(
-                            text = "重置会清除本机卡片、卡片图片、同步账本、WebDAV 配置、主题偏好、工具菜单设置和临时缓存，恢复到首次安装后的本地初始状态。云端同步文件不会被删除。",
-                            fontSize = 11.sp,
-                            lineHeight = 17.sp,
-                            color = (if (isDark) NeonRed else Color.Red).copy(alpha = 0.82f)
-                        )
-                        Button(
+                        OutlinedButton(
                             onClick = { showResetDialog = true },
                             enabled = !isResetting,
-                            modifier = Modifier.fillMaxWidth(),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = (if (isDark) NeonRed else Color.Red).copy(alpha = 0.12f),
-                                contentColor = if (isDark) NeonRed else Color.Red,
-                                disabledContainerColor = (if (isDark) TextGray else TextMuted).copy(alpha = 0.12f),
-                                disabledContentColor = if (isDark) TextGray else TextMuted
-                            ),
-                            border = BorderStroke(1.dp, (if (isDark) NeonRed else Color.Red).copy(alpha = 0.38f)),
-                            shape = RoundedCornerShape(8.dp)
+                            modifier = Modifier.fillMaxWidth().height(46.dp),
+                            shape = CircleShape,
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.45f))
                         ) {
                             Icon(
                                 imageVector = Icons.Filled.DeleteForever,
-                                contentDescription = "重置应用",
+                                contentDescription = stringResource(R.string.storage_reset_section),
                                 modifier = Modifier.size(16.dp)
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
-                                text = if (isResetting) "正在重置..." else "一键重置 App",
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Bold
+                                text = stringResource(if (isResetting) R.string.storage_resetting_btn else R.string.storage_reset_btn),
+                                fontWeight = FontWeight.SemiBold
                             )
                         }
                     }
@@ -3701,17 +4162,15 @@ fun SettingsStoragePanel(
             onDismissRequest = { if (!isResetting) showResetDialog = false },
             title = {
                 Text(
-                    text = "确认重置 App？",
+                    text = stringResource(R.string.storage_reset_dialog_title),
                     fontWeight = FontWeight.Bold,
-                    fontSize = 16.sp,
-                    color = if (isDark) NeonRed else Color.Red
+                    color = MaterialTheme.colorScheme.error
                 )
             },
             text = {
                 Text(
-                    text = "此操作会清除当前设备上的全部本地数据与配置，完成后会回到初始空白状态，无法在本机撤销。",
-                    fontSize = 13.sp,
-                    lineHeight = 19.sp
+                    text = stringResource(R.string.storage_reset_dialog_body),
+                    style = MaterialTheme.typography.bodyMedium
                 )
             },
             confirmButton = {
@@ -3724,18 +4183,23 @@ fun SettingsStoragePanel(
                             try {
                                 AppStorageManager.resetApplicationData(context)
                                 ThemeManager.resetToDefault(context)
+                                AppLanguageManager.resetToSystem(context)
                                 SyncCoordinator.initLocalData(context)
                                 refreshSeed += 1
-                                Toast.makeText(context, "App 已重置为初始状态", Toast.LENGTH_LONG).show()
+                                Toast.makeText(context, context.getString(R.string.storage_reset_done), Toast.LENGTH_LONG).show()
                             } catch (e: Exception) {
-                                Toast.makeText(context, "重置失败：${e.message ?: "未知错误"}", Toast.LENGTH_LONG).show()
+                                Toast.makeText(
+                                    context,
+                                    context.getString(R.string.storage_reset_failed, e.message ?: context.getString(R.string.common_unknown)),
+                                    Toast.LENGTH_LONG
+                                ).show()
                             } finally {
                                 isResetting = false
                             }
                         }
                     }
                 ) {
-                    Text("确认重置", color = if (isDark) NeonRed else Color.Red, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.storage_reset_confirm), color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
@@ -3743,7 +4207,7 @@ fun SettingsStoragePanel(
                     enabled = !isResetting,
                     onClick = { showResetDialog = false }
                 ) {
-                    Text("取消", color = if (isDark) TextGray else TextMuted)
+                    Text(stringResource(R.string.wallet_cancel))
                 }
             }
         )
@@ -3755,50 +4219,104 @@ fun StorageTotalCard(
     snapshot: AppStorageSnapshot,
     isDark: Boolean
 ) {
-    val accent = if (isDark) NeonCyan else GoldPrimary
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .background(MaterialTheme.colorScheme.surface)
-            .border(1.dp, accent.copy(alpha = 0.2f), RoundedCornerShape(14.dp))
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+    val total = snapshot.totalBytes.coerceAtLeast(1L).toFloat()
+    val cardsShare = (snapshot.databaseBytes + snapshot.legacyImageBytes).toFloat() / total
+    val prefsShare = snapshot.preferenceBytes.toFloat() / total
+    val cacheShare = snapshot.cacheBytes.toFloat() / total
+    val otherShare = (snapshot.privateFileBytes + snapshot.otherBytes).toFloat() / total
+
+    val colorCards = if (isDark) Color(0xFFF3F4F6) else Color(0xFF111827)
+    val colorPrefs = if (isDark) Color(0xFF60A5FA) else Color(0xFF2563EB)
+    val colorCache = if (isDark) Color(0xFFFBBF24) else Color(0xFFD97706)
+    val colorOther = if (isDark) Color(0xFF6B7280) else Color(0xFF9CA3AF)
+
+    Surface(
+        shape = RoundedCornerShape(22.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                modifier = Modifier
-                    .size(44.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(accent.copy(alpha = 0.14f)),
-                contentAlignment = Alignment.Center
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(
-                    imageVector = Icons.Filled.Storage,
-                    contentDescription = "总占用",
-                    tint = accent,
-                    modifier = Modifier.size(24.dp)
-                )
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        text = stringResource(R.string.storage_total_title),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Text(
+                        text = formatStorageBytes(snapshot.totalBytes),
+                        style = MaterialTheme.typography.headlineMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    StorageMetricChip(stringResource(R.string.storage_chip_cards, snapshot.cardCount), isDark)
+                    StorageMetricChip(stringResource(R.string.storage_chip_images, snapshot.imageCount), isDark)
+                }
             }
-            Spacer(modifier = Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = "本机应用数据",
-                    fontSize = 13.sp,
-                    color = if (isDark) TextGray else TextMuted
-                )
-                Text(
-                    text = formatStorageBytes(snapshot.totalBytes),
-                    fontSize = 24.sp,
-                    fontWeight = FontWeight.Black,
-                    color = if (isDark) TextWhite else TextDark
-                )
+
+            // 现代多段式存储占比条（无 Material3 末尾圆点）
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(10.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.surfaceVariant),
+                horizontalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                listOf(
+                    cardsShare to colorCards,
+                    prefsShare to colorPrefs,
+                    cacheShare to colorCache,
+                    otherShare to colorOther
+                ).filter { it.first > 0.005f }.forEach { (fraction, segColor) ->
+                    Box(
+                        modifier = Modifier
+                            .weight(fraction.coerceAtLeast(0.03f))
+                            .fillMaxHeight()
+                            .background(segColor)
+                    )
+                }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                StorageLegendDot(stringResource(R.string.storage_legend_cards), colorCards)
+                StorageLegendDot(stringResource(R.string.storage_legend_prefs), colorPrefs)
+                StorageLegendDot(stringResource(R.string.storage_legend_cache), colorCache)
+                StorageLegendDot(stringResource(R.string.storage_legend_other), colorOther)
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            StorageMetricChip("卡片 ${snapshot.cardCount}", isDark)
-            StorageMetricChip("图片 ${snapshot.imageCount}", isDark)
-        }
+    }
+}
+
+@Composable
+private fun StorageLegendDot(label: String, color: Color) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(5.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(7.dp)
+                .clip(CircleShape)
+                .background(color)
+        )
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1
+        )
     }
 }
 
@@ -3807,19 +4325,16 @@ fun StorageMetricChip(
     text: String,
     isDark: Boolean
 ) {
-    val accent = if (isDark) NeonCyan else GoldPrimary
-    Box(
-        modifier = Modifier
-            .clip(RoundedCornerShape(30.dp))
-            .background(accent.copy(alpha = 0.1f))
-            .border(0.5.dp, accent.copy(alpha = 0.32f), RoundedCornerShape(30.dp))
-            .padding(horizontal = 10.dp, vertical = 5.dp)
+    Surface(
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.surfaceVariant
     ) {
         Text(
             text = text,
-            fontSize = 11.sp,
-            fontWeight = FontWeight.SemiBold,
-            color = accent
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = FontWeight.Medium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
         )
     }
 }
@@ -3828,58 +4343,42 @@ fun StorageMetricChip(
 fun StorageUsageRow(
     icon: ImageVector,
     title: String,
-    description: String,
-    bytes: Long,
-    totalBytes: Long,
-    isDark: Boolean
+    bytes: Long
 ) {
-    val accent = if (isDark) NeonCyan else GoldPrimary
-    val progress = if (totalBytes <= 0L) 0f else (bytes.toFloat() / totalBytes.toFloat()).coerceIn(0f, 1f)
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 13.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(34.dp)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.surfaceVariant),
+            contentAlignment = Alignment.Center
+        ) {
             Icon(
                 imageVector = icon,
                 contentDescription = title,
-                tint = accent,
-                modifier = Modifier.size(18.dp)
+                tint = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.size(17.dp)
             )
-            Spacer(modifier = Modifier.width(10.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = title,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = if (isDark) TextWhite else TextDark,
-                        modifier = Modifier.weight(1f)
-                    )
-                    Text(
-                        text = formatStorageBytes(bytes),
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = accent
-                    )
-                }
-                Text(
-                    text = description,
-                    fontSize = 10.sp,
-                    lineHeight = 14.sp,
-                    color = if (isDark) TextGray else TextMuted
-                )
-            }
         }
-        LinearProgressIndicator(
-            progress = { progress },
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(5.dp)
-                .clip(RoundedCornerShape(4.dp)),
-            color = accent,
-            trackColor = accent.copy(alpha = 0.14f)
+        Text(
+            text = title,
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.Medium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f)
+        )
+        Text(
+            text = formatStorageBytes(bytes),
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onSurface
         )
     }
 }
@@ -3891,32 +4390,39 @@ fun CloudUsageRow(
     bytes: Long,
     isDark: Boolean
 ) {
-    val accent = if (isDark) NeonCyan else GoldPrimary
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(
-                imageVector = icon,
-                contentDescription = title,
-                tint = accent,
-                modifier = Modifier.size(18.dp)
-            )
-            Spacer(modifier = Modifier.width(10.dp))
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(30.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.surfaceVariant),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = title,
+                    tint = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.size(16.dp)
+                )
+            }
             Text(
                 text = title,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Bold,
-                color = if (isDark) TextWhite else TextDark
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.Medium
             )
         }
         Text(
             text = formatStorageBytes(bytes),
-            fontSize = 11.sp,
-            fontWeight = FontWeight.SemiBold,
-            color = accent
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.SemiBold
         )
     }
 }
@@ -3959,10 +4465,11 @@ fun SyncProgressBlock(
     onCancel: (() -> Unit)? = null,
     onRetry: (() -> Unit)? = null
 ) {
+    val context = LocalContext.current
     val accent = if (isDark) NeonCyan else GoldPrimary
     val timingText = when {
-        isSyncing -> "已用时 ${formatSyncDuration(elapsedMs)}"
-        lastDurationMs > 0L -> "上次耗时 ${formatSyncDuration(lastDurationMs)}"
+        isSyncing -> stringResource(R.string.sync_progress_elapsed, formatSyncDuration(context, elapsedMs))
+        lastDurationMs > 0L -> stringResource(R.string.sync_progress_last_duration, formatSyncDuration(context, lastDurationMs))
         else -> ""
     }
     val hasByteProgress = isSyncing && totalBytes > 0L
@@ -3971,7 +4478,13 @@ fun SyncProgressBlock(
     } else {
         0f
     }
-    val byteProgressPrefix = if (phase.contains("保存") || phase.contains("上传")) "已上传" else "已下载"
+    val byteProgressPrefix = if (phase.contains("保存") || phase.contains("上传") || phase.contains("Upload", ignoreCase = true)) {
+        stringResource(R.string.sync_progress_uploaded)
+    } else {
+        stringResource(R.string.sync_progress_downloaded)
+    }
+    val displayPhase = localizeSyncPhase(context, phase)
+    val displayDetail = localizeSyncMessage(context, detail.ifBlank { statusMessage })
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -3983,13 +4496,13 @@ fun SyncProgressBlock(
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(
                 imageVector = if (isSyncing) Icons.Filled.Sync else Icons.Filled.CloudQueue,
-                contentDescription = "同步状态",
+                contentDescription = stringResource(R.string.sync_progress_status_cd),
                 tint = accent,
                 modifier = Modifier.size(18.dp)
             )
             Spacer(modifier = Modifier.width(8.dp))
             Text(
-                text = if (isSyncing) phase else if (pending) "有待同步变更" else "同步空闲",
+                text = if (isSyncing) displayPhase else if (pending) stringResource(R.string.sync_progress_pending) else stringResource(R.string.sync_progress_idle),
                 fontWeight = FontWeight.Bold,
                 fontSize = 13.sp,
                 color = MaterialTheme.colorScheme.onSurface,
@@ -4026,7 +4539,7 @@ fun SyncProgressBlock(
             )
         }
         Text(
-            text = detail.ifBlank { statusMessage },
+            text = displayDetail,
             fontSize = 12.sp,
             lineHeight = 17.sp,
             color = if (isDark) TextGray else TextMuted
@@ -4048,9 +4561,9 @@ fun SyncProgressBlock(
                     contentColor = Color.White
                 )
             ) {
-                Icon(imageVector = Icons.Filled.Cancel, contentDescription = "终止同步", modifier = Modifier.size(16.dp))
+                Icon(imageVector = Icons.Filled.Cancel, contentDescription = stringResource(R.string.sync_progress_cancel_btn), modifier = Modifier.size(16.dp))
                 Spacer(modifier = Modifier.width(6.dp))
-                Text("终止当前同步", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.sync_progress_cancel_btn), fontSize = 12.sp, fontWeight = FontWeight.Bold)
             }
         } else if (!isSyncing && onRetry != null) {
             Button(
@@ -4061,10 +4574,10 @@ fun SyncProgressBlock(
                     contentColor = if (isDark) DarkBg else Color.White
                 )
             ) {
-                Icon(imageVector = Icons.Filled.CloudSync, contentDescription = "重新同步", modifier = Modifier.size(16.dp))
+                Icon(imageVector = Icons.Filled.CloudSync, contentDescription = stringResource(R.string.sync_progress_retry_btn), modifier = Modifier.size(16.dp))
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(
-                    text = if (pending) "立即同步未同步修改" else "立即重试同步",
+                    text = stringResource(if (pending) R.string.sync_progress_sync_pending_btn else R.string.sync_progress_retry_btn),
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold
                 )
@@ -4080,6 +4593,7 @@ fun SyncHistoryCard(
     isDark: Boolean,
     onToggle: () -> Unit
 ) {
+    val context = LocalContext.current
     val statusColor = when (entry.status) {
         "success" -> if (isDark) NeonGreen else ForestGreen
         "warning" -> if (isDark) Color(0xFFFFB74D) else WarmOrange
@@ -4106,13 +4620,13 @@ fun SyncHistoryCard(
             Spacer(modifier = Modifier.width(8.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = formatSyncTime(entry.finishedAt),
+                    text = formatSyncTime(context, entry.finishedAt),
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
-                    text = entry.message,
+                    text = localizeSyncMessage(context, entry.message),
                     fontSize = 11.sp,
                     lineHeight = 15.sp,
                     color = if (isDark) TextGray else TextMuted,
@@ -4122,21 +4636,21 @@ fun SyncHistoryCard(
             }
             Column(horizontalAlignment = Alignment.End) {
                 Text(
-                    text = "本机 $localCount / 云端 $remoteCount",
+                    text = stringResource(R.string.sync_history_counts, localCount, remoteCount),
                     fontSize = 10.sp,
                     color = statusColor,
                     fontWeight = FontWeight.SemiBold
                 )
                 if (entry.durationMs > 0L) {
                     Text(
-                        text = "耗时 ${formatSyncDuration(entry.durationMs)}",
+                        text = stringResource(R.string.sync_history_duration, formatSyncDuration(context, entry.durationMs)),
                         fontSize = 10.sp,
                         color = if (isDark) TextGray else TextMuted
                     )
                 }
                 Icon(
                     imageVector = if (expanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
-                    contentDescription = "展开同步记录",
+                    contentDescription = stringResource(R.string.sync_history_expand_cd),
                     tint = if (isDark) TextGray else TextMuted,
                     modifier = Modifier.size(18.dp)
                 )
@@ -4153,13 +4667,13 @@ fun SyncHistoryCard(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 if (entry.downloadedFiles.isNotEmpty()) {
-                    SyncFileLine("读取的文件", entry.downloadedFiles.joinToString("、"), isDark)
+                    SyncFileLine(stringResource(R.string.sync_history_read_files), entry.downloadedFiles.joinToString(", "), isDark)
                 }
                 if (entry.uploadedFile.isNotBlank()) {
-                    SyncFileLine("保存的文件", entry.uploadedFile, isDark)
+                    SyncFileLine(stringResource(R.string.sync_history_saved_file), entry.uploadedFile, isDark)
                 }
-                ChangeGroup(title = "本机修改", changes = entry.localChanges, isDark = isDark)
-                ChangeGroup(title = "云端更新", changes = entry.remoteChanges, isDark = isDark)
+                ChangeGroup(title = stringResource(R.string.sync_history_local_changes), changes = entry.localChanges, isDark = isDark)
+                ChangeGroup(title = stringResource(R.string.sync_history_remote_changes), changes = entry.remoteChanges, isDark = isDark)
             }
         }
     }
@@ -4194,7 +4708,7 @@ fun ChangeGroup(title: String, changes: List<CardChangeDetail>, isDark: Boolean)
         )
         if (changes.isEmpty()) {
             Text(
-                text = "无",
+                text = stringResource(R.string.common_none),
                 fontSize = 10.sp,
                 color = if (isDark) TextGray else TextMuted
             )
@@ -4208,6 +4722,8 @@ fun ChangeGroup(title: String, changes: List<CardChangeDetail>, isDark: Boolean)
 
 @Composable
 fun ChangeItem(change: CardChangeDetail, isDark: Boolean) {
+    val context = LocalContext.current
+    val emptyLabel = stringResource(R.string.common_empty)
     val color = when (change.kind) {
         "added" -> if (isDark) NeonGreen else ForestGreen
         "deleted" -> if (isDark) NeonRed else Color.Red
@@ -4221,7 +4737,7 @@ fun ChangeItem(change: CardChangeDetail, isDark: Boolean) {
             .padding(8.dp)
     ) {
         Text(
-            text = "${changeKindText(change.kind)}：${change.cardName}",
+            text = "${changeKindText(context, change.kind)}: ${change.cardName}",
             fontSize = 11.sp,
             fontWeight = FontWeight.Bold,
             color = color,
@@ -4229,7 +4745,7 @@ fun ChangeItem(change: CardChangeDetail, isDark: Boolean) {
         )
         change.fields.forEach { field ->
             Text(
-                text = "${field.label}: ${field.oldValue.ifBlank { "空" }} -> ${field.newValue.ifBlank { "空" }}",
+                text = "${field.label}: ${field.oldValue.ifBlank { emptyLabel }} -> ${field.newValue.ifBlank { emptyLabel }}",
                 fontSize = 10.sp,
                 lineHeight = 14.sp,
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.82f)
@@ -4238,26 +4754,54 @@ fun ChangeItem(change: CardChangeDetail, isDark: Boolean) {
     }
 }
 
-fun changeKindText(kind: String): String = when (kind) {
-    "added" -> "新增"
-    "deleted" -> "删除"
-    "modified" -> "修改"
-    else -> "变更"
+private fun localizeSyncPhase(context: Context, phase: String): String = when {
+    phase == "空闲" -> context.getString(R.string.sync_phase_idle)
+    phase.contains("检查") || phase.contains("连接") -> context.getString(R.string.sync_phase_checking)
+    phase.contains("下载") || phase.contains("读取") -> context.getString(R.string.sync_phase_downloading)
+    phase.contains("合并") -> context.getString(R.string.sync_phase_merging)
+    phase.contains("上传") || phase.contains("保存") -> context.getString(R.string.sync_phase_uploading)
+    phase.contains("完成") -> context.getString(R.string.sync_phase_done)
+    phase.contains("暂停") -> context.getString(R.string.sync_phase_paused)
+    phase.contains("终止") -> context.getString(R.string.sync_phase_cancelled)
+    phase.contains("失败") -> context.getString(R.string.sync_phase_failed)
+    else -> phase
 }
 
-fun formatSyncTime(value: String): String {
-    return SyncTime.formatLocalDateTime(value)
+private fun localizeSyncMessage(context: Context, message: String): String = when {
+    message.startsWith("未配置云同步") -> context.getString(R.string.sync_msg_unconfigured)
+    message.startsWith("WebDAV 配置不完整") -> context.getString(R.string.sync_msg_incomplete)
+    message == "云同步配置已保存" -> context.getString(R.string.sync_msg_config_saved)
+    message.startsWith("同步记录暂时无法读取") -> context.getString(R.string.sync_msg_history_load_error)
+    message.startsWith("本机卡片已载入，同步配置暂时无法读取") -> context.getString(R.string.sync_msg_config_load_error)
+    message.startsWith("未能读取本机数据") -> context.getString(R.string.sync_msg_local_load_error)
+    message.startsWith("应用已锁定") -> context.getString(R.string.sync_msg_locked)
+    message.contains("手动终止") -> context.getString(R.string.sync_msg_cancelled)
+    message.contains("仅 Wi") && message.contains("暂停") -> context.getString(R.string.sync_msg_wifi_only_paused)
+    message.contains("无网络") -> context.getString(R.string.sync_msg_no_network)
+    message == "云端同步完成" || message == "同步完成" -> context.getString(R.string.sync_msg_success)
+    else -> message
 }
 
-fun formatSyncDuration(durationMs: Long): String {
+fun changeKindText(context: Context, kind: String): String = when (kind) {
+    "added" -> context.getString(R.string.sync_change_added)
+    "deleted" -> context.getString(R.string.sync_change_deleted)
+    "modified" -> context.getString(R.string.sync_change_modified)
+    else -> context.getString(R.string.sync_change_other)
+}
+
+fun formatSyncTime(context: Context, value: String): String {
+    return SyncTime.formatLocalDateTime(value, fallback = context.getString(R.string.sync_time_unknown))
+}
+
+fun formatSyncDuration(context: Context, durationMs: Long): String {
     val totalSeconds = ((durationMs.coerceAtLeast(0L) + 999L) / 1000L).coerceAtLeast(0L)
     val hours = totalSeconds / 3600L
     val minutes = (totalSeconds % 3600L) / 60L
     val seconds = totalSeconds % 60L
     return when {
-        hours > 0L -> "${hours}小时${minutes}分${seconds}秒"
-        minutes > 0L -> "${minutes}分${seconds}秒"
-        else -> "${seconds}秒"
+        hours > 0L -> context.getString(R.string.sync_duration_hms, hours, minutes, seconds)
+        minutes > 0L -> context.getString(R.string.sync_duration_ms, minutes, seconds)
+        else -> context.getString(R.string.sync_duration_s, seconds)
     }
 }
 
@@ -4351,52 +4895,6 @@ private fun formatWalletCurrencyAmount(currency: String, value: Double): String 
 /**
  * 安全芯片 (EMV Chip) 的高保真精细绘制
  */
-@Composable
-fun EMVChip(modifier: Modifier = Modifier) {
-    Box(
-        modifier = modifier
-            .width(28.dp)
-            .height(22.dp)
-            .shadow(2.dp, RoundedCornerShape(4.dp))
-            .clip(RoundedCornerShape(4.dp))
-            .background(
-                brush = Brush.linearGradient(
-                    colors = listOf(
-                        Color(0xFFF4D068), // 亮金色
-                        Color(0xFFC89532)  // 暗金色
-                    )
-                )
-            )
-    ) {
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            val w = size.width
-            val h = size.height
-            val lineColor = Color(0x60000000) // 触点线条颜色
-            val strokeW = 1.dp.toPx()
-
-            // 绘制精密触点十字细线
-            drawLine(color = lineColor, start = Offset(w * 0.5f, 0f), end = Offset(w * 0.5f, h), strokeWidth = strokeW)
-            drawLine(color = lineColor, start = Offset(0f, h * 0.5f), end = Offset(w, h * 0.5f), strokeWidth = strokeW)
-
-            // 左右两侧的竖线
-            drawLine(color = lineColor, start = Offset(w * 0.25f, h * 0.15f), end = Offset(w * 0.25f, h * 0.85f), strokeWidth = strokeW)
-            drawLine(color = lineColor, start = Offset(w * 0.75f, h * 0.15f), end = Offset(w * 0.75f, h * 0.85f), strokeWidth = strokeW)
-
-            // 上下连结小横线
-            drawLine(color = lineColor, start = Offset(w * 0.25f, h * 0.15f), end = Offset(w * 0.75f, h * 0.15f), strokeWidth = strokeW)
-            drawLine(color = lineColor, start = Offset(w * 0.25f, h * 0.85f), end = Offset(w * 0.75f, h * 0.85f), strokeWidth = strokeW)
-            
-            // 内部小微处理器核心方块
-            drawRoundRect(
-                color = Color(0xFFE5A93B).copy(alpha = 0.5f),
-                topLeft = Offset(w * 0.35f, h * 0.3f),
-                size = Size(w * 0.3f, h * 0.4f),
-                cornerRadius = androidx.compose.ui.geometry.CornerRadius(1.dp.toPx(), 1.dp.toPx())
-            )
-        }
-    }
-}
-
 /**
  * 卡组织标识使用统一的低对比文字徽标，避免伪造官方标识的视觉误差。
  */
@@ -4465,7 +4963,6 @@ fun BestUsagePanel(
             .fillMaxSize()
             .background(if (isDark) DarkBg else LightBg)
     ) {
-        // 精致扁平化零顶栏返回区域
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -4475,26 +4972,19 @@ fun BestUsagePanel(
             val accent = if (isDark) NeonCyan else GoldPrimary
             AppBackButton(
                 onClick = onBack,
-                contentDescription = "返回工具",
+                contentDescription = stringResource(R.string.common_back_to_tools),
                 tint = accent,
                 containerColor = MaterialTheme.colorScheme.surface,
                 borderColor = accent.copy(alpha = 0.34f)
             )
             Spacer(modifier = Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = "优惠用卡",
-                    fontSize = 22.sp,
-                    fontWeight = FontWeight.Black,
-                    color = if (isDark) TextWhite else TextDark
-                )
-                Text(
-                    text = "智能账单周期演算与首选决策",
-                    fontSize = 12.sp,
-                    color = if (isDark) NeonCyan else GoldPrimary,
-                    fontWeight = FontWeight.SemiBold
-                )
-            }
+            Text(
+                text = stringResource(R.string.usage_title),
+                fontSize = 22.sp,
+                fontWeight = FontWeight.Black,
+                color = if (isDark) TextWhite else TextDark,
+                modifier = Modifier.weight(1f)
+            )
         }
 
         // 核心滚动区域
@@ -4627,10 +5117,10 @@ fun BestUsageCardTile(
                         else -> if (isDark) TextGray else TextMuted
                     }
                     val badgeText = when (rank) {
-                        1 -> "🥇 今日首选"
-                        2 -> "🥈 备选方案"
-                        3 -> "🥉 推荐刷卡"
-                        else -> "第 $rank 名"
+                        1 -> stringResource(R.string.usage_rank_1)
+                        2 -> stringResource(R.string.usage_rank_2)
+                        3 -> stringResource(R.string.usage_rank_3)
+                        else -> stringResource(R.string.usage_rank_n, rank)
                     }
                     
                     Box(
@@ -4651,10 +5141,10 @@ fun BestUsageCardTile(
 
                 Row(
                     verticalAlignment = Alignment.Bottom,
-                    horizontalArrangement = Arrangement.spacedBy(2.dp)
+                    horizontalArrangement = Arrangement.spacedBy(3.dp)
                 ) {
                     Text(
-                        text = "最长享",
+                        text = stringResource(R.string.usage_days_prefix),
                         fontSize = 11.sp,
                         color = if (isDark) TextGray else TextMuted,
                         modifier = Modifier.padding(bottom = 2.dp)
@@ -4671,7 +5161,7 @@ fun BestUsageCardTile(
                         }
                     )
                     Text(
-                        text = "天免息",
+                        text = stringResource(R.string.usage_days_suffix),
                         fontSize = 11.sp,
                         color = if (isDark) TextGray else TextMuted,
                         modifier = Modifier.padding(bottom = 2.dp)
@@ -4679,7 +5169,6 @@ fun BestUsageCardTile(
                 }
             }
 
-            // 2. 高质感物理卡片视觉区 (取消硬编码 84.dp，自适应高度，解决截断)
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -4695,7 +5184,7 @@ fun BestUsageCardTile(
                     verticalArrangement = Arrangement.Center
                 ) {
                     Text(
-                        text = card.bank.ifEmpty { "信用银行" },
+                        text = card.bank.ifEmpty { stringResource(R.string.common_bank_fallback) },
                         color = Color.White,
                         fontWeight = FontWeight.Bold,
                         fontSize = 15.sp,
@@ -4733,11 +5222,10 @@ fun BestUsageCardTile(
                 ) {
                     CardBrandBadge(brand = brand)
                     Spacer(modifier = Modifier.height(10.dp))
-                    EMVChip()
+                    WalletMetalEmvChip(showContactless = false)
                 }
             }
 
-            // 3. 账单与还款决策数据小看板
             val billDateInt = card.accountBillDate.toIntOrNull() ?: 0
             val dueDateInt = card.dueDate.toIntOrNull() ?: 0
             
@@ -4758,12 +5246,12 @@ fun BestUsageCardTile(
                 Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                     Column {
                         Text(
-                            text = "账单日",
+                            text = stringResource(R.string.usage_bill_day),
                             fontSize = 10.sp,
                             color = if (isDark) TextGray else TextMuted
                         )
                         Text(
-                            text = if (billDateInt > 0) "每月 $billDateInt 日" else "未配置",
+                            text = if (billDateInt > 0) stringResource(R.string.common_monthly_day, billDateInt) else stringResource(R.string.common_not_set),
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
                             color = if (isDark) TextWhite else TextDark
@@ -4771,12 +5259,12 @@ fun BestUsageCardTile(
                     }
                     Column {
                         Text(
-                            text = "到期还款日",
+                            text = stringResource(R.string.usage_due_day),
                             fontSize = 10.sp,
                             color = if (isDark) TextGray else TextMuted
                         )
                         Text(
-                            text = if (dueDateInt > 0) "每月 $dueDateInt 日" else "未配置",
+                            text = if (dueDateInt > 0) stringResource(R.string.common_monthly_day, dueDateInt) else stringResource(R.string.common_not_set),
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
                             color = if (isDark) TextWhite else TextDark
@@ -4787,7 +5275,7 @@ fun BestUsageCardTile(
                 if (card.limit > 0) {
                     Column(horizontalAlignment = Alignment.End) {
                         Text(
-                            text = "信用额度",
+                            text = stringResource(R.string.usage_credit_limit),
                             fontSize = 10.sp,
                             color = if (isDark) TextGray else TextMuted
                         )
@@ -4801,7 +5289,6 @@ fun BestUsageCardTile(
                 }
             }
 
-            // 4. 首选卡片的“黄金智能用卡分析”专属提示框
             if (rank == 1) {
                 Box(
                     modifier = Modifier
@@ -4817,20 +5304,20 @@ fun BestUsageCardTile(
                     ) {
                         Icon(
                             imageVector = Icons.Filled.Lightbulb,
-                            contentDescription = "黄金提示",
+                            contentDescription = stringResource(R.string.usage_tip_cd),
                             tint = if (isDark) NeonCyan else GoldPrimary,
                             modifier = Modifier.size(16.dp).padding(top = 1.dp)
                         )
                         Column {
                             Text(
-                                text = "智能精算建议",
+                                text = stringResource(R.string.usage_tip_title),
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = if (isDark) NeonCyan else GoldPrimary
                             )
                             Spacer(modifier = Modifier.height(2.dp))
                             Text(
-                                text = "今日刷卡处于最长周转期！本次消费款项将享受长达 $days 天的免息缓冲期，建议优先在此卡额度内大额支出。",
+                                text = stringResource(R.string.usage_tip_body, days),
                                 fontSize = 10.sp,
                                 color = if (isDark) TextWhite.copy(alpha = 0.85f) else TextDark.copy(alpha = 0.85f),
                                 lineHeight = 14.sp
@@ -4860,18 +5347,18 @@ fun EmptyCardsState(isDark: Boolean) {
         ) {
             Icon(
                 imageVector = Icons.Filled.CreditCardOff,
-                contentDescription = "暂无卡片",
+                contentDescription = stringResource(R.string.usage_empty_cd),
                 tint = if (isDark) NeonCyan else GoldPrimary,
                 modifier = Modifier.size(36.dp)
             )
             Text(
-                text = "暂无可用于免息期计算的信用卡",
+                text = stringResource(R.string.usage_empty_title),
                 fontSize = 15.sp,
                 fontWeight = FontWeight.Bold,
                 color = if (isDark) TextWhite else TextDark
             )
             Text(
-                text = "请先在首页卡包中添加信用卡，储蓄卡不会参与免息期计算",
+                text = stringResource(R.string.usage_empty_body),
                 fontSize = 12.sp,
                 color = if (isDark) TextGray else TextMuted,
                 textAlign = TextAlign.Center
@@ -4897,18 +5384,18 @@ fun NoConfiguredCardsState(isDark: Boolean) {
         ) {
             Icon(
                 imageVector = Icons.Filled.Tune,
-                contentDescription = "待完善账单配置",
+                contentDescription = stringResource(R.string.usage_unconfigured_cd),
                 tint = if (isDark) NeonCyan else GoldPrimary,
                 modifier = Modifier.size(36.dp)
             )
             Text(
-                text = "未检测到已配置的信用卡账单",
+                text = stringResource(R.string.usage_unconfigured_title),
                 fontSize = 15.sp,
                 fontWeight = FontWeight.Bold,
                 color = if (isDark) TextWhite else TextDark
             )
             Text(
-                text = "请先在下方“未配置账单信息的卡片”中配置“账单日”和“还款日”",
+                text = stringResource(R.string.usage_unconfigured_body),
                 fontSize = 12.sp,
                 color = if (isDark) TextGray else TextMuted,
                 textAlign = TextAlign.Center
@@ -4950,12 +5437,12 @@ fun InvalidCardsCollapseSection(
             ) {
                 Icon(
                     imageVector = Icons.Filled.ErrorOutline,
-                    contentDescription = "待配置信息",
+                    contentDescription = stringResource(R.string.usage_unconfigured_cd),
                     tint = if (isDark) NeonPurple else NavySecondary,
                     modifier = Modifier.size(18.dp)
                 )
                 Text(
-                    text = "待配置账单信息的卡片 (${invalidCards.size}张)",
+                    text = stringResource(R.string.usage_unconfigured_section, invalidCards.size),
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Bold,
                     color = if (isDark) TextWhite else TextDark
@@ -4963,7 +5450,7 @@ fun InvalidCardsCollapseSection(
             }
             Icon(
                 imageVector = if (expanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
-                contentDescription = "展开折叠",
+                contentDescription = stringResource(R.string.common_expand_collapse),
                 tint = if (isDark) TextGray else TextMuted,
                 modifier = Modifier.size(18.dp)
             )
@@ -4984,7 +5471,7 @@ fun InvalidCardsCollapseSection(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = card.bank.ifEmpty { "信用银行" },
+                                text = card.bank.ifEmpty { stringResource(R.string.common_bank_fallback) },
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = if (isDark) TextWhite else TextDark,
@@ -4992,7 +5479,7 @@ fun InvalidCardsCollapseSection(
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
-                                text = card.alias.ifEmpty { "未命名别名" },
+                                text = card.alias.ifEmpty { stringResource(R.string.common_unnamed_alias) },
                                 fontSize = 10.sp,
                                 color = if (isDark) TextGray else TextMuted,
                                 maxLines = 1,
@@ -5013,7 +5500,7 @@ fun InvalidCardsCollapseSection(
                                 (if (isDark) NeonPurple else NavySecondary).copy(alpha = 0.5f)
                             )
                         ) {
-                            Text("去配置", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            Text(stringResource(R.string.usage_configure_btn), fontSize = 11.sp, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -5022,157 +5509,137 @@ fun InvalidCardsCollapseSection(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsHelpPanel(
     isDark: Boolean,
     onBack: () -> Unit
 ) {
+    val faqs = listOf(
+        R.string.help_q1 to R.string.help_a1,
+        R.string.help_q2 to R.string.help_a2,
+        R.string.help_q3 to R.string.help_a3,
+        R.string.help_q4 to R.string.help_a4,
+        R.string.help_q5 to R.string.help_a5
+    )
+    var expandedIndex by remember { mutableStateOf<Int?>(0) }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(if (isDark) DarkBg else LightBg)
+            .background(MaterialTheme.colorScheme.background)
     ) {
-        // 顶部导航栏
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            val accent = if (isDark) NeonCyan else GoldPrimary
-            AppBackButton(
-                onClick = onBack,
-                contentDescription = "返回设置",
-                tint = accent,
-                containerColor = MaterialTheme.colorScheme.surface,
-                borderColor = accent.copy(alpha = 0.34f)
-            )
-            Spacer(modifier = Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f)) {
+        CenterAlignedTopAppBar(
+            title = {
                 Text(
-                    text = "使用帮助",
-                    fontSize = 22.sp,
-                    fontWeight = FontWeight.Black,
-                    color = if (isDark) TextWhite else TextDark
+                    text = stringResource(R.string.help_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
                 )
-                Text(
-                    text = "银行卡管理与同步常见问题解答",
-                    fontSize = 12.sp,
-                    color = if (isDark) NeonCyan else GoldPrimary,
-                    fontWeight = FontWeight.SemiBold
+            },
+            navigationIcon = {
+                AppBackButton(
+                    onClick = onBack,
+                    contentDescription = stringResource(R.string.common_back_to_settings)
                 )
-            }
-        }
+            },
+            windowInsets = WindowInsets(0, 0, 0, 0),
+            colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
+        )
 
-        // FAQ 列表
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
                 .weight(1f),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             item {
-                FAQItem(
-                    question = "1. NFC 快速验卡或刷卡感应录入时没有反应怎么办？",
-                    answer = "常见排查方法如下：\n" +
-                            "• 芯片安全性屏蔽：部分高安全级别或防克隆的银行卡（包括特定的万事达和高安银联卡）对离线明文读取进行了芯片级保护，暂无法通过 NFC 感应读取明文卡号。本应用已支持智能兜底，对此类卡片将友好提示“暂不支持该卡片”，建议使用相机扫描或手动录入。\n" +
-                            "• 天线感应区偏离：NFC感应线圈通常位于手机背面的中上部（摄像头附近），贴卡时请将卡片正中对准此区域。\n" +
-                            "• 交互静止要求：贴卡感应时，请将卡片紧贴手机背部并保持静止 1-2 秒，请勿快速晃动或移开卡片，待提示“读取成功”后再行拿开。",
-                    isDark = isDark
-                )
-            }
-            item {
-                FAQItem(
-                    question = "2. 相机扫描卡面无法自动识别提取？",
-                    answer = "相机扫描识别要领：\n" +
-                            "• 避免强光反射：银行卡表面材质光滑，强光反射会导致卡面数字反光甚至失真。请在光线温和且均匀的室内环境下扫描。\n" +
-                            "• 推荐手动拍照：若自动扫描无法触发，推荐点击我们新设计的“手动拍照”按钮。在对齐框后按下拍照，系统会在后台以高精度本地 OCR 自动识别、智能提取卡片数字，并自动裁剪保存高保真的卡片大图。\n" +
-                            "• 磨损降级：对于表面磨损、字迹脱漆或无凹凸感印刷的卡片，可能导致本地分析率下降，此时建议一键切换为手动输入，极简完成录入。",
-                    isDark = isDark
-                )
-            }
-            item {
-                FAQItem(
-                    question = "3. WebDAV 备份的服务器地址和应用密码怎么填写？",
-                    answer = "三步快速配置指南：\n" +
-                            "• 服务器地址：根据您所用的云盘填写其 WebDAV 地址，例如坚果云为 https://dav.jianguoyun.com/dav/。\n" +
-                            "• 账号：填写您在该云盘的注册电子邮箱地址。\n" +
-                            "• 应用密码：请注意，这不是您的云盘登录密码。您需要登录坚果云等云盘网页端，在“安全选项 -> 第三方应用密码”中点击“添加应用”来生成一个独立的 16 位专属应用密码。\n" +
-                            "• 安全原则：本应用采用端到端加密直连，所有同步密码仅在本机加密保存，数据加密后直接传输至您的私人云盘，无第三方中转。",
-                    isDark = isDark
-                )
-            }
-            item {
-                FAQItem(
-                    question = "4. 多张信用卡“共享额度”的算法规则是怎样的？",
-                    answer = "多卡合并与资产计算规则：\n" +
-                            "• 同行共享机制：许多银行对同一持卡人名下的多张信用卡实施“额度共享”（以额度最高的那张卡作为共享额度上限）。\n" +
-                            "• 额度合并算法：在系统中，若您将某几张信用卡勾选了“共享额度”开关，系统将自动激活共享资产合并算法——在财富统计和总额度中，这组卡片将仅取其中的额度最大值计入总额度，而非简单物理累加。储蓄卡不会参与信用额度、年费和免息期统计。",
-                    isDark = isDark
-                )
-            }
-        }
-    }
-}
+                Surface(
+                    shape = RoundedCornerShape(20.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                ) {
+                    Column(Modifier.fillMaxWidth()) {
+                        faqs.forEachIndexed { index, (qRes, aRes) ->
+                            val isExpanded = expandedIndex == index
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable {
+                                        expandedIndex = if (isExpanded) null else index
+                                    }
+                                    .padding(horizontal = 16.dp, vertical = 15.dp)
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(26.dp)
+                                            .clip(CircleShape)
+                                            .background(
+                                                if (isExpanded) MaterialTheme.colorScheme.primary
+                                                else MaterialTheme.colorScheme.surfaceVariant
+                                            ),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text(
+                                            text = "${index + 1}",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            fontWeight = FontWeight.Bold,
+                                            color = if (isExpanded) MaterialTheme.colorScheme.onPrimary
+                                            else MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                    Text(
+                                        text = stringResource(qRes),
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    Icon(
+                                        imageVector = if (isExpanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
+                                        contentDescription = stringResource(R.string.common_expand_collapse),
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
 
-@Composable
-fun FAQItem(
-    question: String,
-    answer: String,
-    isDark: Boolean
-) {
-    var expanded by remember { mutableStateOf(false) }
-    val accent = if (isDark) NeonCyan else GoldPrimary
-    
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .background(if (isDark) DarkCardBg else LightCardBg)
-            .border(
-                0.5.dp, 
-                (if (expanded) accent else (if (isDark) TextGray else TextMuted)).copy(alpha = 0.22f), 
-                RoundedCornerShape(12.dp)
-            )
-            .clickable { expanded = !expanded }
-            .padding(14.dp)
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = question,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.Bold,
-                color = if (isDark) TextWhite else TextDark,
-                modifier = Modifier.weight(1f)
-            )
-            Icon(
-                imageVector = if (expanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
-                contentDescription = "展开FAQ回答",
-                tint = if (expanded) accent else (if (isDark) TextGray else TextMuted),
-                modifier = Modifier.size(18.dp)
-            )
-        }
-        
-        if (expanded) {
-            Spacer(modifier = Modifier.height(10.dp))
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(8.dp))
-                    .background((if (isDark) Color.White else Color.Black).copy(alpha = 0.03f))
-                    .padding(10.dp)
-            ) {
-                Text(
-                    text = answer,
-                    fontSize = 12.sp,
-                    color = if (isDark) TextGray else TextMuted,
-                    lineHeight = 18.sp
-                )
+                                AnimatedVisibility(
+                                    visible = isExpanded,
+                                    enter = expandVertically() + fadeIn(),
+                                    exit = shrinkVertically() + fadeOut()
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(top = 12.dp, start = 38.dp)
+                                            .clip(RoundedCornerShape(12.dp))
+                                            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f))
+                                            .padding(12.dp)
+                                    ) {
+                                        Text(
+                                            text = stringResource(aRes),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            lineHeight = 19.sp
+                                        )
+                                    }
+                                }
+                            }
+                            if (index < faqs.lastIndex) {
+                                HorizontalDivider(
+                                    modifier = Modifier.padding(start = 54.dp, end = 16.dp),
+                                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)
+                                )
+                            }
+                        }
+                    }
+                }
             }
         }
     }
@@ -5184,61 +5651,127 @@ fun SettingsAboutPanel(isDark: Boolean, onBack: () -> Unit) {
     val context = LocalContext.current
     val version = remember { context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty() }
     val currentIcon by AppIconManager.currentIcon.collectAsState()
-    Column(Modifier.fillMaxSize()) {
-        TopAppBar(
-            title = { Text(stringResource(R.string.settings_about)) },
+    val aboutItems = listOf(
+        Triple(Icons.Outlined.Lock, R.string.about_local, R.string.about_local_desc),
+        Triple(Icons.Outlined.PhotoCamera, R.string.about_scan, R.string.about_scan_desc),
+        Triple(Icons.Outlined.CloudDone, R.string.about_cloud, R.string.about_cloud_desc),
+        Triple(Icons.Outlined.SystemUpdate, R.string.update_title, R.string.about_update_desc)
+    )
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+    ) {
+        CenterAlignedTopAppBar(
+            title = {
+                Text(
+                    text = stringResource(R.string.settings_about),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
+                )
+            },
             navigationIcon = { AppBackButton(onBack) },
             windowInsets = WindowInsets(0, 0, 0, 0),
             colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
         )
         LazyColumn(
-            contentPadding = PaddingValues(20.dp),
-            verticalArrangement = Arrangement.spacedBy(20.dp)
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             item {
-                Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.primaryContainer) {
-                    Column(Modifier.fillMaxWidth().padding(28.dp), horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Surface(
+                    shape = RoundedCornerShape(22.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 24.dp, vertical = 26.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
                         Image(
                             painter = painterResource(currentIcon.previewRes),
                             contentDescription = stringResource(R.string.app_name),
                             contentScale = ContentScale.Crop,
-                            modifier = Modifier.size(64.dp).clip(RoundedCornerShape(16.dp))
+                            modifier = Modifier
+                                .size(68.dp)
+                                .clip(RoundedCornerShape(18.dp))
                         )
-                        Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineSmall,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer)
-                        Text(stringResource(R.string.update_current, version), color = MaterialTheme.colorScheme.onPrimaryContainer)
-                        Text(stringResource(R.string.about_summary), textAlign = TextAlign.Center,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer, style = MaterialTheme.typography.bodyMedium)
+                        Text(
+                            text = stringResource(R.string.app_name),
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Surface(
+                            shape = CircleShape,
+                            color = MaterialTheme.colorScheme.surfaceVariant
+                        ) {
+                            Text(
+                                text = stringResource(R.string.update_current, version),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
+                            )
+                        }
                     }
                 }
             }
+
             item {
-                WalletSection(stringResource(R.string.about_privacy)) {
-                    listOf(
-                        R.string.about_local to R.string.about_local_desc,
-                        R.string.about_scan to R.string.about_scan_desc,
-                        R.string.about_cloud to R.string.about_cloud_desc,
-                        R.string.update_title to R.string.about_update_desc
-                    ).forEach { (title, body) ->
-                        Text(stringResource(title), style = MaterialTheme.typography.titleSmall)
-                        Spacer(Modifier.height(6.dp))
-                        Text(stringResource(body), style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Spacer(Modifier.height(16.dp))
+                SettingsGroupCard(title = stringResource(R.string.about_privacy)) {
+                    aboutItems.forEachIndexed { index, (icon, titleRes, bodyRes) ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 14.dp),
+                            verticalAlignment = Alignment.Top,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(34.dp)
+                                    .clip(CircleShape)
+                                    .background(MaterialTheme.colorScheme.surfaceVariant),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = icon,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onSurface,
+                                    modifier = Modifier.size(17.dp)
+                                )
+                            }
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                Text(
+                                    text = stringResource(titleRes),
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    fontWeight = FontWeight.Medium
+                                )
+                                Text(
+                                    text = stringResource(bodyRes),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    lineHeight = 18.sp
+                                )
+                            }
+                        }
+                        if (index < aboutItems.lastIndex) {
+                            SettingsRowDivider()
+                        }
                     }
                 }
             }
-            item {
-                WalletSection(stringResource(R.string.about_reminder)) {
-                    Text(stringResource(R.string.about_reminder_desc), style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
+
+            item { Spacer(Modifier.height(16.dp)) }
         }
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsPrivacyPanel(
     isDark: Boolean,
@@ -5272,7 +5805,7 @@ fun SettingsPrivacyPanel(
     ) { isGranted ->
         hasCamera = isGranted
         if (!isGranted) {
-            Toast.makeText(context, "相机权限被拒绝，无法使用扫描功能", Toast.LENGTH_LONG).show()
+            Toast.makeText(context, context.getString(R.string.privacy_toast_camera_denied), Toast.LENGTH_LONG).show()
         }
     }
 
@@ -5281,145 +5814,120 @@ fun SettingsPrivacyPanel(
     ) { isGranted ->
         hasNotification = isNotificationPermissionGranted(context) || isGranted
         if (!isGranted) {
-            Toast.makeText(context, "消息通知权限被拒绝，无法使用提醒功能", Toast.LENGTH_LONG).show()
+            Toast.makeText(context, context.getString(R.string.privacy_toast_notif_denied), Toast.LENGTH_LONG).show()
         }
     }
 
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(if (isDark) DarkBg else LightBg)
+            .background(MaterialTheme.colorScheme.background)
     ) {
-        // 顶部零顶栏导航
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            val accent = if (isDark) NeonCyan else GoldPrimary
-            AppBackButton(
-                onClick = onBack,
-                contentDescription = "返回设置",
-                tint = accent,
-                containerColor = MaterialTheme.colorScheme.surface,
-                borderColor = accent.copy(alpha = 0.34f)
-            )
-            Spacer(modifier = Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f)) {
+        CenterAlignedTopAppBar(
+            title = {
                 Text(
-                    text = "隐私权限管理",
-                    fontSize = 22.sp,
-                    fontWeight = FontWeight.Black,
-                    color = if (isDark) TextWhite else TextDark
+                    text = stringResource(R.string.privacy_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
                 )
-                Text(
-                    text = "应用所需核心功能授权与透明度公示",
-                    fontSize = 12.sp,
-                    color = if (isDark) NeonCyan else GoldPrimary,
-                    fontWeight = FontWeight.SemiBold
+            },
+            navigationIcon = {
+                AppBackButton(
+                    onClick = onBack,
+                    contentDescription = stringResource(R.string.common_back_to_settings)
                 )
-            }
-        }
+            },
+            windowInsets = WindowInsets(0, 0, 0, 0),
+            colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
+        )
 
-        // 核心滚动列表
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
                 .weight(1f),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // 权限列表介绍
             item {
-                Text(
-                    text = "卡包严格保护您的卡片信息与个人隐私。所有卡片数据均加密保存在本机，敏感权限仅在您主动使用贴卡、拍照扫描或提醒功能时在本机生效，不会向开发者收集个人隐私。",
-                    fontSize = 12.sp,
-                    color = if (isDark) TextGray else TextMuted,
-                    lineHeight = 18.sp,
-                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp)
-                )
-            }
-
-            // 1. 相机权限
-            item {
-                PermissionItem(
-                    name = "📷 相机权限",
-                    description = "用于拍摄或扫描实体银行卡卡面，以便识别卡号并保存卡片照片。所有识别和裁剪过程均在本机完成，图片不会上传至任何第三方服务。",
-                    isGranted = hasCamera,
-                    isDark = isDark,
-                    onRequestPermission = {
-                        cameraLauncher.launch(Manifest.permission.CAMERA)
-                    },
-                    onRevokePermission = {
-                        if (revokeSelfPermissionOrOpenSettings(context, Manifest.permission.CAMERA, "相机权限")) {
-                            hasCamera = false
-                        }
-                    }
-                )
-            }
-
-            // 2. 消息通知权限
-            item {
-                PermissionItem(
-                    name = "🔔 消息通知权限",
-                    description = "用于在信用卡账单日、还款日、年费或卡片有效期临近时向您发送本机提醒；储蓄卡不会触发信用卡专属提醒。",
-                    isGranted = hasNotification,
-                    isDark = isDark,
-                    onRequestPermission = {
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                            notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                        } else {
-                            openNotificationSettings(context)
-                        }
-                    },
-                    onRevokePermission = {
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                            if (revokeSelfPermissionOrOpenSettings(context, Manifest.permission.POST_NOTIFICATIONS, "消息通知权限")) {
-                                hasNotification = false
+                SettingsGroupCard(title = stringResource(R.string.privacy_group_manageable)) {
+                    PermissionRowContent(
+                        icon = Icons.Outlined.PhotoCamera,
+                        name = stringResource(R.string.privacy_perm_camera_title),
+                        description = stringResource(R.string.privacy_perm_camera_desc),
+                        isGranted = hasCamera,
+                        isDark = isDark,
+                        onRequestPermission = {
+                            cameraLauncher.launch(Manifest.permission.CAMERA)
+                        },
+                        onRevokePermission = {
+                            if (revokeSelfPermissionOrOpenSettings(context, Manifest.permission.CAMERA)) {
+                                hasCamera = false
                             }
-                        } else {
-                            openNotificationSettings(context)
                         }
-                    }
-                )
+                    )
+                    SettingsRowDivider()
+                    PermissionRowContent(
+                        icon = Icons.Outlined.Notifications,
+                        name = stringResource(R.string.privacy_perm_notif_title),
+                        description = stringResource(R.string.privacy_perm_notif_desc),
+                        isGranted = hasNotification,
+                        isDark = isDark,
+                        onRequestPermission = {
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                                notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                            } else {
+                                openNotificationSettings(context)
+                            }
+                        },
+                        onRevokePermission = {
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                                if (revokeSelfPermissionOrOpenSettings(context, Manifest.permission.POST_NOTIFICATIONS)) {
+                                    hasNotification = false
+                                }
+                            } else {
+                                openNotificationSettings(context)
+                            }
+                        }
+                    )
+                }
             }
 
-            // 3. NFC 感应权限
             item {
-                PermissionItem(
-                    name = "📡 NFC 贴卡感应",
-                    description = "用于在添加卡片或快速验卡时，将银行卡贴近手机背部读取芯片中的卡号和有效期。本应用不会读取余额、密码或交易记录。",
-                    isGranted = true,
-                    isDark = isDark
-                )
+                SettingsGroupCard(title = stringResource(R.string.privacy_group_transparent)) {
+                    PermissionRowContent(
+                        icon = Icons.Outlined.Nfc,
+                        name = stringResource(R.string.privacy_perm_nfc_title),
+                        description = stringResource(R.string.privacy_perm_nfc_desc),
+                        isGranted = true,
+                        isDark = isDark
+                    )
+                    SettingsRowDivider()
+                    PermissionRowContent(
+                        icon = Icons.Outlined.Vibration,
+                        name = stringResource(R.string.privacy_perm_vibration_title),
+                        description = stringResource(R.string.privacy_perm_vibration_desc),
+                        isGranted = true,
+                        isDark = isDark
+                    )
+                    SettingsRowDivider()
+                    PermissionRowContent(
+                        icon = Icons.Outlined.Language,
+                        name = stringResource(R.string.privacy_perm_network_title),
+                        description = stringResource(R.string.privacy_perm_network_desc),
+                        isGranted = true,
+                        isDark = isDark
+                    )
+                }
             }
 
-            // 4. 振动回馈权限
-            item {
-                PermissionItem(
-                    name = "📳 振动反馈",
-                    description = "在 NFC 读卡或相机扫描识别成功时提供轻触振动提示，由系统默认支持。",
-                    isGranted = true,
-                    isDark = isDark
-                )
-            }
-
-            // 5. 网络连接权限
-            item {
-                PermissionItem(
-                    name = "🌐 网络连接",
-                    description = "本应用不架设中转服务器，网络仅用于两项功能：一是与您自行配置的私人 WebDAV 网盘进行端到端加密云备份与同步；二是访问 GitHub Releases 检查和下载应用更新（可在“软件更新”中关闭自动检查）。",
-                    isGranted = true,
-                    isDark = isDark
-                )
-            }
+            item { Spacer(Modifier.height(16.dp)) }
         }
     }
 }
 
 @Composable
-fun PermissionItem(
+private fun PermissionRowContent(
+    icon: ImageVector,
     name: String,
     description: String,
     isGranted: Boolean,
@@ -5427,94 +5935,99 @@ fun PermissionItem(
     onRequestPermission: (() -> Unit)? = null,
     onRevokePermission: (() -> Unit)? = null
 ) {
+    val okColor = if (isDark) NeonGreen else ForestGreen
+    val warnColor = if (isDark) NeonRed else WarmOrange
+    val statusColor = if (isGranted) okColor else warnColor
+
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .background(if (isDark) DarkCardBg else LightCardBg)
-            .border(
-                0.5.dp, 
-                (if (isGranted) (if (isDark) NeonGreen else ForestGreen) else (if (isDark) NeonRed else WarmOrange)).copy(alpha = 0.22f), 
-                RoundedCornerShape(14.dp)
-            )
-            .padding(14.dp),
+            .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Text(
-                text = name,
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Bold,
-                color = if (isDark) TextWhite else TextDark,
-                modifier = Modifier.weight(1f)
-            )
-            
-            // 荧光绿或警示红的授权状态标签
             Box(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(30.dp))
-                    .background(
-                        (if (isGranted) (if (isDark) NeonGreen else ForestGreen) else (if (isDark) NeonRed else WarmOrange)).copy(alpha = 0.12f)
-                    )
-                    .border(
-                        0.5.dp, 
-                        (if (isGranted) (if (isDark) NeonGreen else ForestGreen) else (if (isDark) NeonRed else WarmOrange)).copy(alpha = 0.4f), 
-                        RoundedCornerShape(30.dp)
-                    )
+                    .size(34.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.surfaceVariant),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.size(17.dp)
+                )
+            }
+            Text(
+                text = name,
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.Medium,
+                modifier = Modifier.weight(1f)
+            )
+            Box(
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .background(statusColor.copy(alpha = 0.12f))
                     .padding(horizontal = 10.dp, vertical = 4.dp)
             ) {
                 Text(
-                    text = if (isGranted) "已授权" else "未授权",
-                    color = if (isGranted) (if (isDark) NeonGreen else ForestGreen) else (if (isDark) NeonRed else WarmOrange),
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.Bold
+                    text = stringResource(if (isGranted) R.string.privacy_status_granted else R.string.privacy_status_denied),
+                    color = statusColor,
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.SemiBold
                 )
             }
         }
 
         Text(
             text = description,
-            fontSize = 11.sp,
-            color = if (isDark) TextGray else TextMuted,
-            lineHeight = 16.sp
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            lineHeight = 18.sp,
+            modifier = Modifier.padding(start = 46.dp)
         )
 
         if (isGranted && onRevokePermission != null) {
-            OutlinedButton(
-                onClick = onRevokePermission,
-                modifier = Modifier.fillMaxWidth().height(32.dp),
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 2.dp),
-                colors = ButtonDefaults.outlinedButtonColors(
-                    contentColor = if (isDark) NeonRed else Color.Red
-                ),
-                border = BorderStroke(
-                    0.5.dp,
-                    (if (isDark) NeonRed else Color.Red).copy(alpha = 0.5f)
-                ),
-                shape = RoundedCornerShape(8.dp)
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(start = 46.dp),
+                horizontalArrangement = Arrangement.End
             ) {
-                Text("收回授权", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                OutlinedButton(
+                    onClick = onRevokePermission,
+                    shape = CircleShape,
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.4f)),
+                    modifier = Modifier.height(34.dp)
+                ) {
+                    Text(
+                        text = stringResource(R.string.privacy_action_revoke),
+                        style = MaterialTheme.typography.labelMedium
+                    )
+                }
             }
         } else if (!isGranted && onRequestPermission != null) {
-            Button(
-                onClick = onRequestPermission,
-                modifier = Modifier.fillMaxWidth().height(32.dp),
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 2.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = (if (isDark) NeonRed else WarmOrange).copy(alpha = 0.1f),
-                    contentColor = if (isDark) NeonRed else WarmOrange
-                ),
-                border = BorderStroke(
-                    0.5.dp, 
-                    (if (isDark) NeonRed else WarmOrange).copy(alpha = 0.5f)
-                ),
-                shape = RoundedCornerShape(8.dp)
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(start = 46.dp),
+                horizontalArrangement = Arrangement.End
             ) {
-                Text("申请取得授权", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Button(
+                    onClick = onRequestPermission,
+                    shape = CircleShape,
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
+                    modifier = Modifier.height(34.dp)
+                ) {
+                    Text(
+                        text = stringResource(R.string.privacy_action_request),
+                        style = MaterialTheme.typography.labelMedium
+                    )
+                }
             }
         }
     }
@@ -5537,26 +6050,25 @@ private fun isNotificationPermissionGranted(context: Context): Boolean {
 
 private fun revokeSelfPermissionOrOpenSettings(
     context: Context,
-    permission: String,
-    label: String
+    permission: String
 ): Boolean {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
         return try {
             context.revokeSelfPermissionOnKill(permission)
             Toast.makeText(
                 context,
-                "$label 已收回；系统会在应用退出后正式取消，再次使用时会重新申请授权",
+                context.getString(R.string.privacy_toast_revoked),
                 Toast.LENGTH_LONG
             ).show()
             true
         } catch (e: Exception) {
-            Toast.makeText(context, "无法自动收回$label，请在系统设置中关闭", Toast.LENGTH_LONG).show()
+            Toast.makeText(context, context.getString(R.string.privacy_toast_open_settings), Toast.LENGTH_LONG).show()
             openAppDetailsSettings(context)
             false
         }
     }
 
-    Toast.makeText(context, "当前系统版本不支持应用内自动收回$label，请在系统设置中关闭", Toast.LENGTH_LONG).show()
+    Toast.makeText(context, context.getString(R.string.privacy_toast_open_settings), Toast.LENGTH_LONG).show()
     openAppDetailsSettings(context)
     return false
 }

@@ -65,6 +65,12 @@
     <string name="update_desc">获取新功能与体验改进</string>
     <string name="update_auto">自动检查更新</string>
     <string name="update_auto_desc">每天首次打开时检查，有新版再提醒</string>
+    <string name="update_auto_download">自动下载更新</string>
+    <string name="update_auto_download_desc">发现新版本后自动下载，完成后提醒安装</string>
+    <string name="update_download_network_wifi">仅 Wi-Fi</string>
+    <string name="update_download_network_any">Wi-Fi + 移动数据</string>
+    <string name="update_download_network_hint_wifi">仅在连接 Wi-Fi 时自动下载安装包。</string>
+    <string name="update_download_network_hint_any">在 Wi-Fi 或移动数据下均可自动下载安装包。</string>
     <string name="update_current">当前版本 %1$s</string>
     <string name="update_check">检查更新</string>
     <string name="update_checking">正在检查新版本…</string>

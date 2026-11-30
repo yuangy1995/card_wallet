@@ -47,15 +47,15 @@ object CardSystemNotifier {
         )
 
         val body = listOfNotNull(
-            if (repaymentCount > 0) "还款 ${repaymentCount} 项" else null,
-            if (billCount > 0) "账单 ${billCount} 项" else null,
-            if (annualCount > 0) "年费 ${annualCount} 项" else null,
-            if (expiryCount > 0) "有效期 ${expiryCount} 项" else null
+            if (repaymentCount > 0) context.getString(R.string.notif_repayment_count, repaymentCount) else null,
+            if (billCount > 0) context.getString(R.string.notif_bill_count, billCount) else null,
+            if (annualCount > 0) context.getString(R.string.notif_annual_count, annualCount) else null,
+            if (expiryCount > 0) context.getString(R.string.notif_expiry_count, expiryCount) else null
         ).joinToString(" / ")
 
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_wallet_card)
-            .setContentTitle("卡片提醒")
+            .setContentTitle(context.getString(R.string.notif_channel_name))
             .setContentText(body)
             .setStyle(NotificationCompat.BigTextStyle().bigText(body))
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
@@ -83,10 +83,10 @@ object CardSystemNotifier {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val channel = NotificationChannel(
             CHANNEL_ID,
-            "卡片提醒",
+            context.getString(R.string.notif_channel_name),
             NotificationManager.IMPORTANCE_DEFAULT
         ).apply {
-            description = "还款日、账单日、年费和有效期提醒"
+            description = context.getString(R.string.notif_channel_desc)
         }
         val manager = context.getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(channel)

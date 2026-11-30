@@ -1,9 +1,12 @@
 package com.example.creditcard.ui
 
 import java.util.Locale
+import java.time.Instant
+import java.time.LocalDate
+import java.time.YearMonth
+import java.time.ZoneId
 import androidx.compose.ui.res.stringResource
 import com.example.creditcard.R
-import android.app.DatePickerDialog
 import android.widget.Toast
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -17,7 +20,13 @@ import androidx.camera.core.CameraSelector
 import androidx.camera.core.Preview
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.*
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -25,6 +34,8 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -42,10 +53,24 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.outlined.CalendarToday
+import androidx.compose.material.icons.outlined.PhotoCamera
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Clear
+import androidx.compose.material.icons.rounded.ExpandLess
+import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import com.example.creditcard.ui.components.WalletSection
+import com.example.creditcard.ui.wallet.WalletBankLogo
+import com.example.creditcard.ui.wallet.WalletCardFace
+import com.example.creditcard.ui.wallet.WalletLogoCatalog
+import com.example.creditcard.ui.wallet.WalletNetwork
+import com.example.creditcard.ui.wallet.WalletNetworkLogo
+import com.example.creditcard.ui.wallet.rememberWalletPreferences
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.window.Dialog
@@ -228,6 +253,7 @@ fun CardFormScreen(
     var cardImages by remember { mutableStateOf(originalCard?.cardImages ?: emptyList()) }
     var showFullscreenImage by remember { mutableStateOf(false) }
     var fullscreenImageIndex by remember { mutableStateOf(0) }
+    var activeDatePickerField by remember { mutableStateOf<String?>(null) }
     var coreSectionExpanded by remember { mutableStateOf(true) }
     var mediaSectionExpanded by remember { mutableStateOf(false) }
     var limitFeeSectionExpanded by remember { mutableStateOf(false) }
@@ -279,7 +305,7 @@ fun CardFormScreen(
         val photoFile = try {
             File.createTempFile("manual_card_", ".jpg", context.cacheDir)
         } catch (e: Exception) {
-            Toast.makeText(context, "创建拍照临时文件失败", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, context.getString(R.string.form_photo_temp_err), Toast.LENGTH_SHORT).show()
             return
         }
 
@@ -291,7 +317,7 @@ fun CardFormScreen(
             )
         } catch (e: Exception) {
             try { photoFile.delete() } catch (_: Exception) {}
-            Toast.makeText(context, "无法启动高清拍照", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, context.getString(R.string.form_photo_launch_err), Toast.LENGTH_SHORT).show()
             return
         }
 
@@ -301,7 +327,7 @@ fun CardFormScreen(
         } catch (e: Exception) {
             pendingCameraPhotoPath = null
             try { photoFile.delete() } catch (_: Exception) {}
-            Toast.makeText(context, "未找到可用的相机应用", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, context.getString(R.string.form_photo_no_camera), Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -362,18 +388,16 @@ fun CardFormScreen(
             // 如果处于待录入挂起状态，说明刚从已存在的卡片详情页跳转返回！
             if (CardScanProgressManager.isPendingScan) {
                 if (CardScanProgressManager.isRejectedFromDetail) {
-                    // 情况 A：用户在详情页拒绝了继续录入，恢复至之前的扫描状态 (NFC 或 相机)
                     currentStep = if (CardScanProgressManager.scanSource == "NFC") FormStep.SCAN_NFC else FormStep.SCAN_CAMERA
                     CardScanProgressManager.clear()
-                    Toast.makeText(context, "已退回扫描界面", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, context.getString(R.string.form_returned_to_scan), Toast.LENGTH_SHORT).show()
                 } else {
-                    // 情况 B：用户同意继续录入，直接代入数据到手动表单
                     cardNumber = CardScanProgressManager.pendingScanCardNumber ?: ""
                     valid = CardScanProgressManager.pendingScanValid ?: ""
                     appendScannedImage(CardScanProgressManager.pendingScanImagePath, CardScanProgressManager.scanSource)
                     currentStep = FormStep.MANUAL_FORM
                     CardScanProgressManager.clear()
-                    Toast.makeText(context, "扫描数据已成功代入表单", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, context.getString(R.string.form_scan_filled_toast), Toast.LENGTH_SHORT).show()
                 }
             }
         }
@@ -491,118 +515,183 @@ fun CardFormScreen(
             )
         }
         FormStep.MANUAL_FORM -> {
+            val walletPrefs = rememberWalletPreferences()
+            val previewCard = remember(
+                cardCategory, country, bank, alias, level, cardNumber, valid, type
+            ) {
+                SharedCard(
+                    id = cardId ?: "preview",
+                    cardCategory = cardCategory,
+                    country = country.trim(),
+                    bank = bank.trim(),
+                    alias = alias.trim(),
+                    level = level,
+                    cardNumber = cardNumber.filter { it.isDigit() },
+                    valid = valid.trim(),
+                    type = type.trim()
+                )
+            }
+
+            fun onSaveClick() {
+                val cleanCountry = country.trim()
+                val cleanBank = bank.trim()
+                val cleanCardNumber = cardNumber.filter { it.isDigit() }
+                val cleanValid = valid.trim()
+                val parsedLimit = if (isDebitCard) 0.0 else parseAmountOrNull(limitText) ?: 0.0
+                val parsedAnnualFee = if (isDebitCard) 0.0 else parseAmountOrNull(annualFeeText) ?: 0.0
+
+                if (cleanCountry.isEmpty()) {
+                    Toast.makeText(context, context.getString(R.string.form_err_country), Toast.LENGTH_SHORT).show()
+                    return
+                }
+                if (cleanBank.isEmpty()) {
+                    Toast.makeText(context, context.getString(R.string.form_err_bank), Toast.LENGTH_SHORT).show()
+                    return
+                }
+                if (cleanCardNumber.isEmpty()) {
+                    Toast.makeText(context, context.getString(R.string.form_err_number), Toast.LENGTH_SHORT).show()
+                    return
+                }
+                if (cleanCardNumber.length !in 13..20) {
+                    Toast.makeText(context, context.getString(R.string.form_err_number_length), Toast.LENGTH_SHORT).show()
+                    return
+                }
+                if (!isValidExpiry(cleanValid)) {
+                    Toast.makeText(context, context.getString(R.string.form_err_valid), Toast.LENGTH_SHORT).show()
+                    return
+                }
+                if (!isDebitCard && limitText.isNotBlank() && parseAmountOrNull(limitText) == null) {
+                    Toast.makeText(context, context.getString(R.string.form_err_limit), Toast.LENGTH_SHORT).show()
+                    return
+                }
+                if (!isDebitCard && annualFeeText.isNotBlank() && parseAmountOrNull(annualFeeText) == null) {
+                    Toast.makeText(context, context.getString(R.string.form_err_fee), Toast.LENGTH_SHORT).show()
+                    return
+                }
+                if (!isDebitCard && isQualified.isNotBlank() && isQualified !in listOf("1", "2", "3")) {
+                    Toast.makeText(context, context.getString(R.string.form_err_fee_policy), Toast.LENGTH_SHORT).show()
+                    return
+                }
+
+                val sameGroupCards = if (!isDebitCard && isSharedLimit) {
+                    allCards.filter {
+                        it.id != cardId &&
+                            it.cardCategory != "debit" &&
+                            it.country == cleanCountry &&
+                            bankNamesReferToSameBank(it.bank, cleanBank) &&
+                            it.type == type &&
+                            it.isSharedLimit
+                    }
+                } else emptyList()
+
+                if (sameGroupCards.isNotEmpty() && parsedLimit != sameGroupCards[0].limit) {
+                    showSharedLimitWarningDialog = true
+                } else {
+                    val finalCard = buildSavedCard(
+                        cardId, originalCard, cardCategory, cleanCountry, cleanBank, alias, level,
+                        cleanCardNumber, cvv, cleanValid, parsedLimit, type, isSharedLimit,
+                        accountBillDate, dueDate, billingDaySpendingToNextBill,
+                        parsedAnnualFee, isQualified, nextAnnualFeeCollectionTime, lastTime, equity, remark,
+                        cardImages
+                    )
+                    SyncCoordinator.commitCardChange(context, finalCard)
+                    cleanupTempScanImage()
+                    Toast.makeText(context, context.getString(R.string.form_saved_toast), Toast.LENGTH_SHORT).show()
+                    onBack()
+                }
+            }
+
             Scaffold(
                 topBar = {
-                    TopAppBar(
-                        title = { Text(if (isEditMode) "修改${if (isDebitCard) "储蓄卡" else "信用卡"}" else "添加${if (isDebitCard) "储蓄卡" else "信用卡"}", fontWeight = FontWeight.Bold) },
-                        navigationIcon = {
-                            AppBackButton(
-                                onClick = handleBackAction,
-                                tint = if (isDark) NeonCyan else GoldPrimary,
-                                containerColor = MaterialTheme.colorScheme.surface,
-                                borderColor = (if (isDark) NeonCyan else GoldPrimary).copy(alpha = 0.32f)
+                    CenterAlignedTopAppBar(
+                        title = {
+                            val titleRes = when {
+                                isEditMode && isDebitCard -> R.string.form_title_edit_debit
+                                isEditMode -> R.string.form_title_edit_credit
+                                isDebitCard -> R.string.form_title_add_debit
+                                else -> R.string.form_title_add_credit
+                            }
+                            Text(
+                                text = stringResource(titleRes),
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold
                             )
+                        },
+                        navigationIcon = {
+                            AppBackButton(onClick = handleBackAction)
                         },
                         actions = {
                             if (!isEditMode) {
-                                TextButton(
+                                Surface(
                                     onClick = {
                                         currentStep = if (isNfcSupported) FormStep.SCAN_NFC else FormStep.SCAN_CAMERA
                                     },
-                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
+                                    shape = CircleShape,
+                                    color = MaterialTheme.colorScheme.surface,
+                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                                    modifier = Modifier.padding(end = 12.dp)
                                 ) {
-                                    Icon(
-                                        imageVector = Icons.Default.PhotoCamera,
-                                        contentDescription = "NFC/相机扫描录入",
-                                        modifier = Modifier.size(16.dp),
-                                        tint = if (isDark) NeonCyan else GoldPrimary
-                                    )
-                                    Spacer(modifier = Modifier.width(4.dp))
-                                    Text(
-                                        text = "扫描录入",
-                                        fontSize = 12.sp,
-                                        color = if (isDark) NeonCyan else GoldPrimary
-                                    )
-                                }
-                            }
-                            TextButton(onClick = {
-                                val cleanCountry = country.trim()
-                                val cleanBank = bank.trim()
-                                val cleanCardNumber = cardNumber.filter { it.isDigit() }
-                                val cleanValid = valid.trim()
-                                val parsedLimit = if (isDebitCard) 0.0 else parseAmountOrNull(limitText) ?: 0.0
-                                val parsedAnnualFee = if (isDebitCard) 0.0 else parseAmountOrNull(annualFeeText) ?: 0.0
-
-                                // 四个核心字段必填，其余字段仅在填写后校验。
-                                if (cleanCountry.isEmpty()) {
-                                    Toast.makeText(context, "请选择国家 / 地区", Toast.LENGTH_SHORT).show()
-                                    return@TextButton
-                                }
-                                if (cleanBank.isEmpty()) {
-                                    Toast.makeText(context, "请选择发卡银行", Toast.LENGTH_SHORT).show()
-                                    return@TextButton
-                                }
-                                if (cleanCardNumber.isEmpty()) {
-                                    Toast.makeText(context, "请输入卡号", Toast.LENGTH_SHORT).show()
-                                    return@TextButton
-                                }
-                                if (cleanCardNumber.length !in 13..20) {
-                                    Toast.makeText(context, "卡号长度需为 13-20 位", Toast.LENGTH_SHORT).show()
-                                    return@TextButton
-                                }
-                                if (!isValidExpiry(cleanValid)) {
-                                    Toast.makeText(context, "请输入有效期，格式为 MM/YY", Toast.LENGTH_SHORT).show()
-                                    return@TextButton
-                                }
-                                if (!isDebitCard && limitText.isNotBlank() && parseAmountOrNull(limitText) == null) {
-                                    Toast.makeText(context, "请输入正确的额度", Toast.LENGTH_SHORT).show()
-                                    return@TextButton
-                                }
-                                if (!isDebitCard && annualFeeText.isNotBlank() && parseAmountOrNull(annualFeeText) == null) {
-                                    Toast.makeText(context, "请输入正确的年费金额", Toast.LENGTH_SHORT).show()
-                                    return@TextButton
-                                }
-                                if (!isDebitCard && isQualified.isNotBlank() && isQualified !in listOf("1", "2", "3")) {
-                                    Toast.makeText(context, "请选择正确的年费减免政策", Toast.LENGTH_SHORT).show()
-                                    return@TextButton
-                                }
-
-                                // 检测是否发生了共享额度的“全局修改”
-                                val sameGroupCards = if (!isDebitCard && isSharedLimit) {
-                                    allCards.filter {
-                                        it.id != cardId &&
-                                            it.cardCategory != "debit" &&
-                                            it.country == cleanCountry &&
-                                            bankNamesReferToSameBank(it.bank, cleanBank) &&
-                                            it.type == type &&
-                                            it.isSharedLimit
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 11.dp, vertical = 7.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Outlined.PhotoCamera,
+                                            contentDescription = stringResource(R.string.form_scan_cd),
+                                            modifier = Modifier.size(15.dp),
+                                            tint = MaterialTheme.colorScheme.onSurface
+                                        )
+                                        Text(
+                                            text = stringResource(R.string.form_scan_action),
+                                            style = MaterialTheme.typography.labelMedium,
+                                            fontWeight = FontWeight.Medium,
+                                            color = MaterialTheme.colorScheme.onSurface
+                                        )
                                     }
-                                } else emptyList()
-
-                                if (sameGroupCards.isNotEmpty() && parsedLimit != sameGroupCards[0].limit) {
-                                    // 额度发生改变，且存在同组共享卡，拉起全局更新警示
-                                    showSharedLimitWarningDialog = true
-                                } else {
-                                    val finalCard = buildSavedCard(
-                                        cardId, originalCard, cardCategory, cleanCountry, cleanBank, alias, level,
-                                        cleanCardNumber, cvv, cleanValid, parsedLimit, type, isSharedLimit,
-                                        accountBillDate, dueDate, billingDaySpendingToNextBill,
-                                        parsedAnnualFee, isQualified, nextAnnualFeeCollectionTime, lastTime, equity, remark,
-                                        cardImages
-                                    )
-                                    SyncCoordinator.commitCardChange(context, finalCard)
-                                    cleanupTempScanImage()
-                                    Toast.makeText(context, "卡片已保存", Toast.LENGTH_SHORT).show()
-                                    onBack()
                                 }
-                            }) {
-                                Text("保存", fontWeight = FontWeight.Medium)
                             }
                         },
                         colors = TopAppBarDefaults.topAppBarColors(
                             containerColor = MaterialTheme.colorScheme.background
                         )
                     )
+                },
+                bottomBar = {
+                    Surface(
+                        color = MaterialTheme.colorScheme.background,
+                        tonalElevation = 0.dp
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .imePadding()
+                                .navigationBarsPadding()
+                        ) {
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f))
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Button(
+                                    onClick = { onSaveClick() },
+                                    modifier = Modifier
+                                        .widthIn(max = 760.dp)
+                                        .fillMaxWidth()
+                                        .height(50.dp),
+                                    shape = CircleShape
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.common_save),
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                }
+                            }
+                        }
+                    }
                 },
                 containerColor = MaterialTheme.colorScheme.background
             ) { innerPadding ->
@@ -612,195 +701,208 @@ fun CardFormScreen(
                         .padding(innerPadding)
                         .wrapContentWidth(Alignment.CenterHorizontally)
                         .widthIn(max = 760.dp)
-                        .padding(horizontal = 20.dp)
+                        .padding(horizontal = 16.dp)
                         .verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
                     Spacer(modifier = Modifier.height(2.dp))
 
-                    // ==========================================
-                    // Section 1: 核心信息，四项必填，其余字段可留空
-                    // ==========================================
+                    // 顶部实时卡面预览（随输入实时联动银行 Logo、卡组织 Logo、卡号与有效期）
+                    WalletCardFace(
+                        card = previewCard,
+                        favorite = false,
+                        onFavoriteClick = {},
+                        showChip = walletPrefs.state.showCardChip,
+                        revealNumber = true,
+                        onClick = {}
+                    )
+
                     CollapsibleFormSection(
-                        title = "核心信息",
+                        title = stringResource(R.string.form_section_core),
                         expanded = coreSectionExpanded,
                         onExpandedChange = { coreSectionExpanded = it }
                     ) {
-                        Text("卡类别", fontSize = 12.sp, color = if (isDark) TextGray else TextMuted)
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            listOf("credit" to "信用卡", "debit" to "储蓄卡").forEach { (code, labelText) ->
-                                FilterChip(
-                                    selected = cardCategory == code,
-                                    onClick = { cardCategory = code },
-                                    label = { Text(labelText) },
-                                    modifier = Modifier.weight(1f),
-                                    colors = FilterChipDefaults.filterChipColors(
-                                        selectedContainerColor = if (isDark) NeonCyan.copy(alpha = 0.2f) else GoldPrimary.copy(alpha = 0.15f),
-                                        selectedLabelColor = if (isDark) NeonCyan else GoldPrimary
-                                    )
+                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            // 新增模式下已在入口明确选择卡类别，仅在编辑已有卡片时展示类别切换
+                            if (isEditMode) {
+                                FormSegmentedControl(
+                                    options = listOf(
+                                        "credit" to stringResource(R.string.common_credit_card),
+                                        "debit" to stringResource(R.string.common_debit_card)
+                                    ),
+                                    selectedKey = cardCategory,
+                                    onSelect = { cardCategory = it }
                                 )
                             }
-                        }
-
-                        Spacer(modifier = Modifier.height(10.dp))
-
-                        ReferenceDropdownField(
-                            value = country,
-                            onValueChange = { country = it },
-                            label = "国家 / 地区 *",
-                            options = countryOptions,
-                            isDark = isDark,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-
-                        Spacer(modifier = Modifier.height(10.dp))
-
-                        ReferenceDropdownField(
-                            value = bank,
-                            onValueChange = { bank = it },
-                            label = "发卡银行 *",
-                            options = bankOptions,
-                            isDark = isDark,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-
-                        Spacer(modifier = Modifier.height(10.dp))
-
-                        OutlinedTextField(
-                            value = cardNumber,
-                            onValueChange = { input ->
-                                // 过滤非数字，并限制长度最长为 20 位
-                                val filtered = input.filter { it.isDigit() }.take(20)
-                                cardNumber = filtered
-                            },
-                            label = { Text("银行卡号 *") },
-                            placeholder = { Text("请输入数字") },
-                            trailingIcon = {
-                                if (detectedBrand != "Unknown") {
-                                    CardBrandBadge(brand = detectedBrand)
-                                }
-                            },
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                            modifier = Modifier.fillMaxWidth(),
-                            colors = getOutlinedTextFieldColors(isDark)
-                        )
-
-                        if (cardNumber.isNotEmpty()) {
-                            Text(
-                                text = "排版预览: " + formatSpacingCardNumber(cardNumber),
-                                fontSize = 12.sp,
-                                fontFamily = FontFamily.Monospace,
-                                color = if (isDark) NeonCyan else GoldPrimary,
-                                modifier = Modifier.padding(top = 4.dp, start = 4.dp)
-                            )
-                        }
-
-                        Spacer(modifier = Modifier.height(10.dp))
-
-                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            OutlinedTextField(
-                                value = validFieldValue,
-                                onValueChange = { input ->
-                                    val formatted = formatExpiryInput(input.text, validFieldValue.text)
-                                    valid = formatted
-                                    validFieldValue = TextFieldValue(
-                                        text = formatted,
-                                        selection = TextRange(formatted.length)
-                                    )
-                                },
-                                label = { Text("有效期 *") },
-                                placeholder = { Text("MM/YY") },
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                modifier = Modifier.weight(1f),
-                                colors = getOutlinedTextFieldColors(isDark)
-                            )
-
-                            OutlinedTextField(
-                                value = cvv,
-                                onValueChange = { input ->
-                                    // CVV 最长 4 位数字
-                                    cvv = input.filter { it.isDigit() }.take(4)
-                                },
-                                label = { Text("CVV") },
-                                placeholder = { Text("***") },
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                modifier = Modifier.weight(1f),
-                                colors = getOutlinedTextFieldColors(isDark)
-                            )
-                        }
-
-                        Spacer(modifier = Modifier.height(10.dp))
-
-                        OutlinedTextField(
-                            value = alias,
-                            onValueChange = { alias = it },
-                            label = { Text("卡片别名") },
-                            placeholder = { Text("如：车主白金卡") },
-                            modifier = Modifier.fillMaxWidth(),
-                            colors = getOutlinedTextFieldColors(isDark)
-                        )
-
-                        Spacer(modifier = Modifier.height(10.dp))
-
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            ReferenceDropdownField(
-                                value = levelSelection?.brand.orEmpty(),
-                                onValueChange = { level = CardReferenceData.selectLevelBrand(it, level) },
-                                label = "卡组织",
-                                options = CardReferenceData.levelGroups.map { it.brand },
-                                isDark = isDark,
-                                modifier = Modifier.weight(1f),
-                                allowCustomValue = false,
-                                readOnly = true,
-                            )
 
                             ReferenceDropdownField(
-                                value = levelSelection?.level.orEmpty(),
-                                onValueChange = {
-                                    level = CardReferenceData.selectLevel(levelSelection?.brand.orEmpty(), it)
-                                },
-                                label = "等级",
-                                options = selectedLevelOptions,
-                                isDark = isDark,
-                                modifier = Modifier.weight(1f),
-                                allowCustomValue = false,
-                                readOnly = true,
-                            )
-                        }
-
-                        Text(
-                            text = if (level.isEmpty()) "预览：—" else "预览：$level",
-                            fontSize = 12.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(top = 4.dp),
-                            textAlign = TextAlign.End
-                        )
-
-                        if (isDebitCard) {
-                            Spacer(modifier = Modifier.height(10.dp))
-                            ReferenceDropdownField(
-                                value = type,
-                                onValueChange = { type = it },
-                                label = "币种",
-                                options = currencyOptions,
+                                value = country,
+                                onValueChange = { country = it },
+                                label = stringResource(R.string.form_label_country_req),
+                                options = countryOptions,
                                 isDark = isDark,
                                 modifier = Modifier.fillMaxWidth(),
-                                uppercase = true,
-                                optionLabel = { CardReferenceData.currencyDisplayLabel(it) },
                             )
+
+                            ReferenceDropdownField(
+                                value = bank,
+                                onValueChange = { bank = it },
+                                label = stringResource(R.string.form_label_bank_req),
+                                options = bankOptions,
+                                isDark = isDark,
+                                modifier = Modifier.fillMaxWidth(),
+                                leadingContent = { option ->
+                                    val logo = remember(option, country) { WalletLogoCatalog.match(option, country) }
+                                    WalletBankLogo(
+                                        logo = logo,
+                                        name = option,
+                                        onCard = false,
+                                        width = 26.dp,
+                                        height = 22.dp
+                                    )
+                                }
+                            )
+
+                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                OutlinedTextField(
+                                    value = cardNumber,
+                                    onValueChange = { input ->
+                                        cardNumber = input.filter { it.isDigit() }.take(20)
+                                    },
+                                    label = { Text(stringResource(R.string.form_label_number_req)) },
+                                    placeholder = { Text(stringResource(R.string.form_placeholder_digits)) },
+                                    trailingIcon = {
+                                        if (detectedBrand != "Unknown") {
+                                            Box(Modifier.padding(end = 8.dp)) {
+                                                Surface(
+                                                    shape = RoundedCornerShape(6.dp),
+                                                    color = MaterialTheme.colorScheme.surfaceVariant
+                                                ) {
+                                                    Text(
+                                                        text = detectedBrand.uppercase(),
+                                                        style = MaterialTheme.typography.labelSmall,
+                                                        fontWeight = FontWeight.SemiBold,
+                                                        color = MaterialTheme.colorScheme.onSurface,
+                                                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    },
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                    singleLine = true,
+                                    shape = RoundedCornerShape(14.dp),
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                                if (cardNumber.isNotEmpty()) {
+                                    Text(
+                                        text = stringResource(R.string.form_number_preview, formatSpacingCardNumber(cardNumber)),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontFamily = FontFamily.Monospace,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.padding(start = 4.dp)
+                                    )
+                                }
+                            }
+
+                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                OutlinedTextField(
+                                    value = validFieldValue,
+                                    onValueChange = { input ->
+                                        val formatted = formatExpiryInput(input.text, validFieldValue.text)
+                                        valid = formatted
+                                        validFieldValue = TextFieldValue(
+                                            text = formatted,
+                                            selection = TextRange(formatted.length)
+                                        )
+                                    },
+                                    label = { Text(stringResource(R.string.form_label_valid_req)) },
+                                    placeholder = { Text("MM/YY") },
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                    singleLine = true,
+                                    shape = RoundedCornerShape(14.dp),
+                                    modifier = Modifier.weight(1f)
+                                )
+
+                                OutlinedTextField(
+                                    value = cvv,
+                                    onValueChange = { input ->
+                                        cvv = input.filter { it.isDigit() }.take(4)
+                                    },
+                                    label = { Text("CVV") },
+                                    placeholder = { Text("***") },
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                    singleLine = true,
+                                    shape = RoundedCornerShape(14.dp),
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+
+                            OutlinedTextField(
+                                value = alias,
+                                onValueChange = { alias = it },
+                                label = { Text(stringResource(R.string.form_label_alias)) },
+                                placeholder = { Text(stringResource(R.string.form_placeholder_alias)) },
+                                singleLine = true,
+                                shape = RoundedCornerShape(14.dp),
+                                modifier = Modifier.fillMaxWidth()
+                            )
+
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                ReferenceDropdownField(
+                                    value = levelSelection?.brand.orEmpty(),
+                                    onValueChange = { level = CardReferenceData.selectLevelBrand(it, level) },
+                                    label = stringResource(R.string.form_label_network),
+                                    options = CardReferenceData.levelGroups.map { it.brand },
+                                    isDark = isDark,
+                                    modifier = Modifier.weight(1f),
+                                    allowCustomValue = false,
+                                    readOnly = true,
+                                    leadingContent = { option ->
+                                        WalletNetworkLogo(
+                                            network = WalletNetwork.fromCard("", option),
+                                            onCard = false,
+                                            width = 30.dp,
+                                            height = 18.dp
+                                        )
+                                    }
+                                )
+
+                                ReferenceDropdownField(
+                                    value = levelSelection?.level.orEmpty(),
+                                    onValueChange = {
+                                        level = CardReferenceData.selectLevel(levelSelection?.brand.orEmpty(), it)
+                                    },
+                                    label = stringResource(R.string.form_label_tier),
+                                    options = selectedLevelOptions,
+                                    isDark = isDark,
+                                    modifier = Modifier.weight(1f),
+                                    allowCustomValue = false,
+                                    readOnly = true,
+                                )
+                            }
+
+                            if (isDebitCard) {
+                                ReferenceDropdownField(
+                                    value = type,
+                                    onValueChange = { type = it },
+                                    label = stringResource(R.string.form_label_currency),
+                                    options = currencyOptions,
+                                    isDark = isDark,
+                                    modifier = Modifier.fillMaxWidth(),
+                                    uppercase = true,
+                                    optionLabel = { CardReferenceData.currencyDisplayLabel(it) },
+                                )
+                            }
                         }
                     }
 
                     CollapsibleFormSection(
-                        title = "卡片媒体文件",
+                        title = stringResource(R.string.form_section_media),
+                        badgeText = if (cardImages.isNotEmpty()) "${cardImages.size}" else stringResource(R.string.form_optional_badge),
                         expanded = mediaSectionExpanded,
                         onExpandedChange = { mediaSectionExpanded = it }
                     ) {
@@ -823,298 +925,235 @@ fun CardFormScreen(
                     }
 
                     if (!isDebitCard) {
+                        val hasLimitOrFee = limitText.isNotBlank() || accountBillDate.isNotBlank() || dueDate.isNotBlank() || annualFeeText.isNotBlank()
                         CollapsibleFormSection(
-                            title = "额度与年费",
+                            title = stringResource(R.string.form_section_limit_fee),
+                            badgeText = stringResource(if (hasLimitOrFee) R.string.form_configured_badge else R.string.form_optional_badge),
                             expanded = limitFeeSectionExpanded,
                             onExpandedChange = { limitFeeSectionExpanded = it }
                         ) {
-                        ReferenceDropdownField(
-                            value = type,
-                            onValueChange = { type = it },
-                            label = "结算币种",
-                            options = currencyOptions,
-                            isDark = isDark,
-                            modifier = Modifier.fillMaxWidth(),
-                            uppercase = true,
-                            optionLabel = { CardReferenceData.currencyDisplayLabel(it) },
-                        )
-
-                        Spacer(modifier = Modifier.height(10.dp))
-
-                        OutlinedTextField(
-                            value = limitText,
-                            onValueChange = { input ->
-                                limitText = filterAmountInput(input)
-                            },
-                            label = { Text("额度") },
-                            placeholder = { Text("0") },
-                            enabled = !shouldLockSharedLimitInput,
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                            modifier = Modifier.fillMaxWidth(),
-                            colors = getOutlinedTextFieldColors(isDark)
-                        )
-
-                        // 共享额度智能提示
-                        if (existingSharedLimitCard != null) {
-                            Text(
-                                text = if (shouldLockSharedLimitInput) {
-                                    "已自动关联同银行共享额度组: ${String.format("%,.0f", existingSharedLimitCard.limit)} ${type.ifBlank { existingSharedLimitCard.type }}"
-                                } else {
-                                    "同银行共享额度组当前额度: ${String.format("%,.0f", existingSharedLimitCard.limit)} ${type.ifBlank { existingSharedLimitCard.type }}"
-                                },
-                                color = if (isDark) NeonGreen else ForestGreen,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Medium,
-                                modifier = Modifier.padding(top = 6.dp)
-                            )
-                        }
-
-                        Spacer(modifier = Modifier.height(10.dp))
-
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text("共享额度", fontSize = 13.sp)
-                            Switch(
-                                checked = isSharedLimit,
-                                onCheckedChange = { isSharedLimit = it },
-                                colors = SwitchDefaults.colors(
-                                    checkedThumbColor = if (isDark) NeonCyan else GoldPrimary,
-                                    checkedTrackColor = if (isDark) NeonCyan.copy(alpha = 0.3f) else GoldPrimary.copy(alpha = 0.3f)
-                                )
-                            )
-                        }
-
-                        Spacer(modifier = Modifier.height(10.dp))
-
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text("账单日", fontSize = 11.sp, color = if (isDark) TextGray else TextMuted)
-                                OutlinedTextField(
-                                    value = accountBillDate,
-                                    onValueChange = { input ->
-                                        val filtered = input.filter { it.isDigit() }
-                                        val num = filtered.toIntOrNull()
-                                        if (num == null || num in 1..31) accountBillDate = filtered
-                                    },
-                                    placeholder = { Text("1-31") },
-                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                ReferenceDropdownField(
+                                    value = type,
+                                    onValueChange = { type = it },
+                                    label = stringResource(R.string.form_label_billing_currency),
+                                    options = currencyOptions,
+                                    isDark = isDark,
                                     modifier = Modifier.fillMaxWidth(),
-                                    colors = getOutlinedTextFieldColors(isDark)
+                                    uppercase = true,
+                                    optionLabel = { CardReferenceData.currencyDisplayLabel(it) },
                                 )
-                            }
 
-                            Spacer(modifier = Modifier.width(16.dp))
-
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text("还款日", fontSize = 11.sp, color = if (isDark) TextGray else TextMuted)
                                 OutlinedTextField(
-                                    value = dueDate,
+                                    value = limitText,
                                     onValueChange = { input ->
-                                        val filtered = input.filter { it.isDigit() }
-                                        val num = filtered.toIntOrNull()
-                                        if (num == null || num in 1..31) dueDate = filtered
+                                        limitText = filterAmountInput(input)
                                     },
-                                    placeholder = { Text("1-31") },
-                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                    modifier = Modifier.fillMaxWidth(),
-                                    colors = getOutlinedTextFieldColors(isDark)
+                                    label = { Text(stringResource(R.string.form_label_limit)) },
+                                    placeholder = { Text("0") },
+                                    enabled = !shouldLockSharedLimitInput,
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                    singleLine = true,
+                                    shape = RoundedCornerShape(14.dp),
+                                    modifier = Modifier.fillMaxWidth()
                                 )
-                            }
-                        }
 
-                        Spacer(modifier = Modifier.height(10.dp))
-
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text("账单日当天消费计入下期账单", fontSize = 13.sp)
-                            Switch(
-                                checked = billingDaySpendingToNextBill,
-                                onCheckedChange = { billingDaySpendingToNextBill = it },
-                                colors = SwitchDefaults.colors(
-                                    checkedThumbColor = if (isDark) NeonCyan else GoldPrimary,
-                                    checkedTrackColor = if (isDark) NeonCyan.copy(alpha = 0.3f) else GoldPrimary.copy(alpha = 0.3f)
-                                )
-                            )
-                        }
-
-                        Spacer(modifier = Modifier.height(10.dp))
-
-                        OutlinedTextField(
-                            value = annualFeeText,
-                            onValueChange = { input ->
-                                annualFeeText = filterAmountInput(input)
-                            },
-                            label = { Text("年费金额") },
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                            modifier = Modifier.fillMaxWidth(),
-                            colors = getOutlinedTextFieldColors(isDark)
-                        )
-
-                        Spacer(modifier = Modifier.height(10.dp))
-
-                        // 年费达标选择
-                        Text("年费减免政策", fontSize = 12.sp, color = if (isDark) TextGray else TextMuted)
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            CardReferenceData.qualificationStatuses.forEach { (code, labelText) ->
-                                FilterChip(
-                                    selected = isQualified == code,
-                                    onClick = { isQualified = code },
-                                    label = { Text(labelText) },
-                                    modifier = Modifier.weight(1f),
-                                    colors = FilterChipDefaults.filterChipColors(
-                                        selectedContainerColor = if (isDark) NeonCyan.copy(alpha = 0.2f) else GoldPrimary.copy(alpha = 0.15f),
-                                        selectedLabelColor = if (isDark) NeonCyan else GoldPrimary
-                                    )
-                                )
-                            }
-                        }
-
-                        if (isQualified != "3") {
-                            Spacer(modifier = Modifier.height(10.dp))
-                            // 下期收年费时间日期选择器
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Column {
-                                    Text("下期年费扣除日", fontSize = 12.sp, color = if (isDark) TextGray else TextMuted)
-                                    val dateStr = nextAnnualFeeCollectionTime?.let {
-                                        SimpleDateFormat("yyyy-MM-dd", java.util.Locale.CHINA).format(Date(it))
-                                    } ?: "尚未选择日期"
-                                    Text(text = dateStr, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                                }
-
-                                if (nextAnnualFeeCollectionTime != null) {
-                                    TextButton(onClick = { nextAnnualFeeCollectionTime = null }) {
-                                        Text("清除")
+                                if (existingSharedLimitCard != null) {
+                                    val okColor = if (isDark) NeonGreen else ForestGreen
+                                    Surface(
+                                        shape = RoundedCornerShape(12.dp),
+                                        color = okColor.copy(alpha = 0.10f)
+                                    ) {
+                                        Text(
+                                            text = stringResource(
+                                                if (shouldLockSharedLimitInput) R.string.form_shared_limit_linked else R.string.form_shared_limit_current,
+                                                String.format("%,.0f", existingSharedLimitCard.limit),
+                                                type.ifBlank { existingSharedLimitCard.type }
+                                            ),
+                                            color = okColor,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            fontWeight = FontWeight.Medium,
+                                            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)
+                                        )
                                     }
                                 }
 
-                                IconButton(onClick = {
-                                    val calendar = Calendar.getInstance()
-                                    nextAnnualFeeCollectionTime?.let { calendar.timeInMillis = it }
-                                    DatePickerDialog(
-                                        context,
-                                        { _, y, m, d ->
-                                            val cal = Calendar.getInstance()
-                                            cal.set(y, m, d, 0, 0, 0)
-                                            nextAnnualFeeCollectionTime = cal.timeInMillis
-                                        },
-                                        calendar.get(Calendar.YEAR),
-                                        calendar.get(Calendar.MONTH),
-                                        calendar.get(Calendar.DAY_OF_MONTH)
-                                    ).show()
-                                }) {
-                                    Icon(
-                                        imageVector = Icons.Filled.CalendarToday,
-                                        contentDescription = "选择日期",
-                                        tint = if (isDark) NeonCyan else GoldPrimary
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(14.dp))
+                                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f))
+                                        .clickable { isSharedLimit = !isSharedLimit }
+                                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.form_label_shared_limit),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        fontWeight = FontWeight.Medium
+                                    )
+                                    Switch(
+                                        checked = isSharedLimit,
+                                        onCheckedChange = { isSharedLimit = it }
                                     )
                                 }
-                            }
-                        }
 
-                        Spacer(modifier = Modifier.height(10.dp))
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    OutlinedTextField(
+                                        value = accountBillDate,
+                                        onValueChange = { input ->
+                                            val filtered = input.filter { it.isDigit() }
+                                            val num = filtered.toIntOrNull()
+                                            if (num == null || num in 1..31) accountBillDate = filtered
+                                        },
+                                        label = { Text(stringResource(R.string.form_label_bill_day)) },
+                                        placeholder = { Text("1-31") },
+                                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                        singleLine = true,
+                                        shape = RoundedCornerShape(14.dp),
+                                        modifier = Modifier.weight(1f)
+                                    )
 
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text("上次提额日期", fontSize = 12.sp, color = if (isDark) TextGray else TextMuted)
-                                val dateStr = lastTime?.let {
-                                    SimpleDateFormat("yyyy-MM-dd", java.util.Locale.CHINA).format(Date(it))
-                                } ?: "尚未选择日期"
-                                Text(text = dateStr, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                            }
-
-                            if (lastTime != null) {
-                                TextButton(onClick = { lastTime = null }) {
-                                    Text("清除")
+                                    OutlinedTextField(
+                                        value = dueDate,
+                                        onValueChange = { input ->
+                                            val filtered = input.filter { it.isDigit() }
+                                            val num = filtered.toIntOrNull()
+                                            if (num == null || num in 1..31) dueDate = filtered
+                                        },
+                                        label = { Text(stringResource(R.string.form_label_due_day)) },
+                                        placeholder = { Text("1-31") },
+                                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                        singleLine = true,
+                                        shape = RoundedCornerShape(14.dp),
+                                        modifier = Modifier.weight(1f)
+                                    )
                                 }
-                            }
 
-                            IconButton(onClick = {
-                                val calendar = Calendar.getInstance()
-                                lastTime?.let { calendar.timeInMillis = it }
-                                DatePickerDialog(
-                                    context,
-                                    { _, y, m, d ->
-                                        val cal = Calendar.getInstance()
-                                        cal.set(y, m, d, 0, 0, 0)
-                                        cal.set(Calendar.MILLISECOND, 0)
-                                        lastTime = cal.timeInMillis
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(14.dp))
+                                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f))
+                                        .clickable { billingDaySpendingToNextBill = !billingDaySpendingToNextBill }
+                                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.form_label_next_bill_spend),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        modifier = Modifier.weight(1f).padding(end = 10.dp)
+                                    )
+                                    Switch(
+                                        checked = billingDaySpendingToNextBill,
+                                        onCheckedChange = { billingDaySpendingToNextBill = it }
+                                    )
+                                }
+
+                                OutlinedTextField(
+                                    value = annualFeeText,
+                                    onValueChange = { input ->
+                                        annualFeeText = filterAmountInput(input)
                                     },
-                                    calendar.get(Calendar.YEAR),
-                                    calendar.get(Calendar.MONTH),
-                                    calendar.get(Calendar.DAY_OF_MONTH)
-                                ).show()
-                            }) {
-                                Icon(
-                                    imageVector = Icons.Filled.CalendarToday,
-                                    contentDescription = "选择上次提额日期",
-                                    tint = if (isDark) NeonCyan else GoldPrimary
+                                    label = { Text(stringResource(R.string.form_label_fee_amount)) },
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                    singleLine = true,
+                                    shape = RoundedCornerShape(14.dp),
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+
+                                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    Text(
+                                        text = stringResource(R.string.form_label_fee_policy),
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                    FormSegmentedControl(
+                                        options = listOf(
+                                            "1" to stringResource(R.string.wallet_detail_fee_qualified),
+                                            "2" to stringResource(R.string.wallet_detail_fee_unqualified),
+                                            "3" to stringResource(R.string.wallet_detail_fee_waived)
+                                        ),
+                                        selectedKey = isQualified,
+                                        onSelect = { isQualified = it }
+                                    )
+                                }
+
+                                if (isQualified != "3") {
+                                    FormDateRow(
+                                        label = stringResource(R.string.form_label_next_fee_date),
+                                        timestamp = nextAnnualFeeCollectionTime,
+                                        onPick = { activeDatePickerField = "annual_fee" },
+                                        onClear = { nextAnnualFeeCollectionTime = null }
+                                    )
+                                }
+
+                                FormDateRow(
+                                    label = stringResource(R.string.form_label_last_raise_date),
+                                    timestamp = lastTime,
+                                    onPick = { activeDatePickerField = "last_raise" },
+                                    onClear = { lastTime = null }
                                 )
                             }
                         }
-                        }
                     }
 
+                    val hasNotes = equity.isNotBlank() || remark.isNotBlank()
                     CollapsibleFormSection(
-                        title = "权益与备注",
+                        title = stringResource(R.string.form_section_benefits),
+                        badgeText = stringResource(if (hasNotes) R.string.form_configured_badge else R.string.form_optional_badge),
                         expanded = benefitSectionExpanded,
                         onExpandedChange = { benefitSectionExpanded = it }
                     ) {
-                        OutlinedTextField(
-                            value = equity,
-                            onValueChange = { equity = it },
-                            label = { Text("核心年费权益") },
-                            placeholder = { Text("如：延误险、积分里程") },
-                            modifier = Modifier.fillMaxWidth(),
-                            colors = getOutlinedTextFieldColors(isDark)
-                        )
+                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            OutlinedTextField(
+                                value = equity,
+                                onValueChange = { equity = it },
+                                label = { Text(stringResource(R.string.form_label_equity)) },
+                                placeholder = { Text(stringResource(R.string.form_placeholder_equity)) },
+                                shape = RoundedCornerShape(14.dp),
+                                modifier = Modifier.fillMaxWidth()
+                            )
 
-                        Spacer(modifier = Modifier.height(10.dp))
-
-                        OutlinedTextField(
-                            value = remark,
-                            onValueChange = { remark = it },
-                            label = { Text("备注说明") },
-                            modifier = Modifier.fillMaxWidth(),
-                            colors = getOutlinedTextFieldColors(isDark)
-                        )
-                        
-                        Spacer(modifier = Modifier.height(10.dp))
-
+                            OutlinedTextField(
+                                value = remark,
+                                onValueChange = { remark = it },
+                                label = { Text(stringResource(R.string.form_label_remark)) },
+                                shape = RoundedCornerShape(14.dp),
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
                     }
 
-                    Spacer(modifier = Modifier.height(30.dp))
+                    Spacer(modifier = Modifier.height(20.dp))
                 }
             }
         }
     }
 
-    // 共享额度全局修改的确认警告对话框
+    if (activeDatePickerField != null) {
+        val isAnnualFee = activeDatePickerField == "annual_fee"
+        WalletCalendarSheet(
+            title = stringResource(if (isAnnualFee) R.string.form_label_next_fee_date else R.string.form_label_last_raise_date),
+            initialTimestamp = if (isAnnualFee) nextAnnualFeeCollectionTime else lastTime,
+            onDismiss = { activeDatePickerField = null },
+            onConfirm = { pickedMillis ->
+                if (isAnnualFee) nextAnnualFeeCollectionTime = pickedMillis else lastTime = pickedMillis
+                activeDatePickerField = null
+            }
+        )
+    }
+
     if (showSharedLimitWarningDialog) {
         AlertDialog(
             onDismissRequest = { showSharedLimitWarningDialog = false },
-            title = { Text("确认修改共享总额度吗？") },
-            text = { Text("⚠️ 修改该共享额度，将会自动一并批量更新该银行旗下其它全部共享信用卡的额度。储蓄卡不参与额度同步。") },
+            title = { Text(stringResource(R.string.form_shared_dialog_title)) },
+            text = { Text(stringResource(R.string.form_shared_dialog_body)) },
             confirmButton = {
                 TextButton(
                     onClick = {
@@ -1124,7 +1163,6 @@ fun CardFormScreen(
                         val cleanCardNumber = cardNumber.filter { it.isDigit() }
                         val cleanCountry = country.trim()
                         val cleanBank = bank.trim()
-                        // 合并当前卡片和同组共享卡片，一次性原子提交，避免新卡重复保存或拆成多次事务
                         val finalCard = buildSavedCard(
                             cardId, originalCard, cardCategory, cleanCountry, cleanBank, alias, level,
                             cleanCardNumber, cvv, valid.trim(), parsedLimit, type, isSharedLimit,
@@ -1145,35 +1183,31 @@ fun CardFormScreen(
                         SyncCoordinator.commitCardChanges(context, listOf(finalCard) + updatedOtherCards)
                         cleanupTempScanImage()
 
-                        Toast.makeText(context, "共享额度已全局同步保存", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, context.getString(R.string.form_shared_updated_toast), Toast.LENGTH_SHORT).show()
                         onBack()
                     },
                     colors = ButtonDefaults.textButtonColors(contentColor = if (isDark) NeonCyan else GoldPrimary)
                 ) {
-                    Text("确认更新")
+                    Text(stringResource(R.string.form_shared_dialog_confirm))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showSharedLimitWarningDialog = false }) {
-                    Text("取消")
+                    Text(stringResource(R.string.wallet_cancel))
                 }
             }
         )
     }
 
-    // ==========================================
-    // 新增：重名拦截流转确认引导对话框
-    // ==========================================
     if (showConflictDialog) {
         AlertDialog(
             onDismissRequest = { showConflictDialog = false },
-            title = { Text("发现相同卡号卡片") },
-            text = { Text("⚠️ 本地已经有相同卡号的卡片了，是否需要先去查看该卡片详情后确定是否录入？") },
+            title = { Text(stringResource(R.string.form_conflict_dialog_title)) },
+            text = { Text(stringResource(R.string.form_conflict_dialog_body)) },
             confirmButton = {
                 TextButton(
                     onClick = {
                         showConflictDialog = false
-                        // 挂起录入并跳转至冲突的卡片详情页进行审查
                         CardScanProgressManager.startPending(
                             scannedTempNumber,
                             scannedTempValid,
@@ -1184,22 +1218,21 @@ fun CardFormScreen(
                     },
                     colors = ButtonDefaults.textButtonColors(contentColor = if (isDark) NeonCyan else GoldPrimary)
                 ) {
-                    Text("去查看卡片详情")
+                    Text(stringResource(R.string.form_conflict_view_detail))
                 }
             },
             dismissButton = {
                 TextButton(
                     onClick = {
                         showConflictDialog = false
-                        // 直接强行代入表单
                         cardNumber = scannedTempNumber
                         valid = scannedTempValid
                         appendScannedImage(scannedTempImagePath, scannedTempSource)
                         currentStep = FormStep.MANUAL_FORM
-                        Toast.makeText(context, "已强行代入扫描卡号", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, context.getString(R.string.form_conflict_forced_toast), Toast.LENGTH_SHORT).show()
                     }
                 ) {
-                    Text("直接录入")
+                    Text(stringResource(R.string.form_conflict_add_anyway))
                 }
             }
         )
@@ -1251,7 +1284,7 @@ fun CardFormScreen(
                         bitmap != null -> {
                             ZoomableImage(
                                 bitmap = bitmap,
-                                contentDescription = "全屏大图预览 ${page + 1}",
+                                contentDescription = stringResource(R.string.detail_preview_image_cd, page + 1),
                                 onScaleChanged = { scale: Float ->
                                     isZoomed = scale > 1f
                                 },
@@ -1267,7 +1300,7 @@ fun CardFormScreen(
                         }
                         else -> {
                             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                Text("图片加载失败", color = MaterialTheme.colorScheme.error)
+                                Text(stringResource(R.string.wallet_detail_media_load_failed), color = MaterialTheme.colorScheme.error)
                             }
                         }
                     }
@@ -1288,7 +1321,7 @@ fun CardFormScreen(
                             .size(46.dp)
                             .background(Color.Black.copy(alpha = 0.48f), CircleShape)
                     ) {
-                        Icon(Icons.Filled.ChevronLeft, contentDescription = "上一张", tint = Color.White)
+                        Icon(Icons.Filled.ChevronLeft, contentDescription = stringResource(R.string.detail_prev_image_cd), tint = Color.White)
                     }
 
                     IconButton(
@@ -1305,7 +1338,7 @@ fun CardFormScreen(
                             .size(46.dp)
                             .background(Color.Black.copy(alpha = 0.48f), CircleShape)
                     ) {
-                        Icon(Icons.Filled.ChevronRight, contentDescription = "下一张", tint = Color.White)
+                        Icon(Icons.Filled.ChevronRight, contentDescription = stringResource(R.string.detail_next_image_cd), tint = Color.White)
                     }
                 }
 
@@ -1336,11 +1369,445 @@ fun CollapsibleFormSection(
     title: String,
     expanded: Boolean,
     onExpandedChange: (Boolean) -> Unit,
+    badgeText: String? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    WalletSection(title, expanded, onExpandedChange, content)
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+    ) {
+        Column(Modifier.fillMaxWidth()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { onExpandedChange(!expanded) }
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.weight(1f)
+                )
+                if (!badgeText.isNullOrBlank()) {
+                    Surface(
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.surfaceVariant
+                    ) {
+                        Text(
+                            text = badgeText,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp)
+                        )
+                    }
+                }
+                Icon(
+                    imageVector = if (expanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                    contentDescription = stringResource(if (expanded) R.string.collapse else R.string.expand),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+            AnimatedVisibility(
+                visible = expanded,
+                enter = expandVertically() + fadeIn(),
+                exit = shrinkVertically() + fadeOut()
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
+                    content = content
+                )
+            }
+        }
+    }
 }
 
+@Composable
+private fun FormSegmentedControl(
+    options: List<Pair<String, String>>,
+    selectedKey: String,
+    onSelect: (String) -> Unit
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.surfaceVariant
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(3.dp),
+            horizontalArrangement = Arrangement.spacedBy(3.dp)
+        ) {
+            options.forEach { (key, label) ->
+                val active = selectedKey == key
+                Surface(
+                    onClick = { onSelect(key) },
+                    modifier = Modifier.weight(1f),
+                    shape = CircleShape,
+                    color = if (active) MaterialTheme.colorScheme.surface else Color.Transparent,
+                    shadowElevation = if (active) 1.dp else 0.dp
+                ) {
+                    Box(
+                        modifier = Modifier.padding(vertical = 9.dp, horizontal = 6.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = label,
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium,
+                            color = if (active) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FormDateRow(
+    label: String,
+    timestamp: Long?,
+    onPick: () -> Unit,
+    onClear: () -> Unit
+) {
+    val dateStr = timestamp?.let {
+        SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date(it))
+    } ?: stringResource(R.string.form_date_unset)
+    Surface(
+        onClick = onPick,
+        shape = RoundedCornerShape(14.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Outlined.CalendarToday,
+                contentDescription = label,
+                modifier = Modifier.size(18.dp),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Text(
+                    text = dateStr,
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = if (timestamp != null) FontWeight.SemiBold else FontWeight.Normal,
+                    color = if (timestamp != null) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            if (timestamp != null) {
+                TextButton(
+                    onClick = onClear,
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
+                ) {
+                    Text(stringResource(R.string.common_clear), style = MaterialTheme.typography.labelMedium)
+                }
+            }
+        }
+    }
+}
+
+/**
+ * 极简黑白单色底部日历选择器，匹配应用整体浅色/深色主题与底部抽屉交互风格。
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun WalletCalendarSheet(
+    title: String,
+    initialTimestamp: Long?,
+    onDismiss: () -> Unit,
+    onConfirm: (Long) -> Unit
+) {
+    val zone = remember { ZoneId.systemDefault() }
+    val today = remember { LocalDate.now(zone) }
+    val initialDate = remember(initialTimestamp) {
+        initialTimestamp?.let {
+            runCatching { Instant.ofEpochMilli(it).atZone(zone).toLocalDate() }.getOrNull()
+        } ?: today
+    }
+    var selectedDate by remember(initialDate) { mutableStateOf(initialDate) }
+    var displayedMonth by remember(initialDate) { mutableStateOf(YearMonth.from(initialDate)) }
+    var pickingYear by remember { mutableStateOf(false) }
+
+    val weekdays = stringResource(R.string.cal_weekdays).split(",")
+    val monthNames = stringResource(R.string.cal_months).split(",")
+    val currentMonthName = monthNames.getOrElse(displayedMonth.monthValue - 1) { "${displayedMonth.monthValue}" }
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        containerColor = MaterialTheme.colorScheme.surface,
+        shape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(horizontal = 20.dp)
+                .padding(bottom = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            // 标题 + 快捷「今天」胶囊
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = selectedDate.toString(),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Surface(
+                    onClick = {
+                        selectedDate = today
+                        displayedMonth = YearMonth.from(today)
+                        pickingYear = false
+                    },
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.surfaceVariant
+                ) {
+                    Text(
+                        text = stringResource(R.string.cal_today),
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Medium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                    )
+                }
+            }
+
+            // 年月切换栏
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Surface(
+                    onClick = { displayedMonth = displayedMonth.minusMonths(1) },
+                    enabled = !pickingYear,
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.background,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    modifier = Modifier.size(36.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.Filled.ChevronLeft,
+                            contentDescription = stringResource(R.string.cal_prev_month),
+                            tint = if (!pickingYear) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f),
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
+
+                Surface(
+                    onClick = { pickingYear = !pickingYear },
+                    shape = CircleShape,
+                    color = if (pickingYear) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Text(
+                            text = stringResource(R.string.cal_year_month, currentMonthName, displayedMonth.year),
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = if (pickingYear) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
+                        )
+                        Icon(
+                            imageVector = if (pickingYear) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                            contentDescription = null,
+                            tint = if (pickingYear) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
+                }
+
+                Surface(
+                    onClick = { displayedMonth = displayedMonth.plusMonths(1) },
+                    enabled = !pickingYear,
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.background,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    modifier = Modifier.size(36.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.Filled.ChevronRight,
+                            contentDescription = stringResource(R.string.cal_next_month),
+                            tint = if (!pickingYear) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f),
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
+            }
+
+            if (pickingYear) {
+                val years = remember(today.year) { ((today.year - 10)..(today.year + 15)).toList() }
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(268.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    items(years.chunked(4)) { rowYears ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            rowYears.forEach { year ->
+                                val isSelectedYear = year == displayedMonth.year
+                                Surface(
+                                    onClick = {
+                                        displayedMonth = YearMonth.of(year, displayedMonth.monthValue)
+                                        pickingYear = false
+                                    },
+                                    modifier = Modifier.weight(1f).height(42.dp),
+                                    shape = CircleShape,
+                                    color = if (isSelectedYear) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Text(
+                                            text = year.toString(),
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            fontWeight = if (isSelectedYear) FontWeight.Bold else FontWeight.Medium,
+                                            color = if (isSelectedYear) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
+                                        )
+                                    }
+                                }
+                            }
+                            repeat(4 - rowYears.size) {
+                                Spacer(Modifier.weight(1f))
+                            }
+                        }
+                    }
+                }
+            } else {
+                // 星期表头（周一 ~ 周日）
+                Row(modifier = Modifier.fillMaxWidth()) {
+                    weekdays.forEach { dayLabel ->
+                        Box(
+                            modifier = Modifier.weight(1f).padding(vertical = 4.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = dayLabel,
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Medium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
+
+                // 当月 6 行日期网格
+                val firstDayOffset = displayedMonth.atDay(1).dayOfWeek.value - 1 // Monday=0 .. Sunday=6
+                val daysInMonth = displayedMonth.lengthOfMonth()
+                val totalCells = ((firstDayOffset + daysInMonth + 6) / 7) * 7
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    for (rowStart in 0 until totalCells step 7) {
+                        Row(modifier = Modifier.fillMaxWidth()) {
+                            for (col in 0 until 7) {
+                                val cellIndex = rowStart + col
+                                val dayNum = cellIndex - firstDayOffset + 1
+                                Box(
+                                    modifier = Modifier.weight(1f).height(40.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    if (dayNum in 1..daysInMonth) {
+                                        val cellDate = displayedMonth.atDay(dayNum)
+                                        val isSelected = cellDate == selectedDate
+                                        val isToday = cellDate == today
+                                        Surface(
+                                            onClick = { selectedDate = cellDate },
+                                            shape = CircleShape,
+                                            color = if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent,
+                                            border = if (!isSelected && isToday) {
+                                                BorderStroke(1.2.dp, MaterialTheme.colorScheme.primary)
+                                            } else {
+                                                null
+                                            },
+                                            modifier = Modifier.size(36.dp)
+                                        ) {
+                                            Box(contentAlignment = Alignment.Center) {
+                                                Text(
+                                                    text = dayNum.toString(),
+                                                    style = MaterialTheme.typography.bodyMedium,
+                                                    fontWeight = if (isSelected || isToday) FontWeight.Bold else FontWeight.Normal,
+                                                    color = when {
+                                                        isSelected -> MaterialTheme.colorScheme.onPrimary
+                                                        isToday -> MaterialTheme.colorScheme.primary
+                                                        else -> MaterialTheme.colorScheme.onSurface
+                                                    }
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // 底部取消 + 确定胶囊按钮
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                OutlinedButton(
+                    onClick = onDismiss,
+                    modifier = Modifier.weight(1f).height(48.dp),
+                    shape = CircleShape,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                ) {
+                    Text(stringResource(R.string.wallet_cancel))
+                }
+                Button(
+                    onClick = {
+                        val millis = selectedDate.atStartOfDay(zone).toInstant().toEpochMilli()
+                        onConfirm(millis)
+                    },
+                    modifier = Modifier.weight(1f).height(48.dp),
+                    shape = CircleShape
+                ) {
+                    Text(stringResource(R.string.cal_confirm), fontWeight = FontWeight.SemiBold)
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ReferenceDropdownField(
     value: String,
@@ -1353,117 +1820,221 @@ fun ReferenceDropdownField(
     readOnly: Boolean = false,
     uppercase: Boolean = false,
     optionLabel: (String) -> String = { it },
+    leadingContent: (@Composable (String) -> Unit)? = null,
 ) {
-    var expanded by remember { mutableStateOf(false) }
-    var pendingAutoMatch by remember { mutableStateOf(false) }
-    val focusManager = LocalFocusManager.current
-    val normalizedValue = remember(value, uppercase) {
-        val trimmed = value.trim()
-        if (uppercase) trimmed.uppercase(Locale.ROOT) else trimmed
+    var showSheet by remember { mutableStateOf(false) }
+    val displayText = if (value.isBlank()) "" else optionLabel(value)
+
+    Box(modifier = modifier) {
+        OutlinedTextField(
+            value = displayText,
+            onValueChange = {},
+            label = { Text(label) },
+            readOnly = true,
+            enabled = false,
+            singleLine = true,
+            leadingIcon = if (leadingContent != null && value.isNotBlank()) {
+                {
+                    Box(modifier = Modifier.padding(start = 6.dp), contentAlignment = Alignment.Center) {
+                        leadingContent(value)
+                    }
+                }
+            } else null,
+            trailingIcon = {
+                Icon(
+                    imageVector = Icons.Rounded.KeyboardArrowDown,
+                    contentDescription = stringResource(R.string.form_dropdown_show_options),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            },
+            shape = RoundedCornerShape(14.dp),
+            colors = OutlinedTextFieldDefaults.colors(
+                disabledTextColor = MaterialTheme.colorScheme.onSurface,
+                disabledBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.65f),
+                disabledLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                disabledLeadingIconColor = MaterialTheme.colorScheme.onSurface,
+                disabledTrailingIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                disabledContainerColor = Color.Transparent
+            ),
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(14.dp))
+                .clickable { showSheet = true }
+        )
     }
-    val filteredOptions = remember(value, options, optionLabel) {
-        val keyword = value.trim()
-        if (keyword.isEmpty()) {
-            options
-        } else {
-            options.filter { option ->
+
+    if (showSheet) {
+        var query by remember { mutableStateOf(if (allowCustomValue && !readOnly) value else "") }
+        val normalizedQuery = remember(query, uppercase) {
+            val trimmed = query.trim()
+            if (uppercase) trimmed.uppercase(Locale.ROOT) else trimmed
+        }
+        val filteredOptions = remember(query, options, optionLabel) {
+            val keyword = query.trim()
+            if (keyword.isEmpty()) options
+            else options.filter { option ->
                 option.contains(keyword, ignoreCase = true) ||
                     optionLabel(option).contains(keyword, ignoreCase = true)
             }
         }
-    }
-    val canUseCustomValue = allowCustomValue &&
-        normalizedValue.isNotEmpty() &&
-        options.none { it.equals(normalizedValue, ignoreCase = uppercase) }
+        val canUseCustom = allowCustomValue &&
+            normalizedQuery.isNotEmpty() &&
+            options.none { it.equals(normalizedQuery, ignoreCase = uppercase) }
 
-    LaunchedEffect(value, pendingAutoMatch) {
-        if (!pendingAutoMatch) return@LaunchedEffect
+        ModalBottomSheet(
+            onDismissRequest = { showSheet = false },
+            containerColor = MaterialTheme.colorScheme.surface,
+            shape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp)
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .imePadding()
+                    .padding(horizontal = 20.dp)
+                    .padding(bottom = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = label.removeSuffix(" *").trim(),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.weight(1f)
+                    )
+                    TextButton(onClick = { showSheet = false }) {
+                        Text(stringResource(R.string.wallet_done))
+                    }
+                }
 
-        val keyword = value.trim()
-        if (keyword.isEmpty()) {
-            expanded = false
-            pendingAutoMatch = false
-            return@LaunchedEffect
-        }
-
-        delay(REFERENCE_AUTO_MATCH_DELAY_MILLIS)
-        if (filteredOptions.isNotEmpty() || canUseCustomValue) {
-            expanded = true
-        }
-        pendingAutoMatch = false
-    }
-
-    Box(modifier = modifier) {
-        OutlinedTextField(
-            value = value,
-            onValueChange = { input ->
-                val nextValue = if (uppercase) input.uppercase(Locale.ROOT) else input
-                onValueChange(nextValue)
-                expanded = false
-                pendingAutoMatch = true
-            },
-            label = { Text(label) },
-            readOnly = readOnly,
-            singleLine = true,
-            trailingIcon = {
-                IconButton(onClick = {
-                    pendingAutoMatch = false
-                    expanded = !expanded
-                }) {
-                    Icon(
-                        imageVector = Icons.Filled.ArrowDropDown,
-                        contentDescription = "显示匹配选项",
-                        tint = if (isDark) NeonCyan else GoldPrimary
+                if (options.size > 6 || allowCustomValue) {
+                    OutlinedTextField(
+                        value = query,
+                        onValueChange = { input ->
+                            query = if (uppercase) input.uppercase(Locale.ROOT) else input
+                        },
+                        placeholder = { Text(stringResource(R.string.form_picker_search)) },
+                        leadingIcon = { Icon(Icons.Rounded.Search, null, Modifier.size(18.dp)) },
+                        trailingIcon = {
+                            if (query.isNotEmpty()) {
+                                IconButton(onClick = { query = "" }) {
+                                    Icon(Icons.Rounded.Clear, null, Modifier.size(18.dp))
+                                }
+                            }
+                        },
+                        singleLine = true,
+                        shape = CircleShape,
+                        modifier = Modifier.fillMaxWidth()
                     )
                 }
-            },
-            modifier = Modifier.fillMaxWidth(),
-            colors = getOutlinedTextFieldColors(isDark)
-        )
-        DropdownMenu(
-            expanded = expanded,
-            onDismissRequest = { expanded = false },
-            properties = PopupProperties(focusable = false),
-            modifier = Modifier
-                .heightIn(max = 320.dp)
-                .background(if (isDark) DarkCardBg else Color.White)
-        ) {
-            if (canUseCustomValue) {
-                DropdownMenuItem(
-                    text = {
-                        Text(
-                            text = "使用“$normalizedValue”",
-                            color = if (isDark) NeonCyan else GoldPrimary,
-                            maxLines = 1,
-                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
-                        )
-                    },
-                    onClick = {
-                        pendingAutoMatch = false
-                        onValueChange(normalizedValue)
-                        expanded = false
-                        focusManager.clearFocus()
-                    }
-                )
-            }
 
-            filteredOptions.forEach { option ->
-                DropdownMenuItem(
-                    text = {
-                        Text(
-                            text = optionLabel(option),
-                            color = MaterialTheme.colorScheme.onSurface,
-                            maxLines = 1,
-                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
-                        )
-                    },
-                    onClick = {
-                        pendingAutoMatch = false
-                        onValueChange(option)
-                        expanded = false
-                        focusManager.clearFocus()
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 360.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    if (canUseCustom) {
+                        item(key = "custom") {
+                            Surface(
+                                onClick = {
+                                    onValueChange(normalizedQuery)
+                                    showSheet = false
+                                },
+                                shape = RoundedCornerShape(14.dp),
+                                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 14.dp, vertical = 13.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.form_dropdown_use_custom, normalizedQuery),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                        maxLines = 1,
+                                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                                    )
+                                }
+                            }
+                        }
                     }
-                )
+
+                    if (filteredOptions.isEmpty() && !canUseCustom) {
+                        item(key = "empty") {
+                            Text(
+                                text = stringResource(R.string.form_picker_no_match),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp)
+                            )
+                        }
+                    } else {
+                        items(filteredOptions, key = { it }) { option ->
+                            val isSelected = option.equals(value.trim(), ignoreCase = uppercase)
+                            Surface(
+                                onClick = {
+                                    onValueChange(option)
+                                    showSheet = false
+                                },
+                                shape = RoundedCornerShape(14.dp),
+                                color = if (isSelected) MaterialTheme.colorScheme.surfaceVariant else Color.Transparent
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                ) {
+                                    if (leadingContent != null) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(34.dp)
+                                                .clip(RoundedCornerShape(10.dp))
+                                                .background(
+                                                    if (isSelected) MaterialTheme.colorScheme.surface
+                                                    else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f)
+                                                ),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            leadingContent(option)
+                                        }
+                                    }
+                                    Text(
+                                        text = optionLabel(option),
+                                        style = MaterialTheme.typography.bodyLarge,
+                                        fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
+                                        modifier = Modifier.weight(1f),
+                                        maxLines = 1,
+                                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                                    )
+                                    if (isSelected) {
+                                        Surface(
+                                            modifier = Modifier.size(20.dp),
+                                            shape = CircleShape,
+                                            color = MaterialTheme.colorScheme.primary,
+                                            contentColor = MaterialTheme.colorScheme.onPrimary
+                                        ) {
+                                            Icon(
+                                                Icons.Rounded.Check,
+                                                contentDescription = stringResource(R.string.selected),
+                                                modifier = Modifier.padding(2.dp)
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
             }
         }
     }
@@ -1488,9 +2059,9 @@ fun CardMediaSection(
                 modifier = Modifier.weight(1f),
                 shape = RoundedCornerShape(10.dp)
             ) {
-                Icon(Icons.Filled.PhotoCamera, contentDescription = "拍照", modifier = Modifier.size(18.dp))
+                Icon(Icons.Filled.PhotoCamera, contentDescription = stringResource(R.string.form_media_take_photo), modifier = Modifier.size(18.dp))
                 Spacer(modifier = Modifier.width(6.dp))
-                Text("拍照")
+                Text(stringResource(R.string.form_media_take_photo))
             }
 
             OutlinedButton(
@@ -1498,22 +2069,16 @@ fun CardMediaSection(
                 modifier = Modifier.weight(1f),
                 shape = RoundedCornerShape(10.dp)
             ) {
-                Icon(Icons.Filled.PhotoLibrary, contentDescription = "相册", modifier = Modifier.size(18.dp))
+                Icon(Icons.Filled.PhotoLibrary, contentDescription = stringResource(R.string.form_media_gallery), modifier = Modifier.size(18.dp))
                 Spacer(modifier = Modifier.width(6.dp))
-                Text("相册")
+                Text(stringResource(R.string.form_media_gallery))
             }
         }
 
-        if (images.isEmpty()) {
+        if (images.isNotEmpty()) {
+            val unknownText = stringResource(R.string.common_unknown)
             Text(
-                text = "暂无卡片图片。相机扫描成功裁剪出的卡面也会显示在这里。",
-                color = if (isDark) TextGray else TextMuted,
-                fontSize = 12.sp,
-                lineHeight = 17.sp
-            )
-        } else {
-            Text(
-                text = "共 ${images.size} 张图片 · 附件总大小 ${formatFileSize(images.sumOf { CardImageCodec.dataByteSize(it) })}",
+                text = stringResource(R.string.form_media_summary, images.size, formatFileSize(images.sumOf { CardImageCodec.dataByteSize(it) })),
                 color = if (isDark) TextGray else TextMuted,
                 fontSize = 12.sp
             )
@@ -1551,7 +2116,7 @@ fun CardMediaSection(
                             bitmap != null -> {
                                 Image(
                                     bitmap = bitmap.asImageBitmap(),
-                                    contentDescription = "卡片图片 ${index + 1}",
+                                    contentDescription = stringResource(R.string.detail_card_image_cd, index + 1),
                                     modifier = Modifier.fillMaxSize(),
                                     contentScale = ContentScale.Crop
                                 )
@@ -1567,7 +2132,7 @@ fun CardMediaSection(
                             }
                             else -> {
                                 Text(
-                                    text = "图片无法预览",
+                                    text = stringResource(R.string.form_media_preview_err),
                                     color = MaterialTheme.colorScheme.error,
                                     fontSize = 12.sp,
                                     modifier = Modifier.align(Alignment.Center)
@@ -1585,7 +2150,7 @@ fun CardMediaSection(
                         ) {
                             Icon(
                                 imageVector = Icons.Filled.Delete,
-                                contentDescription = "删除图片",
+                                contentDescription = stringResource(R.string.form_media_delete_cd),
                                 tint = Color.White,
                                 modifier = Modifier.size(16.dp)
                             )
@@ -1604,20 +2169,20 @@ fun CardMediaSection(
                         )
                         }
                         Text(
-                            text = image.name.ifBlank { image.source.ifBlank { "图片 ${index + 1}" } },
+                            text = image.name.ifBlank { image.source.ifBlank { stringResource(R.string.detail_image_fallback_name, index + 1) } },
                             color = MaterialTheme.colorScheme.onSurface,
                             fontSize = 11.sp,
                             maxLines = 1,
                             overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                         )
                         Text(
-                            text = "上传时间 ${formatImageUploadTime(image.createdAt)}",
+                            text = stringResource(R.string.detail_upload_time, formatImageUploadTime(image.createdAt, unknownText)),
                             color = if (isDark) TextGray else TextMuted,
                             fontSize = 10.sp,
                             maxLines = 1
                         )
                         Text(
-                            text = "文件大小 ${formatFileSize(CardImageCodec.dataByteSize(image))}",
+                            text = stringResource(R.string.detail_file_size, formatFileSize(CardImageCodec.dataByteSize(image))),
                             color = if (isDark) TextGray else TextMuted,
                             fontSize = 10.sp,
                             maxLines = 1
@@ -1629,10 +2194,10 @@ fun CardMediaSection(
     }
 }
 
-private fun formatImageUploadTime(timestamp: Long): String {
-    if (timestamp <= 0) return "未知"
+private fun formatImageUploadTime(timestamp: Long, unknownLabel: String): String {
+    if (timestamp <= 0) return unknownLabel
     val normalizedTimestamp = if (timestamp < 1_000_000_000_000L) timestamp * 1000 else timestamp
-    return java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.CHINA)
+    return java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.US)
         .format(java.util.Date(normalizedTimestamp))
 }
 
@@ -1880,7 +2445,7 @@ fun NfcScanLayout(
                 borderColor = accentColor.copy(alpha = 0.45f)
             )
             Text(
-                text = "NFC 刷卡录入",
+                text = stringResource(R.string.form_nfc_title),
                 fontSize = 18.sp,
                 fontWeight = FontWeight.Bold,
                 color = if (isDark) Color.White else Color.Black,
@@ -1911,7 +2476,6 @@ fun NfcScanLayout(
                     }
                 }
 
-                // NFC 中央状态区。
                 Box(
                     modifier = Modifier
                         .size(80.dp)
@@ -1938,7 +2502,7 @@ fun NfcScanLayout(
                         NfcUiState.SUCCESS -> {
                             Icon(
                                 imageVector = Icons.Filled.Check,
-                                contentDescription = "成功",
+                                contentDescription = stringResource(R.string.verify_hero_success_cd),
                                 modifier = Modifier.size(48.dp),
                                 tint = accentColor
                             )
@@ -1946,7 +2510,7 @@ fun NfcScanLayout(
                         NfcUiState.ERROR -> {
                             Icon(
                                 imageVector = Icons.Filled.Close,
-                                contentDescription = "失败",
+                                contentDescription = stringResource(R.string.verify_hero_failed_cd),
                                 modifier = Modifier.size(48.dp),
                                 tint = accentColor
                             )
@@ -1954,7 +2518,7 @@ fun NfcScanLayout(
                         else -> {
                             Icon(
                                 imageVector = Icons.Default.Nfc,
-                                contentDescription = "NFC芯片",
+                                contentDescription = stringResource(R.string.form_nfc_chip_cd),
                                 modifier = Modifier.size(48.dp),
                                 tint = accentColor
                             )
@@ -1966,13 +2530,15 @@ fun NfcScanLayout(
             Spacer(modifier = Modifier.height(36.dp))
 
             Text(
-                text = when (uiState) {
-                    NfcUiState.WAITING -> "将银行卡靠近手机"
-                    NfcUiState.READING -> "正在读取，请保持卡片稳定"
-                    NfcUiState.PARSING -> "正在整理卡片信息"
-                    NfcUiState.SUCCESS -> "解析成功"
-                    NfcUiState.ERROR -> "解析失败，该卡不支持读取"
-                },
+                text = stringResource(
+                    when (uiState) {
+                        NfcUiState.WAITING -> R.string.form_nfc_waiting_title
+                        NfcUiState.READING -> R.string.form_nfc_reading_title
+                        NfcUiState.PARSING -> R.string.form_nfc_parsing_title
+                        NfcUiState.SUCCESS -> R.string.form_nfc_success_title
+                        NfcUiState.ERROR -> R.string.form_nfc_error_title
+                    }
+                ),
                 fontSize = 17.sp,
                 fontWeight = FontWeight.Bold,
                 color = if (uiState == NfcUiState.ERROR) (if (isDark) NeonRed else Color.Red) else (if (isDark) Color.White else Color.Black),
@@ -1982,13 +2548,15 @@ fun NfcScanLayout(
             Spacer(modifier = Modifier.height(8.dp))
 
             Text(
-                text = when (uiState) {
-                    NfcUiState.WAITING -> "将卡片芯片区域对准手机 NFC 感应位置"
-                    NfcUiState.READING -> "读取过程中请不要移动卡片"
-                    NfcUiState.PARSING -> "读取完成后将自动进入表单"
-                    NfcUiState.SUCCESS -> "卡号数据提取成功，正在前往录入表单"
-                    NfcUiState.ERROR -> "由于该卡片具备金融级防克隆屏蔽或非银行卡，暂不支持读取。建议使用相机扫描或手动录入。"
-                },
+                text = stringResource(
+                    when (uiState) {
+                        NfcUiState.WAITING -> R.string.form_nfc_waiting_desc
+                        NfcUiState.READING -> R.string.form_nfc_reading_desc
+                        NfcUiState.PARSING -> R.string.form_nfc_parsing_desc
+                        NfcUiState.SUCCESS -> R.string.form_nfc_success_desc
+                        NfcUiState.ERROR -> R.string.form_nfc_error_desc
+                    }
+                ),
                 fontSize = 13.sp,
                 color = if (uiState == NfcUiState.ERROR) (if (isDark) NeonRed.copy(alpha = 0.8f) else Color.Red.copy(alpha = 0.8f)) else (if (isDark) TextGray else TextMuted),
                 textAlign = TextAlign.Center,
@@ -1998,7 +2566,6 @@ fun NfcScanLayout(
             Spacer(modifier = Modifier.height(10.dp))
         }
 
-        // 底部引导切换栏
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -2018,26 +2585,23 @@ fun NfcScanLayout(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 TextButton(onClick = onSwitchCamera) {
-                    Icon(imageVector = Icons.Default.PhotoCamera, contentDescription = "相机", tint = accentColor, modifier = Modifier.size(16.dp))
+                    Icon(imageVector = Icons.Default.PhotoCamera, contentDescription = stringResource(R.string.form_switch_camera), tint = accentColor, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text("相机扫描", fontSize = 13.sp, color = accentColor, fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(R.string.form_switch_camera), fontSize = 13.sp, color = accentColor, fontWeight = FontWeight.SemiBold)
                 }
                 
                 Box(modifier = Modifier.size(width = 1.dp, height = 16.dp).background(Color.Gray.copy(alpha = 0.3f)))
 
                 TextButton(onClick = onSwitchManual) {
-                    Icon(imageVector = Icons.Default.Edit, contentDescription = "手动", tint = accentColor, modifier = Modifier.size(16.dp))
+                    Icon(imageVector = Icons.Default.Edit, contentDescription = stringResource(R.string.form_switch_manual), tint = accentColor, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text("手动直接录", fontSize = 13.sp, color = accentColor, fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(R.string.form_switch_manual), fontSize = 13.sp, color = accentColor, fontWeight = FontWeight.SemiBold)
                 }
             }
         }
     }
 }
 
-/**
- * CameraX 真实渲染且包含绿色发光激光扫描线的高清对齐蒙板全屏页面
- */
 @Composable
 @androidx.annotation.OptIn(androidx.camera.core.ExperimentalGetImage::class)
 fun CameraScanLayout(
@@ -2048,8 +2612,8 @@ fun CameraScanLayout(
     onSwitchManual: () -> Unit,
     tempCardId: String,
     onCardScanned: (String, String, String?) -> Unit,
-    scanTitle: String = "相机扫描录入",
-    secondaryActionText: String = "不想扫描？手动录入",
+    scanTitle: String = stringResource(R.string.form_camera_title),
+    secondaryActionText: String = stringResource(R.string.form_camera_manual_action),
     secondaryActionUseNfcIcon: Boolean = false
 ) {
     Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {
@@ -2084,7 +2648,7 @@ fun CameraScanLayout(
         ) { isGranted ->
             hasCameraPermission = isGranted
             if (!isGranted) {
-                Toast.makeText(context, "相机权限被拒绝，无法使用扫描功能", Toast.LENGTH_LONG).show()
+                Toast.makeText(context, context.getString(R.string.form_camera_denied), Toast.LENGTH_LONG).show()
             }
         }
 
@@ -2114,12 +2678,11 @@ fun CameraScanLayout(
             if (isCapturing || disposed.get()) return
             isCapturing = true
 
-            // 创建大图原件临时存储文件
             val rawFile = try {
                 File.createTempFile("raw_card_", ".jpg", ctx.cacheDir)
             } catch (e: Exception) {
                 isCapturing = false
-                Toast.makeText(ctx, "创建临时文件失败", Toast.LENGTH_SHORT).show()
+                Toast.makeText(ctx, ctx.getString(R.string.form_camera_temp_err), Toast.LENGTH_SHORT).show()
                 return
             }
 
@@ -2166,11 +2729,10 @@ fun CameraScanLayout(
                                 VibrationUtils.vibrate(ctx, 100)
                                 if (parsed != null) {
                                     val (cardNo, expiry) = parsed
-                                    Toast.makeText(ctx, "📸 智能识别并自动代入卡号！", Toast.LENGTH_SHORT).show()
+                                    Toast.makeText(ctx, ctx.getString(R.string.form_camera_recognized), Toast.LENGTH_SHORT).show()
                                     onCardScanned(cardNo, expiry, croppedPath)
                                 } else {
-                                    // 优雅降级：OCR 失败但依然成功获取了裁剪后的精美卡片预览
-                                    Toast.makeText(ctx, "未能自动识别卡号，已为您裁剪保留卡片照片", Toast.LENGTH_LONG).show()
+                                    Toast.makeText(ctx, ctx.getString(R.string.form_camera_saved_photo_only), Toast.LENGTH_LONG).show()
                                     onCardScanned("", "", croppedPath)
                                 }
                             }
@@ -2181,7 +2743,7 @@ fun CameraScanLayout(
                         runCatching { rawFile.delete() }
                         if (disposed.get()) return
                         isCapturing = false
-                        Toast.makeText(ctx, "拍照快门激活失败: ${exception.message}", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(ctx, ctx.getString(R.string.form_camera_capture_err, exception.message ?: ""), Toast.LENGTH_SHORT).show()
                     }
                 }
             )
@@ -2293,7 +2855,7 @@ fun CameraScanLayout(
                 ) {
                     Icon(
                         imageVector = Icons.Filled.PhotoCamera,
-                        contentDescription = "相机权限缺失",
+                        contentDescription = stringResource(R.string.scan_permission),
                         tint = (if (isDark) Color(0xFF22D3EE) else Color(0xFFC0A060)).copy(alpha = 0.4f),
                         modifier = Modifier.size(48.dp)
                     )
@@ -2429,7 +2991,7 @@ fun CameraScanLayout(
             ) {
                 Icon(
                     imageVector = Icons.Default.PhotoCamera,
-                    contentDescription = "快门拍照",
+                    contentDescription = stringResource(R.string.form_camera_shutter_cd),
                     tint = Color.White,
                     modifier = Modifier.size(32.dp)
                 )
@@ -2464,9 +3026,9 @@ fun CameraScanLayout(
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     CircularProgressIndicator(color = NeonGreen)
                     Spacer(modifier = Modifier.height(16.dp))
-                    Text("正在拍摄卡片", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Medium)
+                    Text(stringResource(R.string.form_camera_capturing), color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Medium)
                     Spacer(modifier = Modifier.height(6.dp))
-                    Text("正在识别卡号并整理图片", color = Color.LightGray, fontSize = 12.sp)
+                    Text(stringResource(R.string.form_camera_recognizing), color = Color.LightGray, fontSize = 12.sp)
                 }
             }
         }

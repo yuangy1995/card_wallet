@@ -64,6 +64,12 @@
     <string name="update_desc">Get new features and improvements</string>
     <string name="update_auto">Check automatically</string>
     <string name="update_auto_desc">Check on first use each day. Notify only when an update is available.</string>
+    <string name="update_auto_download">Auto-download updates</string>
+    <string name="update_auto_download_desc">Download new updates automatically and notify when ready to install.</string>
+    <string name="update_download_network_wifi">Wi-Fi only</string>
+    <string name="update_download_network_any">Wi-Fi + mobile data</string>
+    <string name="update_download_network_hint_wifi">Only downloads automatically on Wi-Fi.</string>
+    <string name="update_download_network_hint_any">Downloads automatically on Wi-Fi or mobile data.</string>
     <string name="update_current">Current version %1$s</string>
     <string name="update_check">Check for updates</string>
     <string name="update_checking">Checking for updates…</string>

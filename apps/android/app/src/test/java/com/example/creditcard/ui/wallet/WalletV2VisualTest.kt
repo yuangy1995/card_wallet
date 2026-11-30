@@ -140,7 +140,7 @@ class WalletV2VisualTest {
         capture("v2-number-19-digits-large-font")
     }
 
-    @Test fun settingsHasCompactOverlayThemeSelection() {
+    @Test fun settingsHasCompactThemeCollapsedIconAndChipToggle() {
         ThemeManager.setThemeMode(context, AppThemeMode.LIGHT)
         SecurityLockManager.init(context)
         compose.setContent { CreditCardTheme(false) {
@@ -149,6 +149,11 @@ class WalletV2VisualTest {
         compose.onNodeWithTag("wallet_theme_LIGHT").assertIsSelected()
         val picker = compose.onNodeWithTag("wallet_theme_picker").getUnclippedBoundsInRoot()
         assertTrue((picker.bottom - picker.top).value < 100f)
+        // 应用图标默认收起，点击后才展开 4 套图标抽屉
+        compose.onNodeWithTag("wallet_app_icon_sheet").assertDoesNotExist()
+        compose.onNodeWithTag("wallet_app_icon_picker").performClick()
+        compose.onNodeWithTag("wallet_app_icon_sheet").assertIsDisplayed()
+        compose.onNodeWithTag("wallet_chip_toggle").assertExists()
         capture("v2-settings-light")
     }
 
@@ -171,19 +176,19 @@ class WalletV2VisualTest {
     @Test fun emptyWalletHasOneAddAction() {
         home(count = 0)
         compose.onNodeWithTag("wallet_empty").assertIsDisplayed()
-        // Extended FAB exposes its icon description, not its visual label, to accessibility.
-        compose.onAllNodesWithContentDescription("添加卡片").assertCountEquals(1)
-        compose.onNodeWithTag("wallet_add_header").assertDoesNotExist()
+        compose.onNodeWithTag("wallet_empty_add_button").assertIsDisplayed().assertHasClickAction()
+        compose.onNodeWithTag("wallet_add_fab").assertDoesNotExist()
         compose.onNodeWithTag("wallet_reminders").assertDoesNotExist()
         capture("v2-empty-wallet")
-        compose.onNodeWithContentDescription("添加卡片").assertIsDisplayed().assertHasClickAction().performClick()
+        compose.onNodeWithTag("wallet_empty_add_button").performClick()
         compose.onNodeWithText("新增信用卡").assertExists()
         compose.onNodeWithText("新增储蓄卡").assertExists()
     }
 
-    @Test fun remindersUseAFloatingBadgeInsteadOfABanner() {
+    @Test fun remindersUseHeaderBellBadgeInsteadOfABanner() {
         home(attention = true)
         compose.onNodeWithTag("wallet_reminders").assertIsDisplayed()
+        compose.onNodeWithTag("wallet_reminders_badge", useUnmergedTree = true).assertIsDisplayed()
         compose.onNodeWithText("发现", substring = true).assertDoesNotExist()
         capture("v2-home-with-reminder")
     }

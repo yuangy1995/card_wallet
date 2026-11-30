@@ -5,6 +5,8 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
@@ -28,12 +30,37 @@ import kotlin.coroutines.resumeWithException
 
 enum class UpdatePhase { IDLE, CHECKING, CURRENT, AVAILABLE, DOWNLOADING, READY, FAILED }
 
+enum class UpdateDownloadNetwork(val id: String) {
+    WIFI_ONLY("wifi_only"),
+    WIFI_AND_CELLULAR("wifi_and_cellular");
+
+    companion object {
+        fun fromId(value: String?): UpdateDownloadNetwork =
+            entries.firstOrNull { it.id == value } ?: WIFI_ONLY
+    }
+}
+
+internal fun shouldAutoDownloadUpdate(
+    autoDownload: Boolean,
+    policy: UpdateDownloadNetwork,
+    hasWifiOrEthernet: Boolean,
+    hasCellular: Boolean
+): Boolean {
+    if (!autoDownload) return false
+    return when (policy) {
+        UpdateDownloadNetwork.WIFI_ONLY -> hasWifiOrEthernet
+        UpdateDownloadNetwork.WIFI_AND_CELLULAR -> hasWifiOrEthernet || hasCellular
+    }
+}
+
 data class UpdateState(
     val phase: UpdatePhase = UpdatePhase.IDLE,
     val release: AppRelease? = null,
     val progress: Int = 0,
     val message: Int? = null,
     val automatic: Boolean = true,
+    val autoDownload: Boolean = false,
+    val downloadNetwork: UpdateDownloadNetwork = UpdateDownloadNetwork.WIFI_ONLY,
     val showDialog: Boolean = false
 )
 
@@ -44,7 +71,13 @@ class AppUpdater(application: Application) : AndroidViewModel(application) {
         .connectTimeout(15, TimeUnit.SECONDS).readTimeout(30, TimeUnit.SECONDS)
         .followSslRedirects(false).build()
     private val json = Json { ignoreUnknownKeys = true }
-    private val _state = MutableStateFlow(UpdateState(automatic = preferences.getBoolean("automatic", true)))
+    private val _state = MutableStateFlow(
+        UpdateState(
+            automatic = preferences.getBoolean("automatic", true),
+            autoDownload = preferences.getBoolean("auto_download", false),
+            downloadNetwork = UpdateDownloadNetwork.fromId(preferences.getString("download_network", null))
+        )
+    )
     val state = _state.asStateFlow()
     private var job: Job? = null
     @Volatile private var downloadCall: Call? = null
@@ -58,6 +91,36 @@ class AppUpdater(application: Application) : AndroidViewModel(application) {
     fun setAutomatic(enabled: Boolean) {
         preferences.edit().putBoolean("automatic", enabled).apply()
         _state.update { it.copy(automatic = enabled) }
+    }
+
+    fun setAutoDownload(enabled: Boolean) {
+        preferences.edit().putBoolean("auto_download", enabled).apply()
+        _state.update { it.copy(autoDownload = enabled) }
+        maybeTriggerAutoDownload()
+    }
+
+    fun setDownloadNetwork(network: UpdateDownloadNetwork) {
+        preferences.edit().putString("download_network", network.id).apply()
+        _state.update { it.copy(downloadNetwork = network) }
+        maybeTriggerAutoDownload()
+    }
+
+    private fun canAutoDownloadNow(): Boolean {
+        val current = _state.value
+        val cm = context.getSystemService(ConnectivityManager::class.java) ?: return false
+        val capabilities = cm.getNetworkCapabilities(cm.activeNetwork ?: return false) ?: return false
+        if (!capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)) return false
+        val hasWifiOrEthernet = capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ||
+            capabilities.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)
+        val hasCellular = capabilities.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)
+        return shouldAutoDownloadUpdate(current.autoDownload, current.downloadNetwork, hasWifiOrEthernet, hasCellular)
+    }
+
+    private fun maybeTriggerAutoDownload() {
+        val current = _state.value
+        if (current.phase == UpdatePhase.AVAILABLE && current.release != null && canAutoDownloadNow()) {
+            download(autoTriggered = true)
+        }
     }
 
     fun checkAutomatically() {
@@ -94,9 +157,17 @@ class AppUpdater(application: Application) : AndroidViewModel(application) {
                     } while (releases.size == 100)
                     newest
                 }
+                val willAutoDownload = candidate != null && canAutoDownloadNow()
                 _state.update {
-                    it.copy(phase = if (candidate == null) UpdatePhase.CURRENT else UpdatePhase.AVAILABLE,
-                        release = candidate, showDialog = candidate != null, message = null)
+                    it.copy(
+                        phase = if (candidate == null) UpdatePhase.CURRENT else UpdatePhase.AVAILABLE,
+                        release = candidate,
+                        showDialog = candidate != null && (!willAutoDownload || manual),
+                        message = null
+                    )
+                }
+                if (willAutoDownload) {
+                    startDownload(candidate!!, autoTriggered = !manual)
                 }
             } catch (cancelled: CancellationException) {
                 throw cancelled
@@ -107,61 +178,76 @@ class AppUpdater(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun download() {
+    fun download(autoTriggered: Boolean = false) {
         if (job?.isActive == true) return
         val release = _state.value.release ?: return
-        _state.update { it.copy(phase = UpdatePhase.DOWNLOADING, progress = 0, message = null, showDialog = true) }
         job = viewModelScope.launch {
-            try {
-                withContext(Dispatchers.IO) {
-                    downloadDirectory.mkdirs()
-                    readyFile.delete()
-                    val digest = MessageDigest.getInstance("SHA-256")
-                    val call = client.newCall(Request.Builder().url(release.asset.url).build())
-                    downloadCall = call
-                    call.awaitResponse().use { response ->
-                        if (!response.isSuccessful) throw IOException("Download failed")
-                        val body = response.body ?: throw IOException()
-                        var received = 0L
-                        var lastProgress = -1
-                        body.byteStream().use { input ->
-                            partialFile.outputStream().use { output ->
-                                val buffer = ByteArray(64 * 1024)
-                                while (true) {
-                                    ensureActive()
-                                    val count = input.read(buffer)
-                                    if (count < 0) break
-                                    received += count
-                                    if (received > release.asset.size) throw InvalidUpdate()
-                                    output.write(buffer, 0, count)
-                                    digest.update(buffer, 0, count)
-                                    val progress = (received * 100 / release.asset.size).toInt()
-                                    if (progress != lastProgress) {
-                                        lastProgress = progress
-                                        _state.update { it.copy(progress = progress) }
-                                    }
+            startDownload(release, autoTriggered)
+        }
+    }
+
+    private suspend fun startDownload(release: AppRelease, autoTriggered: Boolean) {
+        _state.update {
+            it.copy(
+                phase = UpdatePhase.DOWNLOADING,
+                progress = 0,
+                message = null,
+                showDialog = if (autoTriggered) it.showDialog else true
+            )
+        }
+        try {
+            withContext(Dispatchers.IO) {
+                downloadDirectory.mkdirs()
+                readyFile.delete()
+                val digest = MessageDigest.getInstance("SHA-256")
+                val call = client.newCall(Request.Builder().url(release.asset.url).build())
+                downloadCall = call
+                call.awaitResponse().use { response ->
+                    if (!response.isSuccessful) throw IOException("Download failed")
+                    val body = response.body ?: throw IOException()
+                    var received = 0L
+                    var lastProgress = -1
+                    body.byteStream().use { input ->
+                        partialFile.outputStream().use { output ->
+                            val buffer = ByteArray(64 * 1024)
+                            while (true) {
+                                ensureActive()
+                                val count = input.read(buffer)
+                                if (count < 0) break
+                                received += count
+                                if (received > release.asset.size) throw InvalidUpdate()
+                                output.write(buffer, 0, count)
+                                digest.update(buffer, 0, count)
+                                val progress = (received * 100 / release.asset.size).toInt()
+                                if (progress != lastProgress) {
+                                    lastProgress = progress
+                                    _state.update { it.copy(progress = progress) }
                                 }
                             }
                         }
-                        val hash = digest.digest().joinToString("") { "%02x".format(it) }
-                        if (received != release.asset.size || !hash.equals(release.asset.digest?.removePrefix("sha256:"), true)) {
-                            throw InvalidUpdate()
-                        }
                     }
-                    validatePackage(partialFile, release)
-                    if (!partialFile.renameTo(readyFile)) throw IOException("Cannot prepare update")
+                    val hash = digest.digest().joinToString("") { "%02x".format(it) }
+                    if (received != release.asset.size || !hash.equals(release.asset.digest?.removePrefix("sha256:"), true)) {
+                        throw InvalidUpdate()
+                    }
                 }
-                _state.update { it.copy(phase = UpdatePhase.READY, progress = 100) }
-            } catch (cancelled: CancellationException) {
-                _state.update { it.copy(phase = UpdatePhase.AVAILABLE, progress = 0) }
-                throw cancelled
-            } catch (failure: Exception) {
-                _state.update { it.copy(phase = UpdatePhase.FAILED, message =
-                    if (failure is InvalidUpdate) R.string.update_invalid else R.string.update_download_failed) }
-            } finally {
-                downloadCall = null
-                withContext(NonCancellable + Dispatchers.IO) { partialFile.delete() }
+                validatePackage(partialFile, release)
+                if (!partialFile.renameTo(readyFile)) throw IOException("Cannot prepare update")
             }
+            _state.update { it.copy(phase = UpdatePhase.READY, progress = 100, showDialog = true) }
+        } catch (cancelled: CancellationException) {
+            _state.update { it.copy(phase = UpdatePhase.AVAILABLE, progress = 0) }
+            throw cancelled
+        } catch (failure: Exception) {
+            _state.update {
+                it.copy(
+                    phase = UpdatePhase.FAILED,
+                    message = if (failure is InvalidUpdate) R.string.update_invalid else R.string.update_download_failed
+                )
+            }
+        } finally {
+            downloadCall = null
+            withContext(NonCancellable + Dispatchers.IO) { partialFile.delete() }
         }
     }
 

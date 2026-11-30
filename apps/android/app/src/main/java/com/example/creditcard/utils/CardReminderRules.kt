@@ -44,11 +44,33 @@ data class BillingCycleReminderResult(
     val title: String
 )
 
+enum class DataQualitySeverity {
+    CRITICAL,
+    WARNING,
+    INFO
+}
+
+enum class DataQualityIssueCode {
+    MISSING_NUMBER,
+    MISSING_BANK,
+    INVALID_EXPIRY,
+    MISSING_BILLING,
+    INVALID_BILL_DAY,
+    INVALID_DUE_DAY,
+    MISSING_FEE_DATE,
+    DEBIT_HAS_CREDIT_FIELDS,
+    DUPLICATE_NUMBER,
+    SHARED_LIMIT_MISMATCH
+}
+
 data class DataQualityIssue(
     val severity: String,
     val title: String,
     val detail: String,
-    val cardName: String = ""
+    val cardName: String = "",
+    val severityLevel: DataQualitySeverity = DataQualitySeverity.INFO,
+    val code: DataQualityIssueCode? = null,
+    val arg: String = ""
 )
 
 object CardReminderRules {
@@ -198,40 +220,57 @@ object CardReminderRules {
         val numberGroups = linkedMapOf<String, MutableList<SharedCard>>()
 
         fun cardName(card: SharedCard): String {
-            return "${card.bank.ifBlank { "未知银行" }} - ${card.alias.ifBlank { "未命名卡片" }}"
+            val parts = listOf(card.bank.trim(), card.alias.trim()).filter { it.isNotEmpty() }
+            return if (parts.isEmpty()) "" else parts.joinToString(" - ")
         }
 
-        fun add(severity: String, title: String, detail: String, card: SharedCard? = null) {
-            issues += DataQualityIssue(severity, title, detail, card?.let { cardName(it) }.orEmpty())
+        fun add(
+            severityLevel: DataQualitySeverity,
+            code: DataQualityIssueCode,
+            severity: String,
+            title: String,
+            detail: String,
+            card: SharedCard? = null,
+            arg: String = ""
+        ) {
+            issues += DataQualityIssue(
+                severity = severity,
+                title = title,
+                detail = detail,
+                cardName = card?.let { cardName(it) }.orEmpty(),
+                severityLevel = severityLevel,
+                code = code,
+                arg = arg
+            )
         }
 
         cards.forEach { card ->
             val cleanNumber = card.cardNumber.replace(Regex("\\D"), "")
             if (cleanNumber.isBlank()) {
-                add("严重", "卡号缺失", "无法用于验卡或重复检测。", card)
+                add(DataQualitySeverity.CRITICAL, DataQualityIssueCode.MISSING_NUMBER, "严重", "卡号缺失", "无法用于验卡或重复检测。", card)
             } else {
                 numberGroups.getOrPut(cleanNumber) { mutableListOf() }.add(card)
             }
 
             if (card.bank.isBlank()) {
-                add("警告", "银行缺失", "建议补全发卡银行，便于统计和同步审计。", card)
+                add(DataQualitySeverity.WARNING, DataQualityIssueCode.MISSING_BANK, "警告", "银行缺失", "建议补全发卡银行，便于统计和同步审计。", card)
             }
 
             if (card.valid.isNotBlank() && cardExpiryStatus(card.valid) == null) {
-                add("严重", "有效期格式异常", "当前有效期为“${card.valid}”，建议使用 MM/YY。", card)
+                add(DataQualitySeverity.CRITICAL, DataQualityIssueCode.INVALID_EXPIRY, "严重", "有效期格式异常", "当前有效期为“${card.valid}”，建议使用 MM/YY。", card, arg = card.valid)
             }
 
             if (card.cardCategory != "debit") {
                 val billDay = dayNumber(card.accountBillDate)
                 val dueDay = dayNumber(card.dueDate)
                 if (card.accountBillDate.isBlank() || card.dueDate.isBlank()) {
-                    add("警告", "账单/还款配置缺失", "无法计算还款提醒和免息期。", card)
+                    add(DataQualitySeverity.WARNING, DataQualityIssueCode.MISSING_BILLING, "警告", "账单/还款配置缺失", "无法计算还款提醒和免息期。", card)
                 } else {
-                    if (billDay == null) add("严重", "账单日非法", "账单日必须是 1-31 之间的数字。", card)
-                    if (dueDay == null) add("严重", "还款日非法", "还款日必须是 1-31 之间的数字。", card)
+                    if (billDay == null) add(DataQualitySeverity.CRITICAL, DataQualityIssueCode.INVALID_BILL_DAY, "严重", "账单日非法", "账单日必须是 1-31 之间的数字。", card)
+                    if (dueDay == null) add(DataQualitySeverity.CRITICAL, DataQualityIssueCode.INVALID_DUE_DAY, "严重", "还款日非法", "还款日必须是 1-31 之间的数字。", card)
                 }
                 if (card.isQualified != "3" && card.nextAnnualFeeCollectionTime == null) {
-                    add("警告", "年费日期缺失", "非终免年费卡片缺少下次年费收取时间。", card)
+                    add(DataQualitySeverity.WARNING, DataQualityIssueCode.MISSING_FEE_DATE, "警告", "年费日期缺失", "非终免年费卡片缺少下次年费收取时间。", card)
                 }
             } else if (
                 card.accountBillDate.isNotBlank() ||
@@ -239,12 +278,13 @@ object CardReminderRules {
                 card.annualFee > 0.0 ||
                 card.nextAnnualFeeCollectionTime != null
             ) {
-                add("提示", "储蓄卡包含信用卡字段", "储蓄卡不会参与账单、还款和年费提醒，建议清理相关字段。", card)
+                add(DataQualitySeverity.INFO, DataQualityIssueCode.DEBIT_HAS_CREDIT_FIELDS, "提示", "储蓄卡包含信用卡字段", "储蓄卡不会参与账单、还款和年费提醒，建议清理相关字段。", card)
             }
         }
 
         numberGroups.values.filter { it.size > 1 }.forEach { group ->
-            add("严重", "卡号重复", group.joinToString("、") { cardName(it) })
+            val joined = group.joinToString(", ") { cardName(it).ifBlank { "#${it.cardNumber.takeLast(4)}" } }
+            add(DataQualitySeverity.CRITICAL, DataQualityIssueCode.DUPLICATE_NUMBER, "严重", "卡号重复", joined, arg = joined)
         }
 
         cards.filter { it.cardCategory != "debit" && it.isSharedLimit }
@@ -258,12 +298,13 @@ object CardReminderRules {
             .filter { it.size > 1 }
             .forEach { group ->
                 if (group.map { it.limit }.toSet().size > 1) {
-                    add("警告", "共享额度不一致", group.joinToString("、") { "${it.alias.ifBlank { "未命名卡片" }}：${it.limit}" })
+                    val joined = group.joinToString(", ") { "${it.alias.ifBlank { it.bank.ifBlank { "#${it.cardNumber.takeLast(4)}" } }}: ${it.limit}" }
+                    add(DataQualitySeverity.WARNING, DataQualityIssueCode.SHARED_LIMIT_MISMATCH, "警告", "共享额度不一致", joined, arg = joined)
                 }
             }
 
-        val weight = mapOf("严重" to 0, "警告" to 1, "提示" to 2)
-        return issues.sortedBy { weight[it.severity] ?: 9 }
+        val weight = mapOf(DataQualitySeverity.CRITICAL to 0, DataQualitySeverity.WARNING to 1, DataQualitySeverity.INFO to 2)
+        return issues.sortedBy { weight[it.severityLevel] ?: 9 }
     }
 
     private fun parseExpiryDate(valid: String?): LocalDate? {

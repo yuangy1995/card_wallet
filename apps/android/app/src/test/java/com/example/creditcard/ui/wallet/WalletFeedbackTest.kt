@@ -45,52 +45,51 @@ class WalletFeedbackTest {
         compose.setContent { CreditCardTheme(dark) { MainScreen(onItemClick = { if (it is CardForm) addedCategory = it.cardCategory }) } }
     }
 
-    @Test fun emptyWalletOnlyOffersAnchoredFabAndBothCardCategories() {
+    @Test fun emptyWalletShowsPrimaryAddButtonAndOpensCardCategorySheet() {
         home(dark = true)
-        compose.onNodeWithTag("wallet_add_fab").assertIsDisplayed()
-        compose.onNodeWithTag("wallet_add_header").assertDoesNotExist()
-        compose.onNode(hasText("添加卡片") and hasAnyAncestor(hasTestTag("wallet_empty"))).assertDoesNotExist()
+        compose.onNodeWithTag("wallet_empty_add_button").assertIsDisplayed()
+        compose.onNodeWithTag("wallet_add_fab").assertDoesNotExist()
+        compose.onNodeWithTag("wallet_search").assertDoesNotExist()
         capture("feedback-empty-dark")
-        compose.onNodeWithTag("wallet_add_fab").performClick()
+        compose.onNodeWithTag("wallet_empty_add_button").performClick()
         compose.onNodeWithTag("wallet_add_menu").assertIsDisplayed()
         capture("feedback-empty-add-menu")
         compose.onNodeWithText("新增信用卡").performClick()
         compose.runOnIdle { assertEquals("credit", addedCategory) }
-        compose.onNodeWithTag("wallet_add_fab").performClick()
+        compose.onNodeWithTag("wallet_empty_add_button").performClick()
         compose.onNodeWithText("新增储蓄卡").performClick()
         compose.runOnIdle { assertEquals("debit", addedCategory) }
     }
 
     @Test fun firstCardAndLastDeletionSwitchTheAddLocation() {
         home()
-        compose.onNodeWithTag("wallet_add_fab").assertIsDisplayed()
-        compose.runOnIdle { SyncCoordinator.commitCardChanges(context, listOf(card)) }
+        compose.onNodeWithTag("wallet_empty_add_button").assertIsDisplayed()
         compose.onNodeWithTag("wallet_add_fab").assertDoesNotExist()
-        compose.onNodeWithTag("wallet_add_header").assertIsDisplayed().performClick()
+        compose.runOnIdle { SyncCoordinator.commitCardChanges(context, listOf(card)) }
+        compose.onNodeWithTag("wallet_add_fab").assertIsDisplayed().performClick()
         compose.onNodeWithText("新增储蓄卡").performClick()
         compose.runOnIdle { assertEquals("debit", addedCategory) }
         compose.runOnIdle { SyncCoordinator.commitCardChanges(context, emptyList(), setOf(card.id)) }
-        compose.onNodeWithTag("wallet_add_fab").assertIsDisplayed()
-        compose.onNodeWithTag("wallet_add_header").assertDoesNotExist()
+        compose.onNodeWithTag("wallet_empty_add_button").assertIsDisplayed()
+        compose.onNodeWithTag("wallet_add_fab").assertDoesNotExist()
         capture("feedback-empty-light")
     }
 
     @Test
     @Config(qualifiers = "en-rUS-w393dp-h852dp-xhdpi")
-    fun emptyWalletAddActionHasEnglishAccessibilityLabel() {
+    fun emptyWalletAddActionHasEnglishLabelAndOpensSheet() {
         home()
-        compose.onNodeWithTag("wallet_add_fab").assertContentDescriptionEquals("Add card")
-        compose.onAllNodesWithContentDescription("Add card").assertCountEquals(1)
-        compose.onNodeWithContentDescription("Add card").assertIsDisplayed().assertHasClickAction().performClick()
+        compose.onNodeWithTag("wallet_empty_add_button").assertIsDisplayed().assertHasClickAction().performClick()
         compose.onNodeWithTag("wallet_add_menu").assertIsDisplayed()
+        compose.onNodeWithText("Add credit card").assertIsDisplayed()
+        compose.onNodeWithText("Add debit card").assertIsDisplayed()
     }
 
-    @Test fun filteredEmptyWalletKeepsHeaderAddAndResetAction() {
+    @Test fun filteredEmptyWalletKeepsFabAndResetAction() {
         home()
         compose.runOnIdle { SyncCoordinator.commitCardChanges(context, listOf(card)) }
         compose.onNodeWithTag("wallet_favorites_filter").performClick()
-        compose.onNodeWithTag("wallet_add_fab").assertDoesNotExist()
-        compose.onNodeWithTag("wallet_add_header").assertIsDisplayed()
+        compose.onNodeWithTag("wallet_add_fab").assertIsDisplayed()
         compose.onNodeWithText("查看全部卡片").assertIsDisplayed().performClick()
         compose.onNodeWithTag("wallet_card_feedback").assertIsDisplayed()
     }

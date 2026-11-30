@@ -76,7 +76,7 @@ class WalletUiTest {
                 MainScreen(onItemClick = { if (it is CardDetail) opened = it.cardId })
             }
         }
-        compose.onNodeWithText("我的卡包").assertIsDisplayed()
+        compose.onNodeWithTag("wallet_header").assertIsDisplayed()
         compose.onNodeWithText(sample.cardNumber).assertDoesNotExist()
         capture(imageName)
         compose.onNode(hasSetTextAction()).performTextInput("1234")
@@ -137,10 +137,16 @@ class WalletUiTest {
         }
         compose.onNodeWithText("检查更新").assertIsDisplayed()
         capture("updates-light")
-        compose.onNode(isToggleable()).performClick()
+        compose.onNode(isToggleable() and hasContentDescription("自动检查更新")).performClick()
         compose.runOnIdle {
             assertFalse(updater.state.value.automatic)
             assertFalse(AppUpdater(app).state.value.automatic)
+        }
+        compose.onNode(isToggleable() and hasContentDescription("自动下载更新")).performClick()
+        compose.onNodeWithText("Wi-Fi + 移动数据").assertIsDisplayed().performClick()
+        compose.runOnIdle {
+            assertTrue(updater.state.value.autoDownload)
+            assertEquals(com.example.creditcard.update.UpdateDownloadNetwork.WIFI_AND_CELLULAR, AppUpdater(app).state.value.downloadNetwork)
         }
     }
 

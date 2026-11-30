@@ -109,13 +109,13 @@ object SecurityLockManager {
 
     suspend fun setPassword(context: Context, password: String): SecurityVerificationResult = passwordOperation(context) { ticket ->
         val normalized = password.trim()
-        if (normalized.length < 6) return@passwordOperation SecurityVerificationResult(false, "数字密码至少需要 6 位")
-        if (!normalized.all(Char::isDigit)) return@passwordOperation SecurityVerificationResult(false, "数字密码只能包含数字")
+        if (normalized.length < 6) return@passwordOperation SecurityVerificationResult(false, context.getString(R.string.sec_err_min_length))
+        if (!normalized.all(Char::isDigit)) return@passwordOperation SecurityVerificationResult(false, context.getString(R.string.sec_err_digits_only))
         val preferences = prefs(context)
         val original = synchronized(stateGuard) {
             if (ticket != securityEpoch.get()) return@passwordOperation retryResult(context)
             if (isLockedForPasswordChange(context, preferences)) {
-                return@passwordOperation SecurityVerificationResult(false, "应用已锁定，请先解锁后再修改密码")
+                return@passwordOperation SecurityVerificationResult(false, context.getString(R.string.sec_err_locked))
             }
             readPinRecord(preferences)
         }
@@ -125,7 +125,7 @@ object SecurityLockManager {
         synchronized(stateGuard) {
             coroutineContext.ensureActive()
             if (isLockedForPasswordChange(context, preferences)) {
-                return@synchronized SecurityVerificationResult(false, "应用已锁定，请先解锁后再修改密码")
+                return@synchronized SecurityVerificationResult(false, context.getString(R.string.sec_err_locked))
             }
             if (ticket != securityEpoch.get() || readPinRecord(preferences) != original) return@synchronized retryResult(context)
             if (!savePinRecord(preferences, record, original)) return@synchronized storageError(context)
@@ -136,7 +136,7 @@ object SecurityLockManager {
             }
             securityEpoch.incrementAndGet()
             unlockState(context)
-            SecurityVerificationResult(true, "密码已设置")
+            SecurityVerificationResult(true, context.getString(R.string.sec_msg_pin_set))
         }
     }
 
@@ -158,12 +158,12 @@ object SecurityLockManager {
             val preferences = prefs(context)
             val original = synchronized(stateGuard) {
                 if (ticket != securityEpoch.get()) return@passwordOperation retryResult(context)
-                if (!hasPassword(context)) return@passwordOperation SecurityVerificationResult(false, "尚未设置安全锁")
+                if (!hasPassword(context)) return@passwordOperation SecurityVerificationResult(false, context.getString(R.string.sec_err_not_enabled))
                 val until = preferences.getLong(KEY_LOCKOUT_UNTIL, 0L)
                 val now = System.currentTimeMillis()
                 if (until > now) {
                     publishState(context)
-                    return@passwordOperation SecurityVerificationResult(false, "尝试次数过多，请 ${(until - now) / 1000L + 1} 秒后再试")
+                    return@passwordOperation SecurityVerificationResult(false, context.getString(R.string.sec_err_lockout_wait, (until - now) / 1000L + 1))
                 }
                 readPinRecord(preferences)
             }
@@ -191,7 +191,7 @@ object SecurityLockManager {
                     val until = if (attempts >= MAX_FAILED_ATTEMPTS) now + TEMP_LOCKOUT_MS else 0L
                     preferences.edit().putInt(KEY_FAILED_ATTEMPTS, attempts).putLong(KEY_LOCKOUT_UNTIL, until).apply()
                     publishState(context)
-                    SecurityVerificationResult(false, if (until > 0L) "密码错误次数过多，请稍后再试" else "密码错误")
+                    SecurityVerificationResult(false, context.getString(if (until > 0L) R.string.sec_err_wrong_pin_lockout else R.string.sec_err_wrong_pin))
                 } else {
                     if (upgraded != null && !savePinRecord(preferences, upgraded, original)) return@synchronized storageError(context)
                     coroutineContext.ensureActive()
@@ -210,11 +210,11 @@ object SecurityLockManager {
                         }
                         securityEpoch.incrementAndGet()
                         _state.value = SecurityLockState()
-                        SecurityVerificationResult(true, "安全锁已关闭")
+                        SecurityVerificationResult(true, context.getString(R.string.sec_msg_disabled))
                     } else {
                         securityEpoch.incrementAndGet()
                         unlockState(context)
-                        SecurityVerificationResult(true, "解锁成功")
+                        SecurityVerificationResult(true, context.getString(R.string.security_unlock_success))
                     }
                 }
             }

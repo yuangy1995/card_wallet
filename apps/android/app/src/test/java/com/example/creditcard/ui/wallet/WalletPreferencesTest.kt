@@ -17,10 +17,19 @@ class WalletPreferencesTest {
 
     @Before fun reset() { preferences.edit().clear().commit() }
 
-    @Test fun defaultsToCardsWithoutFavorites() {
+    @Test fun defaultsToCardsWithoutFavoritesAndShowsChip() {
         val store = WalletPreferences(preferences)
         assertFalse(store.state.isList)
         assertTrue(store.state.favorites.isEmpty())
+        assertTrue(store.state.showCardChip)
+    }
+
+    @Test fun cardChipPreferencePersistsAcrossRecreation() {
+        val store = WalletPreferences(preferences)
+        store.setShowCardChip(false)
+        assertFalse(WalletPreferences(preferences).state.showCardChip)
+        store.setShowCardChip(true)
+        assertTrue(WalletPreferences(preferences).state.showCardChip)
     }
 
     @Test fun honorsExistingListModeAndUnrelatedPreferences() {
