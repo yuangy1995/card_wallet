@@ -49,6 +49,78 @@
       "accent": "246977"
     },
     {
+      "id": "absa",
+      "name": "Absa Bank",
+      "origin": "supplement",
+      "path": "absa.svg",
+      "aliases": [
+        "Absa",
+        "Absa Bank"
+      ],
+      "resource": "wallet_issuer_absa",
+      "accent": "AF144B"
+    },
+    {
+      "id": "aeonbank",
+      "name": "AEON Bank",
+      "origin": "supplement",
+      "path": "aeonbank.svg",
+      "aliases": [
+        "AEON Bank",
+        "永旺银行"
+      ],
+      "resource": "wallet_issuer_aeonbank",
+      "accent": "8E1B6E"
+    },
+    {
+      "id": "akbank",
+      "name": "Akbank",
+      "origin": "supplement",
+      "path": "akbank.svg",
+      "aliases": [
+        "Akbank"
+      ],
+      "resource": "wallet_issuer_akbank",
+      "accent": "B81D24"
+    },
+    {
+      "id": "alfabank",
+      "name": "Alfa-Bank",
+      "origin": "supplement",
+      "path": "alfabank.svg",
+      "aliases": [
+        "Alfa Bank",
+        "Alfa-Bank"
+      ],
+      "resource": "wallet_issuer_alfabank",
+      "accent": "B81D24"
+    },
+    {
+      "id": "ally",
+      "name": "Ally Bank",
+      "origin": "supplement",
+      "path": "ally.svg",
+      "aliases": [
+        "Ally",
+        "Ally Bank",
+        "Ally Financial"
+      ],
+      "resource": "wallet_issuer_ally",
+      "accent": "650360"
+    },
+    {
+      "id": "alrajhi",
+      "name": "Al Rajhi Bank",
+      "origin": "supplement",
+      "path": "alrajhi.svg",
+      "aliases": [
+        "Al Rajhi",
+        "Al Rajhi Bank"
+      ],
+      "resource": "wallet_issuer_alrajhi",
+      "accent": "1B3F8B"
+    },
+    {
       "id": "amex",
       "name": "American Express",
       "origin": "networks",
@@ -80,6 +152,41 @@
       "accent": "315D52"
     },
     {
+      "id": "asbbank",
+      "name": "ASB Bank",
+      "origin": "supplement",
+      "path": "asbbank.svg",
+      "aliases": [
+        "ASB",
+        "ASB Bank"
+      ],
+      "resource": "wallet_issuer_asbbank",
+      "accent": "8A6D00"
+    },
+    {
+      "id": "banamex",
+      "name": "Banamex",
+      "origin": "supplement",
+      "path": "banamex.svg",
+      "aliases": [
+        "Banamex",
+        "Citibanamex"
+      ],
+      "resource": "wallet_issuer_banamex",
+      "accent": "004B8D"
+    },
+    {
+      "id": "bancodobrasil",
+      "name": "Banco do Brasil",
+      "origin": "supplement",
+      "path": "bancodobrasil.svg",
+      "aliases": [
+        "Banco do Brasil"
+      ],
+      "resource": "wallet_issuer_bancodobrasil",
+      "accent": "0038A8"
+    },
+    {
       "id": "bangkokbank",
       "name": "盘谷银行",
       "origin": "banks",
@@ -96,11 +203,13 @@
       "origin": "banks",
       "path": "logos/bankcomm-rect.svg",
       "aliases": [
+        "Bank of Communications Hong Kong",
         "bankofcommunications",
         "bcm",
         "bocom",
         "交通銀行",
-        "交通银行"
+        "交通银行",
+        "交银香港"
       ],
       "resource": "wallet_issuer_bankcomm",
       "accent": "3B70AA"
@@ -122,10 +231,33 @@
       "origin": "banks",
       "path": "logos/bankgy-rect.svg",
       "aliases": [
+        "Bank of Guiyang",
         "贵阳银行"
       ],
       "resource": "wallet_issuer_bankgy",
       "accent": "79412E"
+    },
+    {
+      "id": "bankhapoalim",
+      "name": "Bank Hapoalim",
+      "origin": "supplement",
+      "path": "bankhapoalim.svg",
+      "aliases": [
+        "Bank Hapoalim"
+      ],
+      "resource": "wallet_issuer_bankhapoalim",
+      "accent": "B81D24"
+    },
+    {
+      "id": "bankinter",
+      "name": "Bankinter",
+      "origin": "supplement",
+      "path": "bankinter.svg",
+      "aliases": [
+        "Bankinter"
+      ],
+      "resource": "wallet_issuer_bankinter",
+      "accent": "D96200"
     },
     {
       "id": "bankofamerica",
@@ -185,6 +317,7 @@
       "origin": "banks",
       "path": "logos/bankofdl-rect.svg",
       "aliases": [
+        "Bank of Dalian",
         "大连银行"
       ],
       "resource": "wallet_issuer_bankofdl",
@@ -244,6 +377,18 @@
       ],
       "resource": "wallet_issuer_bankofrizhao",
       "accent": "315D52"
+    },
+    {
+      "id": "bankofscotland",
+      "name": "Bank of Scotland",
+      "origin": "supplement",
+      "path": "bankofscotland.svg",
+      "aliases": [
+        "Bank of Scotland",
+        "苏格兰银行"
+      ],
+      "resource": "wallet_issuer_bankofscotland",
+      "accent": "002B5C"
     },
     {
       "id": "bankoftianjin",
@@ -315,6 +460,17 @@
       "accent": "244B6B"
     },
     {
+      "id": "banorte",
+      "name": "Banorte",
+      "origin": "supplement",
+      "path": "banorte.svg",
+      "aliases": [
+        "Banorte"
+      ],
+      "resource": "wallet_issuer_banorte",
+      "accent": "B81D24"
+    },
+    {
       "id": "barclays",
       "name": "巴克莱银行",
       "origin": "banks",
@@ -326,6 +482,32 @@
       ],
       "resource": "wallet_issuer_barclays",
       "accent": "315D52"
+    },
+    {
+      "id": "bbva",
+      "name": "BBVA",
+      "origin": "supplement",
+      "path": "bbva.svg",
+      "aliases": [
+        "BBVA",
+        "BBVA Argentina",
+        "BBVA México",
+        "西班牙对外银行"
+      ],
+      "resource": "wallet_issuer_bbva",
+      "accent": "004481"
+    },
+    {
+      "id": "bca",
+      "name": "Bank Central Asia",
+      "origin": "supplement",
+      "path": "bca.svg",
+      "aliases": [
+        "BCA",
+        "Bank Central Asia"
+      ],
+      "resource": "wallet_issuer_bca",
+      "accent": "004B91"
     },
     {
       "id": "bcm",
@@ -350,6 +532,18 @@
       "accent": "246977"
     },
     {
+      "id": "bdo",
+      "name": "BDO Unibank",
+      "origin": "supplement",
+      "path": "bdo.svg",
+      "aliases": [
+        "BDO",
+        "BDO Unibank"
+      ],
+      "resource": "wallet_issuer_bdo",
+      "accent": "003A8F"
+    },
+    {
       "id": "bea",
       "name": "东亚银行",
       "origin": "banks",
@@ -363,11 +557,24 @@
       "accent": "246977"
     },
     {
+      "id": "belfius",
+      "name": "Belfius",
+      "origin": "supplement",
+      "path": "belfius.svg",
+      "aliases": [
+        "Belfius",
+        "Belfius Bank"
+      ],
+      "resource": "wallet_issuer_belfius",
+      "accent": "B81D3A"
+    },
+    {
       "id": "bgzchina",
       "name": "贵州银行",
       "origin": "banks",
       "path": "logos/bgzchina-rect.svg",
       "aliases": [
+        "Bank of Guizhou",
         "贵州银行"
       ],
       "resource": "wallet_issuer_bgzchina",
@@ -379,7 +586,10 @@
       "origin": "banks",
       "path": "logos/bjrcb-rect.svg",
       "aliases": [
-        "北京农商银行"
+        "Beijing Rural Commercial Bank",
+        "北京农商",
+        "北京农商银行",
+        "北京农村商业银行"
       ],
       "resource": "wallet_issuer_bjrcb",
       "accent": "6F3859"
@@ -391,11 +601,25 @@
       "path": "logos/bmo-rect.svg",
       "aliases": [
         "BMO",
+        "BMO Bank",
+        "BMO Bank US",
         "Bank of Montreal",
         "蒙特利尔银行"
       ],
       "resource": "wallet_issuer_bmo",
       "accent": "315D52"
+    },
+    {
+      "id": "bni",
+      "name": "Bank Negara Indonesia",
+      "origin": "supplement",
+      "path": "bni.svg",
+      "aliases": [
+        "BNI",
+        "Bank Negara Indonesia"
+      ],
+      "resource": "wallet_issuer_bni",
+      "accent": "006677"
     },
     {
       "id": "bnp",
@@ -410,16 +634,31 @@
       "accent": "246977"
     },
     {
+      "id": "bnz",
+      "name": "Bank of New Zealand",
+      "origin": "supplement",
+      "path": "bnz.svg",
+      "aliases": [
+        "BNZ",
+        "Bank of New Zealand"
+      ],
+      "resource": "wallet_issuer_bnz",
+      "accent": "003B73"
+    },
+    {
       "id": "boc",
       "name": "中国银行",
       "origin": "banks",
       "path": "logos/boc-rect.svg",
       "aliases": [
         "Bank of China",
+        "Bank of China Hong Kong",
+        "Bank of China Macau",
         "bankofchina",
         "boc",
         "bochk",
         "中国银行",
+        "中国银行澳门分行",
         "中國銀行",
         "中銀香港",
         "中银香港"
@@ -479,10 +718,47 @@
       "origin": "banks",
       "path": "logos/boy-rect.svg",
       "aliases": [
-        "横滨银行"
+        "Bank of Yokohama",
+        "横滨银行",
+        "橫濱銀行"
       ],
       "resource": "wallet_issuer_boy",
       "accent": "394B80"
+    },
+    {
+      "id": "bradesco",
+      "name": "Bradesco",
+      "origin": "supplement",
+      "path": "bradesco.svg",
+      "aliases": [
+        "Banco Bradesco",
+        "Bradesco"
+      ],
+      "resource": "wallet_issuer_bradesco",
+      "accent": "B81D24"
+    },
+    {
+      "id": "brex",
+      "name": "Brex",
+      "origin": "simple",
+      "path": "icons/brex.svg",
+      "aliases": [
+        "Brex"
+      ],
+      "resource": "wallet_issuer_brex",
+      "accent": "315D52"
+    },
+    {
+      "id": "bri",
+      "name": "Bank Rakyat Indonesia",
+      "origin": "supplement",
+      "path": "bri.svg",
+      "aliases": [
+        "BRI",
+        "Bank Rakyat Indonesia"
+      ],
+      "resource": "wallet_issuer_bri",
+      "accent": "00529C"
     },
     {
       "id": "bunq",
@@ -510,6 +786,17 @@
       "accent": "79412E"
     },
     {
+      "id": "caixabank",
+      "name": "CaixaBank",
+      "origin": "supplement",
+      "path": "caixabank.svg",
+      "aliases": [
+        "CaixaBank"
+      ],
+      "resource": "wallet_issuer_caixabank",
+      "accent": "007EAE"
+    },
+    {
       "id": "capitalone",
       "name": "Capital One",
       "origin": "supplement",
@@ -522,6 +809,29 @@
       ],
       "resource": "wallet_issuer_capitalone",
       "accent": "244B6B"
+    },
+    {
+      "id": "capitec",
+      "name": "Capitec Bank",
+      "origin": "supplement",
+      "path": "capitec.svg",
+      "aliases": [
+        "Capitec",
+        "Capitec Bank"
+      ],
+      "resource": "wallet_issuer_capitec",
+      "accent": "004B8D"
+    },
+    {
+      "id": "cashapp",
+      "name": "Cash App",
+      "origin": "simple",
+      "path": "icons/cashapp.svg",
+      "aliases": [
+        "Cash App"
+      ],
+      "resource": "wallet_issuer_cashapp",
+      "accent": "315D52"
     },
     {
       "id": "cathaybk",
@@ -564,11 +874,13 @@
       "origin": "banks",
       "path": "logos/ccb-rect.svg",
       "aliases": [
+        "CCB Asia",
         "China Construction Bank",
         "ccb",
         "chinaconstructionbank",
         "中国建设银行",
         "建行",
+        "建行亚洲",
         "建設銀行",
         "建设银行"
       ],
@@ -618,9 +930,11 @@
       "origin": "banks",
       "path": "logos/cgbchina-rect.svg",
       "aliases": [
+        "CGB Macau",
         "cgb",
         "chinaguangfa",
         "广发银行",
+        "广发银行澳门分行",
         "廣發銀行"
       ],
       "resource": "wallet_issuer_cgbchina",
@@ -647,6 +961,7 @@
       "path": "logos/jpmorganchina-rect.svg",
       "aliases": [
         "Chase",
+        "Chase UK",
         "J.P. Morgan Chase",
         "JPMorgan Chase",
         "chase",
@@ -669,6 +984,18 @@
       "accent": "315D52"
     },
     {
+      "id": "chime",
+      "name": "Chime",
+      "origin": "supplement",
+      "path": "chime.svg",
+      "aliases": [
+        "Chime",
+        "Chime Bank"
+      ],
+      "resource": "wallet_issuer_chime",
+      "accent": "1EC677"
+    },
+    {
       "id": "cib",
       "name": "兴业银行",
       "origin": "banks",
@@ -681,6 +1008,32 @@
       ],
       "resource": "wallet_issuer_cib",
       "accent": "374D83"
+    },
+    {
+      "id": "cic",
+      "name": "CIC",
+      "origin": "supplement",
+      "path": "cic.svg",
+      "aliases": [
+        "CIC",
+        "Crédit Industriel et Commercial"
+      ],
+      "resource": "wallet_issuer_cic",
+      "accent": "00537C"
+    },
+    {
+      "id": "cimb",
+      "name": "CIMB Bank",
+      "origin": "supplement",
+      "path": "cimb.svg",
+      "aliases": [
+        "CIMB",
+        "CIMB Bank",
+        "联昌国际银行",
+        "聯昌國際銀行"
+      ],
+      "resource": "wallet_issuer_cimb",
+      "accent": "B81D24"
     },
     {
       "id": "citibank",
@@ -704,12 +1057,26 @@
       "origin": "banks",
       "path": "logos/citicbank-rect.svg",
       "aliases": [
+        "China CITIC Bank International",
         "citic",
         "中信銀行",
-        "中信银行"
+        "中信银行",
+        "中信银行（国际）"
       ],
       "resource": "wallet_issuer_citicbank",
       "accent": "923A47"
+    },
+    {
+      "id": "citizensbank",
+      "name": "Citizens Bank",
+      "origin": "supplement",
+      "path": "citizensbank.svg",
+      "aliases": [
+        "Citizens",
+        "Citizens Bank"
+      ],
+      "resource": "wallet_issuer_citizensbank",
+      "accent": "00855A"
     },
     {
       "id": "cjccb",
@@ -825,7 +1192,10 @@
       "origin": "banks",
       "path": "other/台湾玉山银行logo.svg",
       "aliases": [
-        "台湾玉山银行"
+        "E.SUN Bank",
+        "台湾玉山银行",
+        "玉山銀行",
+        "玉山银行"
       ],
       "resource": "wallet_issuer_cn_0b0e76ff3e7c",
       "accent": "79412E"
@@ -950,6 +1320,7 @@
       "origin": "banks",
       "path": "other/瑞典银行logo.svg",
       "aliases": [
+        "Swedbank",
         "瑞典银行"
       ],
       "resource": "wallet_issuer_cn_3afe256d07c4",
@@ -985,6 +1356,8 @@
       "origin": "banks",
       "path": "other/摩根士丹利国际银行logo.svg",
       "aliases": [
+        "Morgan Stanley",
+        "摩根士丹利",
         "摩根士丹利国际银行"
       ],
       "resource": "wallet_issuer_cn_405c21dcbde2",
@@ -1044,6 +1417,7 @@
       "origin": "banks",
       "path": "other/法国里昂信贷银行logo.svg",
       "aliases": [
+        "LCL",
         "法国里昂信贷银行"
       ],
       "resource": "wallet_issuer_cn_59919b79b5fb",
@@ -1197,6 +1571,7 @@
       "origin": "banks",
       "path": "other/!深圳农商logo.svg",
       "aliases": [
+        "Shenzhen Rural Commercial Bank",
         "深圳农商",
         "深圳农商银行",
         "深圳农村商业银行"
@@ -1280,6 +1655,8 @@
       "origin": "banks",
       "path": "other/苏格兰皇家银行logo.svg",
       "aliases": [
+        "RBS",
+        "Royal Bank of Scotland",
         "苏格兰皇家银行"
       ],
       "resource": "wallet_issuer_cn_88952e5b892f",
@@ -1339,7 +1716,9 @@
       "origin": "banks",
       "path": "other/台湾中小企业银行logo.svg",
       "aliases": [
-        "台湾中小企业银行"
+        "Taiwan Business Bank",
+        "台湾中小企业银行",
+        "臺灣中小企業銀行"
       ],
       "resource": "wallet_issuer_cn_96d8d823ccd9",
       "accent": "315D52"
@@ -1396,6 +1775,8 @@
       "origin": "banks",
       "path": "other/菲律宾首都银行logo.svg",
       "aliases": [
+        "Metrobank",
+        "Metropolitan Bank and Trust Company",
         "菲律宾首都银行"
       ],
       "resource": "wallet_issuer_cn_a542e0f25594",
@@ -1468,6 +1849,8 @@
       "origin": "banks",
       "path": "other/北欧斯安银行logo.svg",
       "aliases": [
+        "SEB",
+        "Skandinaviska Enskilda Banken",
         "北欧斯安银行"
       ],
       "resource": "wallet_issuer_cn_c7ab0b0172a5",
@@ -1579,17 +1962,6 @@
       "accent": "244B6B"
     },
     {
-      "id": "cn_e82d7b98c10b",
-      "name": "韩国友利银行",
-      "origin": "banks",
-      "path": "other/韩国友利银行logo.svg",
-      "aliases": [
-        "韩国友利银行"
-      ],
-      "resource": "wallet_issuer_cn_e82d7b98c10b",
-      "accent": "6F3859"
-    },
-    {
       "id": "cn_e9ecd031a383",
       "name": "晋城银行",
       "origin": "banks",
@@ -1641,7 +2013,9 @@
       "origin": "banks",
       "path": "other/台湾土地银行logo.svg",
       "aliases": [
-        "台湾土地银行"
+        "Land Bank of Taiwan",
+        "台湾土地银行",
+        "台灣土地銀行"
       ],
       "resource": "wallet_issuer_cn_f0d0b10ec5f5",
       "accent": "394B80"
@@ -1674,6 +2048,7 @@
       "origin": "banks",
       "path": "other/台州银行logo.svg",
       "aliases": [
+        "Bank of Taizhou",
         "台州银行"
       ],
       "resource": "wallet_issuer_cn_f6820954c9e5",
@@ -1722,6 +2097,29 @@
       ],
       "resource": "wallet_issuer_cn_feb73d528440",
       "accent": "244B6B"
+    },
+    {
+      "id": "coinbase",
+      "name": "Coinbase",
+      "origin": "simple",
+      "path": "icons/coinbase.svg",
+      "aliases": [
+        "Coinbase"
+      ],
+      "resource": "wallet_issuer_coinbase",
+      "accent": "246977"
+    },
+    {
+      "id": "comdirect",
+      "name": "Comdirect",
+      "origin": "supplement",
+      "path": "comdirect.svg",
+      "aliases": [
+        "Comdirect",
+        "Comdirect Bank"
+      ],
+      "resource": "wallet_issuer_comdirect",
+      "accent": "8C6D00"
     },
     {
       "id": "commerzbank",
@@ -1780,10 +2178,23 @@
       "origin": "banks",
       "path": "logos/crbank-rect.svg",
       "aliases": [
+        "China Resources Bank",
         "华润银行"
       ],
       "resource": "wallet_issuer_crbank",
       "accent": "315D52"
+    },
+    {
+      "id": "creditmutuel",
+      "name": "Crédit Mutuel",
+      "origin": "supplement",
+      "path": "creditmutuel.svg",
+      "aliases": [
+        "Credit Mutuel",
+        "Crédit Mutuel"
+      ],
+      "resource": "wallet_issuer_creditmutuel",
+      "accent": "004C97"
     },
     {
       "id": "cscb",
@@ -1791,6 +2202,7 @@
       "origin": "banks",
       "path": "logos/cscb-rect.svg",
       "aliases": [
+        "Bank of Changsha",
         "长沙银行"
       ],
       "resource": "wallet_issuer_cscb",
@@ -1815,6 +2227,7 @@
       "origin": "banks",
       "path": "logos/csxbank-rect.svg",
       "aliases": [
+        "Hunan Sanxiang Bank",
         "三湘银行"
       ],
       "resource": "wallet_issuer_csxbank",
@@ -1860,6 +2273,8 @@
       "origin": "banks",
       "path": "logos/dahsing-rect.svg",
       "aliases": [
+        "Dah Sing Bank",
+        "大新銀行",
         "大新银行"
       ],
       "resource": "wallet_issuer_dahsing",
@@ -1877,6 +2292,18 @@
       "accent": "6F3859"
     },
     {
+      "id": "danskebank",
+      "name": "Danske Bank",
+      "origin": "supplement",
+      "path": "danskebank.svg",
+      "aliases": [
+        "Danske Bank",
+        "丹麦丹斯克银行"
+      ],
+      "resource": "wallet_issuer_danskebank",
+      "accent": "003755"
+    },
+    {
       "id": "dbs",
       "name": "星展银行",
       "origin": "banks",
@@ -1892,6 +2319,18 @@
       "accent": "943E44"
     },
     {
+      "id": "desjardins",
+      "name": "Desjardins",
+      "origin": "supplement",
+      "path": "desjardins.svg",
+      "aliases": [
+        "Desjardins",
+        "Desjardins Group"
+      ],
+      "resource": "wallet_issuer_desjardins",
+      "accent": "00874E"
+    },
+    {
       "id": "deutsche",
       "name": "德意志银行",
       "origin": "banks",
@@ -1904,11 +2343,50 @@
       "accent": "244B6B"
     },
     {
+      "id": "discover",
+      "name": "Discover Bank",
+      "origin": "simple",
+      "path": "icons/discover.svg",
+      "aliases": [
+        "Discover",
+        "Discover Bank",
+        "发现银行",
+        "發現銀行"
+      ],
+      "resource": "wallet_issuer_discover",
+      "accent": "394B80"
+    },
+    {
+      "id": "dkb",
+      "name": "Deutsche Kreditbank",
+      "origin": "supplement",
+      "path": "dkb.svg",
+      "aliases": [
+        "DKB",
+        "Deutsche Kreditbank"
+      ],
+      "resource": "wallet_issuer_dkb",
+      "accent": "0060A9"
+    },
+    {
+      "id": "dnb",
+      "name": "DNB",
+      "origin": "supplement",
+      "path": "dnb.svg",
+      "aliases": [
+        "DNB",
+        "DNB Bank"
+      ],
+      "resource": "wallet_issuer_dnb",
+      "accent": "007272"
+    },
+    {
       "id": "dongguanbank",
       "name": "东莞银行",
       "origin": "banks",
       "path": "logos/dongguanbank-rect.svg",
       "aliases": [
+        "Bank of Dongguan",
         "东莞银行"
       ],
       "resource": "wallet_issuer_dongguanbank",
@@ -1966,10 +2444,24 @@
       "origin": "banks",
       "path": "logos/eastwestbank-rect.svg",
       "aliases": [
-        "华美银行"
+        "East West Bank",
+        "华美银行",
+        "華美銀行"
       ],
       "resource": "wallet_issuer_eastwestbank",
       "accent": "79412E"
+    },
+    {
+      "id": "erstebank",
+      "name": "Erste Bank",
+      "origin": "supplement",
+      "path": "erstebank.svg",
+      "aliases": [
+        "Erste Bank",
+        "Erste Group"
+      ],
+      "resource": "wallet_issuer_erstebank",
+      "accent": "004B93"
     },
     {
       "id": "eximbank",
@@ -1981,6 +2473,30 @@
       ],
       "resource": "wallet_issuer_eximbank",
       "accent": "315D52"
+    },
+    {
+      "id": "fifththird",
+      "name": "Fifth Third Bank",
+      "origin": "supplement",
+      "path": "fifththird.svg",
+      "aliases": [
+        "Fifth Third Bank",
+        "五三银行"
+      ],
+      "resource": "wallet_issuer_fifththird",
+      "accent": "1D428A"
+    },
+    {
+      "id": "fineco",
+      "name": "Fineco Bank",
+      "origin": "simple",
+      "path": "icons/fineco.svg",
+      "aliases": [
+        "Fineco",
+        "Fineco Bank"
+      ],
+      "resource": "wallet_issuer_fineco",
+      "accent": "79412E"
     },
     {
       "id": "firstbank",
@@ -2023,6 +2539,7 @@
       "origin": "banks",
       "path": "logos/fubonchina-rect.svg",
       "aliases": [
+        "Fubon Bank China",
         "富邦华一银行"
       ],
       "resource": "wallet_issuer_fubonchina",
@@ -2049,6 +2566,17 @@
       ],
       "resource": "wallet_issuer_fuxinbank",
       "accent": "244B6B"
+    },
+    {
+      "id": "garantibbva",
+      "name": "Garanti BBVA",
+      "origin": "supplement",
+      "path": "garantibbva.svg",
+      "aliases": [
+        "Garanti BBVA"
+      ],
+      "resource": "wallet_issuer_garantibbva",
+      "accent": "007A3D"
     },
     {
       "id": "gdnybank",
@@ -2100,6 +2628,7 @@
       "origin": "global",
       "path": "assets/bank/indian-bank/ausfb.svg",
       "aliases": [
+        "AU Small Finance Bank",
         "AU Small Finance Bank Ltd"
       ],
       "resource": "wallet_issuer_global_ausfb",
@@ -2111,6 +2640,7 @@
       "origin": "global",
       "path": "assets/bank/indian-bank/axis.svg",
       "aliases": [
+        "Axis Bank",
         "Axis Bank Ltd"
       ],
       "resource": "wallet_issuer_global_axis",
@@ -2122,6 +2652,7 @@
       "origin": "global",
       "path": "assets/bank/indian-bank/bandhan.svg",
       "aliases": [
+        "Bandhan Bank",
         "Bandhan Bank Ltd"
       ],
       "resource": "wallet_issuer_global_bandhan",
@@ -2133,6 +2664,7 @@
       "origin": "global",
       "path": "assets/bank/international-bank/bbk.svg",
       "aliases": [
+        "BBK",
         "Bank of Bahrain and Kuwait"
       ],
       "resource": "wallet_issuer_global_bbk",
@@ -2210,7 +2742,9 @@
       "origin": "global",
       "path": "assets/bank/international-bank/credit-suisse.svg",
       "aliases": [
-        "Credit Suisse"
+        "Credit Suisse",
+        "瑞士信貸",
+        "瑞士信贷"
       ],
       "resource": "wallet_issuer_global_credit_suisse",
       "accent": "79412E"
@@ -2265,7 +2799,8 @@
       "origin": "global",
       "path": "assets/bank/international-bank/doha.svg",
       "aliases": [
-        "Doha Bank"
+        "Doha Bank",
+        "多哈银行"
       ],
       "resource": "wallet_issuer_global_doha",
       "accent": "244B6B"
@@ -2309,6 +2844,7 @@
       "origin": "global",
       "path": "assets/bank/indian-bank/federal.svg",
       "aliases": [
+        "Federal Bank",
         "Federal Bank Ltd"
       ],
       "resource": "wallet_issuer_global_federal",
@@ -2342,7 +2878,8 @@
       "origin": "global",
       "path": "assets/bank/international-bank/handelsbanken.svg",
       "aliases": [
-        "Handelsbanken"
+        "Handelsbanken",
+        "瑞典商业银行"
       ],
       "resource": "wallet_issuer_global_handelsbanken",
       "accent": "244B6B"
@@ -2353,6 +2890,8 @@
       "origin": "global",
       "path": "assets/bank/indian-bank/hdfc.svg",
       "aliases": [
+        "HDFC",
+        "HDFC Bank",
         "HDFC Bank Ltd"
       ],
       "resource": "wallet_issuer_global_hdfc",
@@ -2364,6 +2903,8 @@
       "origin": "global",
       "path": "assets/bank/indian-bank/icici.svg",
       "aliases": [
+        "ICICI",
+        "ICICI Bank",
         "ICICI Bank Ltd"
       ],
       "resource": "wallet_issuer_global_icici",
@@ -2375,6 +2916,7 @@
       "origin": "global",
       "path": "assets/bank/indian-bank/idbi.svg",
       "aliases": [
+        "IDBI Bank",
         "IDBI Bank Limited"
       ],
       "resource": "wallet_issuer_global_idbi",
@@ -2386,6 +2928,7 @@
       "origin": "global",
       "path": "assets/bank/indian-bank/idfc.svg",
       "aliases": [
+        "IDFC FIRST Bank",
         "IDFC FIRST Bank Limited"
       ],
       "resource": "wallet_issuer_global_idfc",
@@ -2419,6 +2962,7 @@
       "origin": "global",
       "path": "assets/bank/indian-bank/indus.svg",
       "aliases": [
+        "IndusInd Bank",
         "IndusInd Bank Ltd"
       ],
       "resource": "wallet_issuer_global_indus",
@@ -2469,22 +3013,12 @@
       "accent": "79412E"
     },
     {
-      "id": "global_korea-bank",
-      "name": "Industrial Bank of Korea",
-      "origin": "global",
-      "path": "assets/bank/international-bank/korea-bank.svg",
-      "aliases": [
-        "Industrial Bank of Korea"
-      ],
-      "resource": "wallet_issuer_global_korea_bank",
-      "accent": "315D52"
-    },
-    {
       "id": "global_kotak",
       "name": "Kotak Mahindra Bank Ltd",
       "origin": "global",
       "path": "assets/bank/indian-bank/kotak.svg",
       "aliases": [
+        "Kotak Mahindra Bank",
         "Kotak Mahindra Bank Ltd"
       ],
       "resource": "wallet_issuer_global_kotak",
@@ -2529,6 +3063,8 @@
       "origin": "global",
       "path": "assets/bank/indian-bank/paytm.svg",
       "aliases": [
+        "Paytm",
+        "Paytm Payments Bank",
         "Paytm Payments Bank Ltd"
       ],
       "resource": "wallet_issuer_global_paytm",
@@ -2562,7 +3098,10 @@
       "origin": "global",
       "path": "assets/bank/international-bank/qnb.svg",
       "aliases": [
-        "Qatar National Bank"
+        "QNB",
+        "QNB Alahli",
+        "Qatar National Bank",
+        "卡塔尔国民银行"
       ],
       "resource": "wallet_issuer_global_qnb",
       "accent": "315D52"
@@ -2573,6 +3112,7 @@
       "origin": "global",
       "path": "assets/bank/indian-bank/rbl.svg",
       "aliases": [
+        "RBL Bank",
         "RBL Bank Ltd"
       ],
       "resource": "wallet_issuer_global_rbl",
@@ -2584,7 +3124,8 @@
       "origin": "global",
       "path": "assets/bank/international-bank/saxo.svg",
       "aliases": [
-        "Saxo Bank"
+        "Saxo Bank",
+        "盛宝银行"
       ],
       "resource": "wallet_issuer_global_saxo",
       "accent": "315D52"
@@ -2683,6 +3224,7 @@
       "origin": "global",
       "path": "assets/bank/indian-bank/yes.svg",
       "aliases": [
+        "YES Bank",
         "YES Bank Ltd"
       ],
       "resource": "wallet_issuer_global_yes",
@@ -2694,6 +3236,7 @@
       "origin": "banks",
       "path": "logos/grcbank-rect.svg",
       "aliases": [
+        "Guangdong Rural Commercial Bank",
         "广东农商",
         "广东农商银行",
         "广东农村商业银行"
@@ -2740,6 +3283,7 @@
       "origin": "banks",
       "path": "logos/gzcb-rect.svg",
       "aliases": [
+        "Bank of Guangzhou",
         "广州银行"
       ],
       "resource": "wallet_issuer_gzcb",
@@ -2755,6 +3299,17 @@
       ],
       "resource": "wallet_issuer_gzccb",
       "accent": "79412E"
+    },
+    {
+      "id": "halkbank",
+      "name": "Halkbank",
+      "origin": "supplement",
+      "path": "halkbank.svg",
+      "aliases": [
+        "Halkbank"
+      ],
+      "resource": "wallet_issuer_halkbank",
+      "accent": "005CA9"
     },
     {
       "id": "hana",
@@ -2802,6 +3357,7 @@
       "origin": "banks",
       "path": "logos/hebbank-rect.svg",
       "aliases": [
+        "Bank of Hebei",
         "河北银行"
       ],
       "resource": "wallet_issuer_hebbank",
@@ -2813,6 +3369,7 @@
       "origin": "banks",
       "path": "logos/hfbank-rect.svg",
       "aliases": [
+        "Hengfeng Bank",
         "恒丰银行"
       ],
       "resource": "wallet_issuer_hfbank",
@@ -2837,6 +3394,7 @@
       "origin": "banks",
       "path": "logos/hkbchina-rect.svg",
       "aliases": [
+        "Hankou Bank",
         "汉口银行"
       ],
       "resource": "wallet_issuer_hkbchina",
@@ -2854,11 +3412,25 @@
       "accent": "394B80"
     },
     {
+      "id": "hongleong",
+      "name": "Hong Leong Bank",
+      "origin": "supplement",
+      "path": "hongleong.svg",
+      "aliases": [
+        "Hong Leong Bank",
+        "丰隆银行",
+        "豐隆銀行"
+      ],
+      "resource": "wallet_issuer_hongleong",
+      "accent": "003B73"
+    },
+    {
       "id": "hrbb",
       "name": "哈尔滨银行",
       "origin": "banks",
       "path": "logos/hrbb-rect.svg",
       "aliases": [
+        "Harbin Bank",
         "哈尔滨银行"
       ],
       "resource": "wallet_issuer_hrbb",
@@ -2894,6 +3466,7 @@
       "path": "logos/hsbc-rect.svg",
       "aliases": [
         "HSBC",
+        "HSBC México",
         "hsbc",
         "匯豐",
         "汇丰",
@@ -2910,6 +3483,7 @@
       "origin": "banks",
       "path": "logos/hubeibank-rect.svg",
       "aliases": [
+        "Hubei Bank",
         "湖北银行"
       ],
       "resource": "wallet_issuer_hubeibank",
@@ -2971,6 +3545,9 @@
       "origin": "banks",
       "path": "logos/ibk-rect.svg",
       "aliases": [
+        "IBK",
+        "IBK Industrial Bank of Korea",
+        "Industrial Bank of Korea",
         "韩国企业银行"
       ],
       "resource": "wallet_issuer_ibk",
@@ -2982,6 +3559,8 @@
       "origin": "banks",
       "path": "logos/icbc-rect.svg",
       "aliases": [
+        "ICBC Asia",
+        "ICBC Macau",
         "Industrial & Commercial Bank of China",
         "Industrial and Commercial Bank of China",
         "icbc",
@@ -2989,10 +3568,77 @@
         "中国工商银行",
         "工商銀行",
         "工商银行",
-        "工行"
+        "工行",
+        "工银亚洲",
+        "工银澳门"
       ],
       "resource": "wallet_issuer_icbc",
       "accent": "9F343D"
+    },
+    {
+      "id": "ing",
+      "name": "ING Bank",
+      "origin": "supplement",
+      "path": "ing.svg",
+      "aliases": [
+        "ING",
+        "ING Australia",
+        "ING Bank",
+        "ING Germany"
+      ],
+      "resource": "wallet_issuer_ing",
+      "accent": "D96200"
+    },
+    {
+      "id": "intesasanpaolo",
+      "name": "Intesa Sanpaolo",
+      "origin": "supplement",
+      "path": "intesasanpaolo.svg",
+      "aliases": [
+        "Intesa Sanpaolo",
+        "联合圣保罗银行",
+        "聯合聖保羅銀行"
+      ],
+      "resource": "wallet_issuer_intesasanpaolo",
+      "accent": "1C6B3C"
+    },
+    {
+      "id": "isbank",
+      "name": "Türkiye İş Bankası",
+      "origin": "supplement",
+      "path": "isbank.svg",
+      "aliases": [
+        "Isbank",
+        "Türkiye İş Bankası"
+      ],
+      "resource": "wallet_issuer_isbank",
+      "accent": "003B73"
+    },
+    {
+      "id": "itau",
+      "name": "Itaú Unibanco",
+      "origin": "supplement",
+      "path": "itau.svg",
+      "aliases": [
+        "Itau Unibanco",
+        "Itaú",
+        "Itaú Unibanco"
+      ],
+      "resource": "wallet_issuer_itau",
+      "accent": "003399"
+    },
+    {
+      "id": "japanpostbank",
+      "name": "Japan Post Bank",
+      "origin": "supplement",
+      "path": "japanpostbank.svg",
+      "aliases": [
+        "Japan Post Bank",
+        "日本邮政银行",
+        "日本郵政銀行"
+      ],
+      "resource": "wallet_issuer_japanpostbank",
+      "accent": "1B7A4B"
     },
     {
       "id": "jhccb",
@@ -3059,6 +3705,7 @@
       "origin": "banks",
       "path": "logos/jlbank-rect.svg",
       "aliases": [
+        "Bank of Jilin",
         "吉林银行"
       ],
       "resource": "wallet_issuer_jlbank",
@@ -3156,6 +3803,7 @@
       "origin": "banks",
       "path": "logos/jx-bank-rect.svg",
       "aliases": [
+        "Jiangxi Bank",
         "江西银行"
       ],
       "resource": "wallet_issuer_jx_bank",
@@ -3175,15 +3823,64 @@
       "accent": "394B80"
     },
     {
-      "id": "kbstarchina",
-      "name": "韩国国民银行",
-      "origin": "banks",
-      "path": "logos/kbstarchina-rect.svg",
+      "id": "kakaobank",
+      "name": "KakaoBank",
+      "origin": "supplement",
+      "path": "kakaobank.svg",
       "aliases": [
-        "韩国国民银行"
+        "Kakao Bank",
+        "KakaoBank"
       ],
-      "resource": "wallet_issuer_kbstarchina",
-      "accent": "246977"
+      "resource": "wallet_issuer_kakaobank",
+      "accent": "6B5B00"
+    },
+    {
+      "id": "kasikornbank",
+      "name": "Kasikornbank",
+      "origin": "supplement",
+      "path": "kasikornbank.svg",
+      "aliases": [
+        "KBank Thailand",
+        "Kasikornbank",
+        "开泰银行",
+        "開泰銀行"
+      ],
+      "resource": "wallet_issuer_kasikornbank",
+      "accent": "138F2D"
+    },
+    {
+      "id": "kbcbank",
+      "name": "KBC Bank",
+      "origin": "supplement",
+      "path": "kbcbank.svg",
+      "aliases": [
+        "KBC",
+        "KBC Bank"
+      ],
+      "resource": "wallet_issuer_kbcbank",
+      "accent": "006699"
+    },
+    {
+      "id": "kiwibank",
+      "name": "Kiwibank",
+      "origin": "supplement",
+      "path": "kiwibank.svg",
+      "aliases": [
+        "Kiwibank"
+      ],
+      "resource": "wallet_issuer_kiwibank",
+      "accent": "3D7A1F"
+    },
+    {
+      "id": "klarna",
+      "name": "Klarna",
+      "origin": "simple",
+      "path": "icons/klarna.svg",
+      "aliases": [
+        "Klarna"
+      ],
+      "resource": "wallet_issuer_klarna",
+      "accent": "315D52"
     },
     {
       "id": "klb",
@@ -3198,13 +3895,14 @@
     },
     {
       "id": "kookmin",
-      "name": "Kookmin Bank",
-      "origin": "global",
-      "path": "assets/bank/international-bank/kookmin.svg",
+      "name": "韩国国民银行",
+      "origin": "banks",
+      "path": "logos/kbstarchina-rect.svg",
       "aliases": [
         "KB Kookmin Bank",
         "KB国民银行",
-        "Kookmin Bank"
+        "Kookmin Bank",
+        "韩国国民银行"
       ],
       "resource": "wallet_issuer_kookmin",
       "accent": "244B6B"
@@ -3221,6 +3919,17 @@
       ],
       "resource": "wallet_issuer_ksrcb",
       "accent": "394B80"
+    },
+    {
+      "id": "labanquepostale",
+      "name": "La Banque Postale",
+      "origin": "supplement",
+      "path": "labanquepostale.svg",
+      "aliases": [
+        "La Banque Postale"
+      ],
+      "resource": "wallet_issuer_labanquepostale",
+      "accent": "1E4A82"
     },
     {
       "id": "lccb",
@@ -3243,6 +3952,19 @@
       ],
       "resource": "wallet_issuer_lj_bank",
       "accent": "315D52"
+    },
+    {
+      "id": "lloydsbank",
+      "name": "Lloyds Bank",
+      "origin": "supplement",
+      "path": "lloydsbank.svg",
+      "aliases": [
+        "Lloyds",
+        "Lloyds Bank",
+        "劳埃德银行"
+      ],
+      "resource": "wallet_issuer_lloydsbank",
+      "accent": "006A4D"
     },
     {
       "id": "lqrcb",
@@ -3318,6 +4040,7 @@
       "origin": "banks",
       "path": "logos/lzbank-rect.svg",
       "aliases": [
+        "Bank of Lanzhou",
         "兰州银行"
       ],
       "resource": "wallet_issuer_lzbank",
@@ -3333,6 +4056,17 @@
       ],
       "resource": "wallet_issuer_lzccb",
       "accent": "394B80"
+    },
+    {
+      "id": "mandiri",
+      "name": "Bank Mandiri",
+      "origin": "supplement",
+      "path": "mandiri.svg",
+      "aliases": [
+        "Bank Mandiri"
+      ],
+      "resource": "wallet_issuer_mandiri",
+      "accent": "003D79"
     },
     {
       "id": "masrcb",
@@ -3377,10 +4111,22 @@
       "origin": "banks",
       "path": "logos/meigin-rect.svg",
       "aliases": [
+        "Bank of Nagoya",
         "名古屋银行"
       ],
       "resource": "wallet_issuer_meigin",
       "accent": "6F3859"
+    },
+    {
+      "id": "mercadopago",
+      "name": "Mercado Pago",
+      "origin": "simple",
+      "path": "icons/mercadopago.svg",
+      "aliases": [
+        "Mercado Pago"
+      ],
+      "resource": "wallet_issuer_mercadopago",
+      "accent": "394B80"
     },
     {
       "id": "mintaibank",
@@ -3417,6 +4163,18 @@
       ],
       "resource": "wallet_issuer_monzo",
       "accent": "6F3859"
+    },
+    {
+      "id": "moxbank",
+      "name": "Mox Bank",
+      "origin": "supplement",
+      "path": "moxbank.svg",
+      "aliases": [
+        "Mox",
+        "Mox Bank"
+      ],
+      "resource": "wallet_issuer_moxbank",
+      "accent": "1E3A8A"
     },
     {
       "id": "mufg",
@@ -3495,6 +4253,19 @@
       "accent": "244B6B"
     },
     {
+      "id": "navyfederal",
+      "name": "Navy Federal Credit Union",
+      "origin": "supplement",
+      "path": "navyfederal.svg",
+      "aliases": [
+        "NFCU",
+        "Navy Federal",
+        "Navy Federal Credit Union"
+      ],
+      "resource": "wallet_issuer_navyfederal",
+      "accent": "003B71"
+    },
+    {
       "id": "nbcb",
       "name": "宁波银行",
       "origin": "banks",
@@ -3523,7 +4294,9 @@
       "origin": "banks",
       "path": "logos/ncbchina-rect.svg",
       "aliases": [
-        "南洋商业银行"
+        "Nanyang Commercial Bank",
+        "南洋商业银行",
+        "南洋商業銀行"
       ],
       "resource": "wallet_issuer_ncbchina",
       "accent": "394B80"
@@ -3539,6 +4312,18 @@
       ],
       "resource": "wallet_issuer_njcb",
       "accent": "315D52"
+    },
+    {
+      "id": "nordea",
+      "name": "Nordea",
+      "origin": "supplement",
+      "path": "nordea.svg",
+      "aliases": [
+        "Nordea",
+        "Nordea Bank"
+      ],
+      "resource": "wallet_issuer_nordea",
+      "accent": "00297B"
     },
     {
       "id": "nubank",
@@ -3558,6 +4343,8 @@
       "origin": "banks",
       "path": "logos/o-bank-rect.svg",
       "aliases": [
+        "O-Bank",
+        "王道銀行",
         "王道银行"
       ],
       "resource": "wallet_issuer_o_bank",
@@ -3590,6 +4377,29 @@
       "accent": "244B6B"
     },
     {
+      "id": "otpbank",
+      "name": "OTP Bank",
+      "origin": "supplement",
+      "path": "otpbank.svg",
+      "aliases": [
+        "OTP Bank"
+      ],
+      "resource": "wallet_issuer_otpbank",
+      "accent": "3D7A1F"
+    },
+    {
+      "id": "payoneer",
+      "name": "Payoneer",
+      "origin": "simple",
+      "path": "icons/payoneer.svg",
+      "aliases": [
+        "Payoneer",
+        "派安盈"
+      ],
+      "resource": "wallet_issuer_payoneer",
+      "accent": "394B80"
+    },
+    {
       "id": "paypal",
       "name": "PayPal",
       "origin": "simple",
@@ -3599,6 +4409,28 @@
       ],
       "resource": "wallet_issuer_paypal",
       "accent": "394B80"
+    },
+    {
+      "id": "paypaybank",
+      "name": "PayPay Bank",
+      "origin": "supplement",
+      "path": "paypaybank.svg",
+      "aliases": [
+        "PayPay Bank"
+      ],
+      "resource": "wallet_issuer_paypaybank",
+      "accent": "C8102E"
+    },
+    {
+      "id": "picpay",
+      "name": "PicPay",
+      "origin": "simple",
+      "path": "icons/picpay.svg",
+      "aliases": [
+        "PicPay"
+      ],
+      "resource": "wallet_issuer_picpay",
+      "accent": "6F3859"
     },
     {
       "id": "pingan",
@@ -3612,6 +4444,31 @@
       ],
       "resource": "wallet_issuer_pingan",
       "accent": "975D2E"
+    },
+    {
+      "id": "pkobp",
+      "name": "PKO Bank Polski",
+      "origin": "supplement",
+      "path": "pkobp.svg",
+      "aliases": [
+        "PKO",
+        "PKO Bank Polski"
+      ],
+      "resource": "wallet_issuer_pkobp",
+      "accent": "003574"
+    },
+    {
+      "id": "pnc",
+      "name": "PNC Bank",
+      "origin": "supplement",
+      "path": "pnc.svg",
+      "aliases": [
+        "PNC",
+        "PNC Bank",
+        "PNC Financial"
+      ],
+      "resource": "wallet_issuer_pnc",
+      "accent": "D96A1B"
     },
     {
       "id": "psbc",
@@ -3637,6 +4494,7 @@
       "origin": "banks",
       "path": "logos/qdccb-rect.svg",
       "aliases": [
+        "Bank of Qingdao",
         "青岛银行"
       ],
       "resource": "wallet_issuer_qdccb",
@@ -3683,6 +4541,7 @@
       "origin": "banks",
       "path": "logos/qlbchina-rect.svg",
       "aliases": [
+        "Qilu Bank",
         "齐鲁银行"
       ],
       "resource": "wallet_issuer_qlbchina",
@@ -3723,6 +4582,21 @@
       "accent": "244B6B"
     },
     {
+      "id": "rakuten",
+      "name": "Rakuten Bank",
+      "origin": "simple",
+      "path": "icons/rakuten.svg",
+      "aliases": [
+        "Rakuten",
+        "Rakuten Bank",
+        "乐天国际银行",
+        "乐天银行",
+        "樂天銀行"
+      ],
+      "resource": "wallet_issuer_rakuten",
+      "accent": "315D52"
+    },
+    {
       "id": "rbcroyalbank",
       "name": "加拿大皇家银行",
       "origin": "banks",
@@ -3737,6 +4611,18 @@
       "accent": "315D52"
     },
     {
+      "id": "resonabank",
+      "name": "Resona Bank",
+      "origin": "supplement",
+      "path": "resonabank.svg",
+      "aliases": [
+        "Resona Bank",
+        "りそな銀行"
+      ],
+      "resource": "wallet_issuer_resonabank",
+      "accent": "1B7A4B"
+    },
+    {
       "id": "revolut",
       "name": "Revolut",
       "origin": "simple",
@@ -3749,11 +4635,75 @@
       "accent": "315D52"
     },
     {
+      "id": "rhb",
+      "name": "RHB Bank",
+      "origin": "supplement",
+      "path": "rhb.svg",
+      "aliases": [
+        "RHB",
+        "RHB Bank",
+        "兴业银行（马来西亚）"
+      ],
+      "resource": "wallet_issuer_rhb",
+      "accent": "005A8D"
+    },
+    {
+      "id": "riyadbank",
+      "name": "Riyad Bank",
+      "origin": "supplement",
+      "path": "riyadbank.svg",
+      "aliases": [
+        "Riyad Bank"
+      ],
+      "resource": "wallet_issuer_riyadbank",
+      "accent": "20538C"
+    },
+    {
+      "id": "robinhood",
+      "name": "Robinhood",
+      "origin": "simple",
+      "path": "icons/robinhood.svg",
+      "aliases": [
+        "Robinhood"
+      ],
+      "resource": "wallet_issuer_robinhood",
+      "accent": "315D52"
+    },
+    {
+      "id": "santander",
+      "name": "Santander",
+      "origin": "supplement",
+      "path": "santander.svg",
+      "aliases": [
+        "Banco Santander",
+        "Santander",
+        "Santander Argentina",
+        "Santander Brasil",
+        "Santander México",
+        "Santander UK",
+        "桑坦德银行"
+      ],
+      "resource": "wallet_issuer_santander",
+      "accent": "B81D24"
+    },
+    {
+      "id": "sbisumishin",
+      "name": "SBI Sumishin Net Bank",
+      "origin": "supplement",
+      "path": "sbisumishin.svg",
+      "aliases": [
+        "SBI Sumishin Net Bank"
+      ],
+      "resource": "wallet_issuer_sbisumishin",
+      "accent": "004B8D"
+    },
+    {
       "id": "sc",
       "name": "渣打银行",
       "origin": "banks",
       "path": "logos/sc-rect.svg",
       "aliases": [
+        "SC First Bank",
         "Standard Chartered",
         "Standard Chartered Bank",
         "standardchartered",
@@ -3762,6 +4712,18 @@
       ],
       "resource": "wallet_issuer_sc",
       "accent": "3C6B68"
+    },
+    {
+      "id": "scbth",
+      "name": "Siam Commercial Bank",
+      "origin": "supplement",
+      "path": "scbth.svg",
+      "aliases": [
+        "Siam Commercial Bank",
+        "暹罗商业银行"
+      ],
+      "resource": "wallet_issuer_scbth",
+      "accent": "4E2A84"
     },
     {
       "id": "scnhh",
@@ -3784,6 +4746,7 @@
       "aliases": [
         "Scotia",
         "Scotiabank",
+        "Scotiabank México",
         "加拿大丰业银行"
       ],
       "resource": "wallet_issuer_scotia",
@@ -3814,6 +4777,18 @@
       "accent": "79412E"
     },
     {
+      "id": "sevenbank",
+      "name": "Seven Bank",
+      "origin": "supplement",
+      "path": "sevenbank.svg",
+      "aliases": [
+        "Seven Bank",
+        "セブン銀行"
+      ],
+      "resource": "wallet_issuer_sevenbank",
+      "accent": "D96200"
+    },
+    {
       "id": "sgb",
       "name": "中德住房储蓄银行",
       "origin": "banks",
@@ -3830,6 +4805,7 @@
       "origin": "banks",
       "path": "logos/shengjingbank-rect.svg",
       "aliases": [
+        "Shengjing Bank",
         "盛京银行"
       ],
       "resource": "wallet_issuer_shengjingbank",
@@ -3848,12 +4824,26 @@
       "accent": "79412E"
     },
     {
+      "id": "simplii",
+      "name": "Simplii Financial",
+      "origin": "supplement",
+      "path": "simplii.svg",
+      "aliases": [
+        "Simplii",
+        "Simplii Financial"
+      ],
+      "resource": "wallet_issuer_simplii",
+      "accent": "C8102E"
+    },
+    {
       "id": "sinopac",
       "name": "永丰银行",
       "origin": "banks",
       "path": "logos/sinopac-rect.svg",
       "aliases": [
-        "永丰银行"
+        "Bank SinoPac",
+        "永丰银行",
+        "永豐銀行"
       ],
       "resource": "wallet_issuer_sinopac",
       "accent": "315D52"
@@ -3872,6 +4862,18 @@
       "accent": "6F3859"
     },
     {
+      "id": "snb",
+      "name": "Saudi National Bank",
+      "origin": "supplement",
+      "path": "snb.svg",
+      "aliases": [
+        "SNB",
+        "Saudi National Bank"
+      ],
+      "resource": "wallet_issuer_snb",
+      "accent": "006B54"
+    },
+    {
       "id": "snccb",
       "name": "遂宁银行",
       "origin": "banks",
@@ -3884,27 +4886,17 @@
     },
     {
       "id": "societe_generale",
-      "name": "Société Générale",
-      "origin": "global",
-      "path": "assets/bank/international-bank/societe-generale.svg",
-      "aliases": [
-        "Societe Generale",
-        "Société Générale",
-        "法国兴业银行"
-      ],
-      "resource": "wallet_issuer_societe_generale",
-      "accent": "394B80"
-    },
-    {
-      "id": "societegenerale",
       "name": "法兴银行",
       "origin": "banks",
       "path": "logos/societegenerale-rect.svg",
       "aliases": [
-        "法兴银行"
+        "Societe Generale",
+        "Société Générale",
+        "法兴银行",
+        "法国兴业银行"
       ],
-      "resource": "wallet_issuer_societegenerale",
-      "accent": "6F3859"
+      "resource": "wallet_issuer_societe_generale",
+      "accent": "394B80"
     },
     {
       "id": "sofi",
@@ -3917,6 +4909,29 @@
       ],
       "resource": "wallet_issuer_sofi",
       "accent": "196774"
+    },
+    {
+      "id": "sonybank",
+      "name": "Sony Bank",
+      "origin": "supplement",
+      "path": "sonybank.svg",
+      "aliases": [
+        "Sony Bank",
+        "索尼银行"
+      ],
+      "resource": "wallet_issuer_sonybank",
+      "accent": "1E3A5F"
+    },
+    {
+      "id": "sparkasse",
+      "name": "Sparkasse",
+      "origin": "simple",
+      "path": "icons/sparkasse.svg",
+      "aliases": [
+        "Sparkasse"
+      ],
+      "resource": "wallet_issuer_sparkasse",
+      "accent": "6F3859"
     },
     {
       "id": "spdb",
@@ -3975,6 +4990,7 @@
       "origin": "banks",
       "path": "logos/suzhoubank-rect.svg",
       "aliases": [
+        "Bank of Suzhou",
         "苏州银行"
       ],
       "resource": "wallet_issuer_suzhoubank",
@@ -3990,6 +5006,18 @@
       ],
       "resource": "wallet_issuer_sxccb",
       "accent": "6F3859"
+    },
+    {
+      "id": "synchrony",
+      "name": "Synchrony Bank",
+      "origin": "supplement",
+      "path": "synchrony.svg",
+      "aliases": [
+        "Synchrony",
+        "Synchrony Bank"
+      ],
+      "resource": "wallet_issuer_synchrony",
+      "accent": "A36D00"
     },
     {
       "id": "syrcb",
@@ -4025,6 +5053,18 @@
       "accent": "246977"
     },
     {
+      "id": "tangerine",
+      "name": "Tangerine Bank",
+      "origin": "supplement",
+      "path": "tangerine.svg",
+      "aliases": [
+        "Tangerine",
+        "Tangerine Bank"
+      ],
+      "resource": "wallet_issuer_tangerine",
+      "accent": "D95800"
+    },
+    {
       "id": "tcb-bank",
       "name": "合作金库银行",
       "origin": "banks",
@@ -4042,6 +5082,7 @@
       "path": "assets/bank/international-bank/td.svg",
       "aliases": [
         "TD Bank",
+        "TD Bank US",
         "TD Canada Trust",
         "Toronto-Dominion Bank",
         "道明银行"
@@ -4079,12 +5120,26 @@
       "origin": "banks",
       "path": "logos/trcbank-rect.svg",
       "aliases": [
+        "Tianjin Rural Commercial Bank",
         "天津农商",
         "天津农商银行",
         "天津农村商业银行"
       ],
       "resource": "wallet_issuer_trcbank",
       "accent": "315D52"
+    },
+    {
+      "id": "truist",
+      "name": "Truist Bank",
+      "origin": "supplement",
+      "path": "truist.svg",
+      "aliases": [
+        "Truist",
+        "Truist Bank",
+        "Truist Financial"
+      ],
+      "resource": "wallet_issuer_truist",
+      "accent": "2E1A47"
     },
     {
       "id": "ts-bank",
@@ -4096,6 +5151,19 @@
       ],
       "resource": "wallet_issuer_ts_bank",
       "accent": "244B6B"
+    },
+    {
+      "id": "tsbuk",
+      "name": "TSB Bank",
+      "origin": "supplement",
+      "path": "tsbuk.svg",
+      "aliases": [
+        "TSB Bank",
+        "TSB Bank UK",
+        "TSB New Zealand"
+      ],
+      "resource": "wallet_issuer_tsbuk",
+      "accent": "005EB8"
     },
     {
       "id": "ubs",
@@ -4123,6 +5191,19 @@
       "accent": "315D52"
     },
     {
+      "id": "unicredit",
+      "name": "UniCredit",
+      "origin": "supplement",
+      "path": "unicredit.svg",
+      "aliases": [
+        "UniCredit",
+        "裕信銀行",
+        "裕信银行"
+      ],
+      "resource": "wallet_issuer_unicredit",
+      "accent": "B51D26"
+    },
+    {
       "id": "uob",
       "name": "大华银行",
       "origin": "banks",
@@ -4145,6 +5226,55 @@
       ],
       "resource": "wallet_issuer_urcb",
       "accent": "394B80"
+    },
+    {
+      "id": "usbank",
+      "name": "U.S. Bank",
+      "origin": "supplement",
+      "path": "usbank.svg",
+      "aliases": [
+        "U.S. Bancorp",
+        "U.S. Bank",
+        "US Bank",
+        "美国合众银行"
+      ],
+      "resource": "wallet_issuer_usbank",
+      "accent": "1B4378"
+    },
+    {
+      "id": "venmo",
+      "name": "Venmo",
+      "origin": "simple",
+      "path": "icons/venmo.svg",
+      "aliases": [
+        "Venmo"
+      ],
+      "resource": "wallet_issuer_venmo",
+      "accent": "6F3859"
+    },
+    {
+      "id": "virginmoney",
+      "name": "Virgin Money",
+      "origin": "supplement",
+      "path": "virginmoney.svg",
+      "aliases": [
+        "Virgin Money",
+        "Virgin Money UK"
+      ],
+      "resource": "wallet_issuer_virginmoney",
+      "accent": "C8102E"
+    },
+    {
+      "id": "vtb",
+      "name": "VTB Bank",
+      "origin": "supplement",
+      "path": "vtb.svg",
+      "aliases": [
+        "VTB",
+        "VTB Bank"
+      ],
+      "resource": "wallet_issuer_vtb",
+      "accent": "0047AB"
     },
     {
       "id": "wells",
@@ -4177,6 +5307,7 @@
       "origin": "banks",
       "path": "logos/whrcbank-rect.svg",
       "aliases": [
+        "Wuhan Rural Commercial Bank",
         "武汉农商",
         "武汉农商银行",
         "武汉农村商业银行"
@@ -4198,12 +5329,13 @@
     },
     {
       "id": "woori",
-      "name": "Woori Bank",
-      "origin": "global",
-      "path": "assets/bank/international-bank/woori.svg",
+      "name": "韩国友利银行",
+      "origin": "banks",
+      "path": "other/韩国友利银行logo.svg",
       "aliases": [
         "Woori Bank",
-        "友利银行"
+        "友利银行",
+        "韩国友利银行"
       ],
       "resource": "wallet_issuer_woori",
       "accent": "394B80"
@@ -4238,6 +5370,7 @@
       "origin": "banks",
       "path": "logos/wzcb-rect.svg",
       "aliases": [
+        "Bank of Wenzhou",
         "温州银行"
       ],
       "resource": "wallet_issuer_wzcb",
@@ -4249,6 +5382,7 @@
       "origin": "banks",
       "path": "logos/xacbank-rect.svg",
       "aliases": [
+        "Bank of Xi'an",
         "西安银行"
       ],
       "resource": "wallet_issuer_xacbank",
@@ -4260,6 +5394,7 @@
       "origin": "banks",
       "path": "logos/xib-rect.svg",
       "aliases": [
+        "Xiamen International Bank",
         "厦门国际银行"
       ],
       "resource": "wallet_issuer_xib",
@@ -4307,6 +5442,7 @@
       "origin": "banks",
       "path": "logos/yamaguchibank-rect.svg",
       "aliases": [
+        "Yamaguchi Bank",
         "山口银行"
       ],
       "resource": "wallet_issuer_yamaguchibank",
@@ -4329,10 +5465,24 @@
       "origin": "banks",
       "path": "logos/z-bank-rect.svg",
       "aliases": [
+        "Wuhan Z-Bank",
         "武汉众邦银行"
       ],
       "resource": "wallet_issuer_z_bank",
       "accent": "394B80"
+    },
+    {
+      "id": "zabank",
+      "name": "ZA Bank",
+      "origin": "supplement",
+      "path": "zabank.svg",
+      "aliases": [
+        "ZA Bank",
+        "众安银行",
+        "眾安銀行"
+      ],
+      "resource": "wallet_issuer_zabank",
+      "accent": "0F766E"
     },
     {
       "id": "zaozhuangbank",
@@ -4368,6 +5518,18 @@
       "accent": "246977"
     },
     {
+      "id": "ziraat",
+      "name": "Ziraat Bank",
+      "origin": "supplement",
+      "path": "ziraat.svg",
+      "aliases": [
+        "Ziraat Bank",
+        "Ziraat Bankası"
+      ],
+      "resource": "wallet_issuer_ziraat",
+      "accent": "B81D24"
+    },
+    {
       "id": "zj96596",
       "name": "浙江农村信用社联合社",
       "origin": "banks",
@@ -4384,10 +5546,24 @@
       "origin": "banks",
       "path": "logos/zjtlcb-rect.svg",
       "aliases": [
+        "Zhejiang Tailong Commercial Bank",
         "泰隆银行"
       ],
       "resource": "wallet_issuer_zjtlcb",
       "accent": "6F3859"
+    },
+    {
+      "id": "zkb",
+      "name": "Zürcher Kantonalbank",
+      "origin": "supplement",
+      "path": "zkb.svg",
+      "aliases": [
+        "ZKB",
+        "Zurcher Kantonalbank",
+        "Zürcher Kantonalbank"
+      ],
+      "resource": "wallet_issuer_zkb",
+      "accent": "004B93"
     },
     {
       "id": "zsebank",
@@ -4419,6 +5595,7 @@
       "origin": "banks",
       "path": "logos/zybank-rect.svg",
       "aliases": [
+        "Zhongyuan Bank",
         "中原银行"
       ],
       "resource": "wallet_issuer_zybank",
@@ -4430,6 +5607,7 @@
       "origin": "banks",
       "path": "logos/zzbank-rect.svg",
       "aliases": [
+        "Bank of Zhengzhou",
         "郑州银行"
       ],
       "resource": "wallet_issuer_zzbank",
@@ -5406,7 +6584,7 @@
       "height": 196
     },
     {
-      "resource": "wallet_issuer_kbstarchina",
+      "resource": "wallet_issuer_kookmin",
       "url": "https://github.com/icongo/bank-logos/blob/ffca539a043900fbf2a4fd6a5d32f1706ae5dfd1/logos/kbstarchina-rect.svg",
       "source_sha256": "a3200b45a0e0644142361307988fa411870fc68d72782b5aa42e7b07c3fcecf8",
       "stored_sha256": "362228c5bb62e768a09f237921119bfd113bacacaa05a6af6768697f61a81cd8",
@@ -5782,7 +6960,7 @@
       "height": 196
     },
     {
-      "resource": "wallet_issuer_societegenerale",
+      "resource": "wallet_issuer_societe_generale",
       "url": "https://github.com/icongo/bank-logos/blob/ffca539a043900fbf2a4fd6a5d32f1706ae5dfd1/logos/societegenerale-rect.svg",
       "source_sha256": "69d72699c21470e365ab556e56ef13f700c52c582bfc6f3947c8e0a270153727",
       "stored_sha256": "0cd8522351a23e187ab592161bcea5c11c06fafe67d5bb96b8db7da5592a0e91",
@@ -6750,7 +7928,7 @@
       "height": 169
     },
     {
-      "resource": "wallet_issuer_cn_e82d7b98c10b",
+      "resource": "wallet_issuer_woori",
       "url": "https://github.com/icongo/bank-logos/blob/ffca539a043900fbf2a4fd6a5d32f1706ae5dfd1/other/韩国友利银行logo.svg",
       "source_sha256": "0c60ace1417dc5fc3a206b89b47842d1e32edffbdc9c2828e8e3889648152e89",
       "stored_sha256": "541caaa1bf4932885ae33230cb8e66138ec1b664bd805413d3a922074f7a2980",
@@ -7190,38 +8368,6 @@
       "height": 117
     },
     {
-      "resource": "wallet_issuer_global_korea_bank",
-      "url": "https://github.com/auraveni/global-bank-logos/blob/ad33060ca976397a9fcb46dd40c2d77bce5ce7e1/assets/bank/international-bank/korea-bank.svg",
-      "source_sha256": "646446e43a95d1494ceed0837b887997194eb82724a7504dd2f2503b301984f2",
-      "stored_sha256": "646446e43a95d1494ceed0837b887997194eb82724a7504dd2f2503b301984f2",
-      "width": 196,
-      "height": 190
-    },
-    {
-      "resource": "wallet_issuer_kookmin",
-      "url": "https://github.com/auraveni/global-bank-logos/blob/ad33060ca976397a9fcb46dd40c2d77bce5ce7e1/assets/bank/international-bank/kookmin.svg",
-      "source_sha256": "cf9ebef30343b39c12b006eb8baac55f0778c5d708ef19b39b31b17a8063ec7b",
-      "stored_sha256": "cf9ebef30343b39c12b006eb8baac55f0778c5d708ef19b39b31b17a8063ec7b",
-      "width": 196,
-      "height": 196
-    },
-    {
-      "resource": "wallet_issuer_woori",
-      "url": "https://github.com/auraveni/global-bank-logos/blob/ad33060ca976397a9fcb46dd40c2d77bce5ce7e1/assets/bank/international-bank/woori.svg",
-      "source_sha256": "48b187bf8f92ab90b5fea9eb285ffc9e8fa006c6fceb6ef192823daa1ddef290",
-      "stored_sha256": "48b187bf8f92ab90b5fea9eb285ffc9e8fa006c6fceb6ef192823daa1ddef290",
-      "width": 196,
-      "height": 196
-    },
-    {
-      "resource": "wallet_issuer_societe_generale",
-      "url": "https://github.com/auraveni/global-bank-logos/blob/ad33060ca976397a9fcb46dd40c2d77bce5ce7e1/assets/bank/international-bank/societe-generale.svg",
-      "source_sha256": "a15515c636fd7169bf11a342ea45f1d5d076fbd4e73194710e8ca752c852b40e",
-      "stored_sha256": "a15515c636fd7169bf11a342ea45f1d5d076fbd4e73194710e8ca752c852b40e",
-      "width": 196,
-      "height": 196
-    },
-    {
       "resource": "wallet_issuer_cacib",
       "url": "https://github.com/auraveni/global-bank-logos/blob/ad33060ca976397a9fcb46dd40c2d77bce5ce7e1/assets/bank/international-bank/cacib.svg",
       "source_sha256": "684d5a1d89aebbe044d54fbb2610276da58e1db2fe0a586f50a90d26573eaf46",
@@ -7406,6 +8552,110 @@
       "height": 84
     },
     {
+      "resource": "wallet_issuer_discover",
+      "url": "https://github.com/simple-icons/simple-icons/blob/0af835e2949a9222965522780e5e0810d3c53382/icons/discover.svg",
+      "source_sha256": "596b047dc15937a6bbcbbc56df973db799c228f54270b6ea1fda4efd1a995522",
+      "stored_sha256": "1f1621bebe3b5df1695c4f953b9fbdd4066c512e8060ce3e971ae1340eedf8c2",
+      "width": 196,
+      "height": 37
+    },
+    {
+      "resource": "wallet_issuer_sparkasse",
+      "url": "https://github.com/simple-icons/simple-icons/blob/0af835e2949a9222965522780e5e0810d3c53382/icons/sparkasse.svg",
+      "source_sha256": "384f0aea3be4bc46783c7ddb297d421493cdee462f46d05151b63755be5c6138",
+      "stored_sha256": "d3984992c849594c9af19b9df801696e612656fa265c64ad2ce57a3e717a688a",
+      "width": 152,
+      "height": 196
+    },
+    {
+      "resource": "wallet_issuer_rakuten",
+      "url": "https://github.com/simple-icons/simple-icons/blob/0af835e2949a9222965522780e5e0810d3c53382/icons/rakuten.svg",
+      "source_sha256": "845c61ff21c70d8db90c378fec0e762a8eda9ab9a918bf3ff6ca0b28e9604db7",
+      "stored_sha256": "6004ad3b028dea2226637f668c1bfa54178b11581fd7fd3621b7c26da968ef94",
+      "width": 185,
+      "height": 196
+    },
+    {
+      "resource": "wallet_issuer_brex",
+      "url": "https://github.com/simple-icons/simple-icons/blob/0af835e2949a9222965522780e5e0810d3c53382/icons/brex.svg",
+      "source_sha256": "dd085ab3d568da3a74a04d1eee6af8ec46baf88598fa0c47060b5f1e8367e3e2",
+      "stored_sha256": "5354b29cf85c05fd80ff528d0efd69f115f5fa04b8af3bf39d5fa44346601def",
+      "width": 196,
+      "height": 159
+    },
+    {
+      "resource": "wallet_issuer_fineco",
+      "url": "https://github.com/simple-icons/simple-icons/blob/0af835e2949a9222965522780e5e0810d3c53382/icons/fineco.svg",
+      "source_sha256": "b1f8deccfd6275b373cf2c1d0894a8ec1b236c932d4b593ededd5683293cdbcd",
+      "stored_sha256": "97488a722a64663a596aed1bedf9784927c4d5fe0f4825c26d067bc82d448eb9",
+      "width": 196,
+      "height": 57
+    },
+    {
+      "resource": "wallet_issuer_klarna",
+      "url": "https://github.com/simple-icons/simple-icons/blob/0af835e2949a9222965522780e5e0810d3c53382/icons/klarna.svg",
+      "source_sha256": "1ae8a83bce48bb43d8eeb3e478e74535004cde6f9d4a06868c819f417b1856db",
+      "stored_sha256": "bddbca932916a57ecb4c40d4f97450639a963f2fda76c91def96a713183ce031",
+      "width": 196,
+      "height": 165
+    },
+    {
+      "resource": "wallet_issuer_payoneer",
+      "url": "https://github.com/simple-icons/simple-icons/blob/0af835e2949a9222965522780e5e0810d3c53382/icons/payoneer.svg",
+      "source_sha256": "498d13f06626897bb39e0b88ca87699975c813cbf19f42195d597fa9985205ba",
+      "stored_sha256": "97501b05bb9b7462167ade9650b7bddb2da92dd0b61d55c594544f6f339b542d",
+      "width": 196,
+      "height": 182
+    },
+    {
+      "resource": "wallet_issuer_robinhood",
+      "url": "https://github.com/simple-icons/simple-icons/blob/0af835e2949a9222965522780e5e0810d3c53382/icons/robinhood.svg",
+      "source_sha256": "a9bf601ec005526625b25125d08e26bc768dfb28c13c095687c48e1bf0645a68",
+      "stored_sha256": "5a06aac27a9d18afcc8242b0332aeef92647e3b43c035bb73cb66e57b53fdf0d",
+      "width": 148,
+      "height": 196
+    },
+    {
+      "resource": "wallet_issuer_cashapp",
+      "url": "https://github.com/simple-icons/simple-icons/blob/0af835e2949a9222965522780e5e0810d3c53382/icons/cashapp.svg",
+      "source_sha256": "dd4e7f7d70ebaadc918e1f9e56bc059f6aec38c775168a564868a3150da468a9",
+      "stored_sha256": "d6a508cfa1085e0a482b32bf444e11bea74b920140294feacf32543aae049430",
+      "width": 196,
+      "height": 196
+    },
+    {
+      "resource": "wallet_issuer_venmo",
+      "url": "https://github.com/simple-icons/simple-icons/blob/0af835e2949a9222965522780e5e0810d3c53382/icons/venmo.svg",
+      "source_sha256": "1ee45e1775c0bc79ffcfd851ce895ec73cd80cbcad1ee941f930f580ef5bedc3",
+      "stored_sha256": "8f0cc0204abd38ad90a3fe2e13549d823db5c7ae2dbc3746f7d8aeff0a6bbdee",
+      "width": 196,
+      "height": 41
+    },
+    {
+      "resource": "wallet_issuer_mercadopago",
+      "url": "https://github.com/simple-icons/simple-icons/blob/0af835e2949a9222965522780e5e0810d3c53382/icons/mercadopago.svg",
+      "source_sha256": "9295b6c415bb0ce4512a5cd9cbdd273590360f440555e1790a61d5f67bdf351f",
+      "stored_sha256": "79323b2a823cb7d5e339d53533b3a9b807765033565edfb35777e6dbaaac0ca9",
+      "width": 196,
+      "height": 136
+    },
+    {
+      "resource": "wallet_issuer_picpay",
+      "url": "https://github.com/simple-icons/simple-icons/blob/0af835e2949a9222965522780e5e0810d3c53382/icons/picpay.svg",
+      "source_sha256": "5e31f7a57e0ce4ba99876689a4d82cecdfbed827739f6d8ac65655283782d44d",
+      "stored_sha256": "88c87273cc9288fac177c6565f5caacdb9078549f9968cdf2abb63471e692ddc",
+      "width": 196,
+      "height": 171
+    },
+    {
+      "resource": "wallet_issuer_coinbase",
+      "url": "https://github.com/simple-icons/simple-icons/blob/0af835e2949a9222965522780e5e0810d3c53382/icons/coinbase.svg",
+      "source_sha256": "94dd360e4a750ce3a902c8bd7c83d9db8078bf923e4a040b538d92e0967a9d4d",
+      "stored_sha256": "c2803807ac253d159f703a990e9d2cb208f8261396ae685597b581e4ee1e5c68",
+      "width": 196,
+      "height": 39
+    },
+    {
       "resource": "wallet_issuer_capitalone",
       "url": "https://upload.wikimedia.org/wikipedia/commons/9/98/Capital_One_logo.svg",
       "source_sha256": "69d918170633be70ec4c0fd57f421ad7b70c59641580a0ee77e929964a157c96",
@@ -7428,6 +8678,630 @@
       "stored_sha256": "b97278e331b9c98822f223a9f03e8446df7f9edfb3ce7ab3a832a02507b4a8b5",
       "width": 196,
       "height": 103
+    },
+    {
+      "resource": "wallet_issuer_usbank",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/c/c5/U.S._Bancorp_logo.svg",
+      "source_sha256": "9561b4a702d04a9ecacf4cd1341650df4912746a8fcae901d35036e6a60cc2a6",
+      "stored_sha256": "06e3c9863c98b2b5d095023e141c8da60e51f40061225accc74382646d43d59f",
+      "width": 196,
+      "height": 39
+    },
+    {
+      "resource": "wallet_issuer_truist",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/8/8b/Truist_Financial_logo.svg",
+      "source_sha256": "3c83ddfab516508483cbba41b0944bc618f2ac4d742473b66bb2e3b3e507e0c2",
+      "stored_sha256": "cfd07e1c320d6d167de18c38b8c97b1bdd0df50d45975c1f8fd32de483b4c62e",
+      "width": 196,
+      "height": 49
+    },
+    {
+      "resource": "wallet_issuer_ally",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/0/00/Ally_Financial.svg",
+      "source_sha256": "07db0777bf11128f5dfedbaf4176586dab84d1522c1e63ec10ad72fc0ba2a293",
+      "stored_sha256": "43b24f08370e521099478802dfde2d1f8e2c04acadd5a3399152bec23a057e1c",
+      "width": 196,
+      "height": 113
+    },
+    {
+      "resource": "wallet_issuer_chime",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/c/c8/Chime_logo.svg",
+      "source_sha256": "e0ebade3ae3438a050ee119d9be27049819ad39e18643870c3092905ec07043e",
+      "stored_sha256": "e0ebade3ae3438a050ee119d9be27049819ad39e18643870c3092905ec07043e",
+      "width": 196,
+      "height": 33
+    },
+    {
+      "resource": "wallet_issuer_desjardins",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/9/9d/Desjardins_Group_logo.svg",
+      "source_sha256": "a262df60dceadf67bfdd1fdcd8fd1fc940d332b874e227275aeaee49d878e018",
+      "stored_sha256": "a262df60dceadf67bfdd1fdcd8fd1fc940d332b874e227275aeaee49d878e018",
+      "width": 196,
+      "height": 45
+    },
+    {
+      "resource": "wallet_issuer_santander",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/b/b8/Banco_Santander_Logotipo.svg",
+      "source_sha256": "3ecfff6429bc48679ac68adebd64b31beaefa96cc9563f14f04d5600c14c1f4c",
+      "stored_sha256": "b8876c06d7e9930cc6311d2e40e3c68732e25a18ae6cfb8fcb6bed4fe5d39757",
+      "width": 196,
+      "height": 37
+    },
+    {
+      "resource": "wallet_issuer_unicredit",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/2/2a/UniCredit.svg",
+      "source_sha256": "9a76699a9b2e6ce46d6c3a11504605f106f833900e11d56001062426c8b3dc34",
+      "stored_sha256": "baf9bf721ae71b92c50511bf482e1b8d4b9d0d8b8403587d2103ef76350e3f36",
+      "width": 196,
+      "height": 33
+    },
+    {
+      "resource": "wallet_issuer_kbcbank",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/b/b9/KBC_logo.svg",
+      "source_sha256": "83908433f690e3c08ae0402a08cfad3e0c300fa62871789b2a5a06a433ebf36d",
+      "stored_sha256": "83908433f690e3c08ae0402a08cfad3e0c300fa62871789b2a5a06a433ebf36d",
+      "width": 196,
+      "height": 154
+    },
+    {
+      "resource": "wallet_issuer_bnz",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/6/62/Bank_of_New_Zealand_logo.svg",
+      "source_sha256": "5d4e66ba68512a4ec7dfc205eef3f686e65e899bf920e96fc16692ae8217e821",
+      "stored_sha256": "1f74cd211d362925ad64259b1524ab4321e92bec5e6bc5ff4b4fb4589c688f84",
+      "width": 196,
+      "height": 98
+    },
+    {
+      "resource": "wallet_issuer_asbbank",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/b/bd/ASB_Bank_Logo.svg",
+      "source_sha256": "4291109abdaf404d96428748e9e6a4e57b08c9f6d152f0c18a374c67094d9916",
+      "stored_sha256": "4291109abdaf404d96428748e9e6a4e57b08c9f6d152f0c18a374c67094d9916",
+      "width": 196,
+      "height": 50
+    },
+    {
+      "resource": "wallet_issuer_bdo",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/4/49/BDO_Unibank_%28logo%29.svg",
+      "source_sha256": "527a77daad3806cf74568aee4a0f00c1afa9cd92f1b60a9ad03e0d8292a87d04",
+      "stored_sha256": "527a77daad3806cf74568aee4a0f00c1afa9cd92f1b60a9ad03e0d8292a87d04",
+      "width": 196,
+      "height": 71
+    },
+    {
+      "resource": "wallet_issuer_itau",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/8/8a/Banco_Ita%C3%BA_logo.svg",
+      "source_sha256": "7be0e7040de32da439231a650d26475a7eb7933c58420ad89cf0c6e41d41d128",
+      "stored_sha256": "7be0e7040de32da439231a650d26475a7eb7933c58420ad89cf0c6e41d41d128",
+      "width": 194,
+      "height": 196
+    },
+    {
+      "resource": "wallet_issuer_bradesco",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/8/8a/Banco_Bradesco_logo.svg",
+      "source_sha256": "b8788eec67d2116dcd47a33cb3a1ee0cfe6478fc32ef9df32c082c46217bc705",
+      "stored_sha256": "6b6ec153edba656060b4f8d61bc29f25992ebbadb87956a312c532eeff540c16",
+      "width": 196,
+      "height": 40
+    },
+    {
+      "resource": "wallet_issuer_ziraat",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/f/ff/Ziraat_Bankas%C4%B1_logo.svg",
+      "source_sha256": "b60d944bc9640dcd1383c5d8f0ad6c2816b8661865120e48c93f5f4abf897cb7",
+      "stored_sha256": "40d8e47816bf3b4e27986dec7edb629c0ef5f787796c4f612f05eae9865258d2",
+      "width": 196,
+      "height": 45
+    },
+    {
+      "resource": "wallet_issuer_alrajhi",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/f/f1/Al_Rajhi_Bank_Logo.svg",
+      "source_sha256": "86007a06ce68936a8f7b7cf4081e559b21b26269859d15972cd778d0b9e1b499",
+      "stored_sha256": "0ee6cee251ea9c904343d8685052a65cb7593bbe25abba12cd1d7d53e058dcdd",
+      "width": 196,
+      "height": 73
+    },
+    {
+      "resource": "wallet_issuer_zabank",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/e/e5/ZA_Bank_logo.svg",
+      "source_sha256": "15acf98704db23b9573475f8f41ebc08ebe28568d256bb543f7a835a70e53b78",
+      "stored_sha256": "15acf98704db23b9573475f8f41ebc08ebe28568d256bb543f7a835a70e53b78",
+      "width": 196,
+      "height": 196
+    },
+    {
+      "resource": "wallet_issuer_moxbank",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/3/3a/Mox_logo.svg",
+      "source_sha256": "fce80bdfea33617e54bfb5a8fbd1e3eebae78da9d12abc79fc8c5948a1c33ba4",
+      "stored_sha256": "fce80bdfea33617e54bfb5a8fbd1e3eebae78da9d12abc79fc8c5948a1c33ba4",
+      "width": 196,
+      "height": 59
+    },
+    {
+      "resource": "wallet_issuer_pnc",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/7/7d/PNC_logo.svg",
+      "source_sha256": "e4a309c78bd0a4b77c72478d64d3e4709ba90a7f543443b938c18c97981e3b8b",
+      "stored_sha256": "e4a309c78bd0a4b77c72478d64d3e4709ba90a7f543443b938c18c97981e3b8b",
+      "width": 196,
+      "height": 62
+    },
+    {
+      "resource": "wallet_issuer_citizensbank",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/9/9c/Citizens_Financial_Group_logo.svg",
+      "source_sha256": "2fc1db018fa1f6c7c42c6087813ac1b076717a16702445da688b2f0e85279104",
+      "stored_sha256": "f7535124b606a33956c3d643c050cdd48eb612b0b7f108ae5dbf09b903ab0413",
+      "width": 196,
+      "height": 46
+    },
+    {
+      "resource": "wallet_issuer_fifththird",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/b/b9/Fifth_Third_Bank_logo_%282007%2C_horizontal%29.svg",
+      "source_sha256": "ad28fdad63b31d15290b466038144b434ff0b27e2feeb69b5154f2e8f561ad35",
+      "stored_sha256": "ad28fdad63b31d15290b466038144b434ff0b27e2feeb69b5154f2e8f561ad35",
+      "width": 196,
+      "height": 30
+    },
+    {
+      "resource": "wallet_issuer_navyfederal",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/3/3c/Navy_Federal_Credit_Union_Logo.svg",
+      "source_sha256": "67343e3d78de1d721c51124ea2cffc033cd0af7067cfb19454b681520de5a6bb",
+      "stored_sha256": "67343e3d78de1d721c51124ea2cffc033cd0af7067cfb19454b681520de5a6bb",
+      "width": 196,
+      "height": 117
+    },
+    {
+      "resource": "wallet_issuer_synchrony",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/2/22/Synchrony_Financial_logo.svg",
+      "source_sha256": "cf478ff64fe1524a361b828f258de2eb4d86be4dce670328e4eac4beb45f1eb3",
+      "stored_sha256": "bd0e92c5e53e16f17fb43e4468fac99e17cf31c2b7d2860ba51dd7f518a7e7f9",
+      "width": 196,
+      "height": 45
+    },
+    {
+      "resource": "wallet_issuer_tangerine",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/9/9b/Tangerine_Bank_logo.svg",
+      "source_sha256": "7a050a91369440bbe49a8494d95fae79a91a183919ef4ffb3a9ea9b4ef2efc96",
+      "stored_sha256": "3ff2357196809a11484a2cd1ff99635575229390090cf833ab64bcda984407ad",
+      "width": 196,
+      "height": 44
+    },
+    {
+      "resource": "wallet_issuer_simplii",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/b/bb/Simplii_Financial_logo.svg",
+      "source_sha256": "8e6c733a9212bff06b50d4d702051dc50490f300cb37338342be4cb3bdb70b37",
+      "stored_sha256": "8e6c733a9212bff06b50d4d702051dc50490f300cb37338342be4cb3bdb70b37",
+      "width": 196,
+      "height": 31
+    },
+    {
+      "resource": "wallet_issuer_lloydsbank",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/6/65/Lloyds_2024_wordmark.svg",
+      "source_sha256": "2a92643efe71f1af9c015229cee9073c3ddae9b088381f42b0c211c0a89f15c7",
+      "stored_sha256": "2a92643efe71f1af9c015229cee9073c3ddae9b088381f42b0c211c0a89f15c7",
+      "width": 196,
+      "height": 42
+    },
+    {
+      "resource": "wallet_issuer_bbva",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/0/05/BBVA_2019.svg",
+      "source_sha256": "f00cdc131eef247d273c5cb0f02eb272dbc5df51b3f3ab4c4d6dc068e81b7acd",
+      "stored_sha256": "f00cdc131eef247d273c5cb0f02eb272dbc5df51b3f3ab4c4d6dc068e81b7acd",
+      "width": 196,
+      "height": 61
+    },
+    {
+      "resource": "wallet_issuer_ing",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/4/4e/ING_Group_%28wordmark%29.svg",
+      "source_sha256": "d7f437248ac8174e2eb61cd72a067ad7c261db320b7cbca7fc69ab38a154e8f4",
+      "stored_sha256": "d7f437248ac8174e2eb61cd72a067ad7c261db320b7cbca7fc69ab38a154e8f4",
+      "width": 196,
+      "height": 69
+    },
+    {
+      "resource": "wallet_issuer_intesasanpaolo",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/5/51/Intesa_Sanpaolo_logo.svg",
+      "source_sha256": "5b204a21ce98d32169cd28161f7ade2d7453ca55c08f76d94e6a81aa55e14007",
+      "stored_sha256": "5b204a21ce98d32169cd28161f7ade2d7453ca55c08f76d94e6a81aa55e14007",
+      "width": 196,
+      "height": 25
+    },
+    {
+      "resource": "wallet_issuer_caixabank",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/2/2f/Logo_CaixaBank.svg",
+      "source_sha256": "800cd1357bd75733f9296d65813ed5632f2bff0ad516c2f5628c3c57df72abad",
+      "stored_sha256": "800cd1357bd75733f9296d65813ed5632f2bff0ad516c2f5628c3c57df72abad",
+      "width": 196,
+      "height": 43
+    },
+    {
+      "resource": "wallet_issuer_bankinter",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/a/a5/Bankinter.svg",
+      "source_sha256": "2434c0809eeddabd48fc5466064dc262aae0ce362fbb0f043a21c44286779d40",
+      "stored_sha256": "2434c0809eeddabd48fc5466064dc262aae0ce362fbb0f043a21c44286779d40",
+      "width": 196,
+      "height": 33
+    },
+    {
+      "resource": "wallet_issuer_nordea",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/a/a3/Nordea_logo.svg",
+      "source_sha256": "bb3f7c0589799ffcf47dd4ac3d5f6c2d44f198a0041a34152ce95671e299b41a",
+      "stored_sha256": "bb3f7c0589799ffcf47dd4ac3d5f6c2d44f198a0041a34152ce95671e299b41a",
+      "width": 196,
+      "height": 45
+    },
+    {
+      "resource": "wallet_issuer_danskebank",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/9/9f/Danske_Bank_logo.svg",
+      "source_sha256": "bc7738e45046cf63ae4f787d3b15392115166bbc7c092a91658e2c10900f6b54",
+      "stored_sha256": "bc7738e45046cf63ae4f787d3b15392115166bbc7c092a91658e2c10900f6b54",
+      "width": 196,
+      "height": 33
+    },
+    {
+      "resource": "wallet_issuer_dnb",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/f/f5/DNB_ASA_logo.svg",
+      "source_sha256": "f95b99d46348ff267b40ba98a2948784000310c279972fb93d0c66185ed8fbcd",
+      "stored_sha256": "a4603ec69b2befad0b6f05ae04e886a3a1b5318095f749e4b27b20e3af2bdc6e",
+      "width": 196,
+      "height": 102
+    },
+    {
+      "resource": "wallet_issuer_erstebank",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/c/c9/Erste_Group_logo.svg",
+      "source_sha256": "93db9325e56f0c2c4aa237af22a3be23adea2695f91a6c1c8ef079b1647e96bf",
+      "stored_sha256": "93db9325e56f0c2c4aa237af22a3be23adea2695f91a6c1c8ef079b1647e96bf",
+      "width": 196,
+      "height": 59
+    },
+    {
+      "resource": "wallet_issuer_belfius",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/7/75/Belfius.svg",
+      "source_sha256": "7447eace360197fb72d4e033c3c3132fb91bd82a97d0b4737a06402dbea41f82",
+      "stored_sha256": "b65de49f1dc972f1927412dc6378eeac4c66e130dca05242b06b5124bf016476",
+      "width": 196,
+      "height": 45
+    },
+    {
+      "resource": "wallet_issuer_virginmoney",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/7/7f/Virgin_Money_logo.svg",
+      "source_sha256": "722f637cc6a5fc61021ba27b22f4d0e54cb9f899724803b249d06f0729e95d44",
+      "stored_sha256": "722f637cc6a5fc61021ba27b22f4d0e54cb9f899724803b249d06f0729e95d44",
+      "width": 196,
+      "height": 88
+    },
+    {
+      "resource": "wallet_issuer_tsbuk",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/9/9e/TSB_logo.svg",
+      "source_sha256": "32e30906bc7cbfb9801bd4cdfb27a0be7b5384eaa1e8c91c5cf77ae40a9c71c2",
+      "stored_sha256": "d62302fd7946a679a851a57074700d87ce2f529517285bb73d7df73d1ce24fa7",
+      "width": 196,
+      "height": 74
+    },
+    {
+      "resource": "wallet_issuer_bankofscotland",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/b/bf/Bank_of_Scotland_logo.svg",
+      "source_sha256": "fac5ccb306891682c430c8abeef1068c35342a1a345431d9cfb6fd41cd60c6f3",
+      "stored_sha256": "81ce3c2d22ec26a82839b7c9ac0a9fd8e3711b4cad38dda7af9729afcccee9b2",
+      "width": 196,
+      "height": 18
+    },
+    {
+      "resource": "wallet_issuer_cic",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/f/f0/CIC_logo.svg",
+      "source_sha256": "02c4da86a2531d119fad8a5b23050dd9c7a6a3be08345adb9240fe16cf8bf7d2",
+      "stored_sha256": "f13045c718668bd7704065b95cee66e348b70b932626165400238c9064dc9c3a",
+      "width": 196,
+      "height": 100
+    },
+    {
+      "resource": "wallet_issuer_creditmutuel",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/3/37/Logo_Cr%C3%A9dit_Mutuel.svg",
+      "source_sha256": "e30827284937742fe5959fad2117a6aa1a13acef4b3cf0af472bf09fbe99315b",
+      "stored_sha256": "e30827284937742fe5959fad2117a6aa1a13acef4b3cf0af472bf09fbe99315b",
+      "width": 196,
+      "height": 46
+    },
+    {
+      "resource": "wallet_issuer_labanquepostale",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/d/d4/Logo_La_Banque_postale_2022.svg",
+      "source_sha256": "522f111f60e5838618f36206cb9d692e72467ec5b764a7a87f9050b77f0bf0ed",
+      "stored_sha256": "522f111f60e5838618f36206cb9d692e72467ec5b764a7a87f9050b77f0bf0ed",
+      "width": 196,
+      "height": 137
+    },
+    {
+      "resource": "wallet_issuer_dkb",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/7/79/DKB_Logo.svg",
+      "source_sha256": "3ade4ff5d4239cbd5f336fa0bd3a5da713f6adffb018f66325fcbe1201af8a1c",
+      "stored_sha256": "4b4155ef2368b4bf9b50c0912952dc61382a2ddfc24701cb2e95e6f106e8d0e5",
+      "width": 196,
+      "height": 145
+    },
+    {
+      "resource": "wallet_issuer_comdirect",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/b/b6/Comdirect_Bank_AG_Logo.svg",
+      "source_sha256": "bc664b47be834f626fc9cc6dd7fc28216eab831e7e24a452d9375acfdfbe6437",
+      "stored_sha256": "c04650c00a9130c7037b21bb1e46aca727345ccaa4dc3d74ec0140fd7e703e21",
+      "width": 196,
+      "height": 36
+    },
+    {
+      "resource": "wallet_issuer_zkb",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/6/60/Z%C3%BCrcher_Kantonalbank_logo.svg",
+      "source_sha256": "e6ed47177063f109a8d860cd08d65eb7c7888159d8709e1a2482e55f060a06fe",
+      "stored_sha256": "e6ed47177063f109a8d860cd08d65eb7c7888159d8709e1a2482e55f060a06fe",
+      "width": 196,
+      "height": 49
+    },
+    {
+      "resource": "wallet_issuer_pkobp",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/2/23/PKO_Bank_Polski_logo.svg",
+      "source_sha256": "a453f1b95d5335a40e0b5624fb64cccb6ca58d9f8cd0206f6e29a6962f700e2f",
+      "stored_sha256": "91d4314c84d93a58b4a2b5e46f0b6210969ae6bec37eb643e5eab05b8848ca63",
+      "width": 159,
+      "height": 196
+    },
+    {
+      "resource": "wallet_issuer_otpbank",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/0/0d/OTP_Bank_logo.svg",
+      "source_sha256": "fa0a50edf0248fad439c50769aa7f5c0b7e4a6ae09cdd320b0f6974213b43e1a",
+      "stored_sha256": "2e928ab032f5a61f582c29d7038b905f80a811fb221bf5deb5fa2af8a1f7557f",
+      "width": 196,
+      "height": 46
+    },
+    {
+      "resource": "wallet_issuer_japanpostbank",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/3/32/Japan_Post_Bank_Logo.svg",
+      "source_sha256": "6e4b9131fa8fecd36da07363cff2d976a5e35eb16ae81493a2adb431e55c7d78",
+      "stored_sha256": "852c25ded2f2ef054f8ea94345d6e11ca2558f57bf99d9cf2dcf6731a8b1e74c",
+      "width": 196,
+      "height": 35
+    },
+    {
+      "resource": "wallet_issuer_resonabank",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/d/d3/Resona_Bank_logo.svg",
+      "source_sha256": "961fed03041db58f57f0665537a7268c28d19f84d3ff6fd27998c9c916a4bd52",
+      "stored_sha256": "e8f0c67b0dc5c46ac40df244c30b9aedd844b697b8d369841a59bb06b6014f9e",
+      "width": 196,
+      "height": 51
+    },
+    {
+      "resource": "wallet_issuer_sbisumishin",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/2/2a/SBI_Sumishin_Net_Bank_logo.svg",
+      "source_sha256": "ba2d3a0d01fd416d5bf54d39f8c82be23f673fff0b3cf7fba7b5b0a637f36e78",
+      "stored_sha256": "ec04389be6e8b36616bf27afc90328c769bd77eb7bed038421039ecc635e6ec7",
+      "width": 196,
+      "height": 33
+    },
+    {
+      "resource": "wallet_issuer_sonybank",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/c/cc/Sony_Bank_logo.svg",
+      "source_sha256": "afd466646414a2a2e75502f5f0c931fa5ed4d89811ce023403efa036b8419966",
+      "stored_sha256": "2cd8128a6676cad5240ce061663cf218ca6edcd37321aa964ca1a06c644514d3",
+      "width": 196,
+      "height": 54
+    },
+    {
+      "resource": "wallet_issuer_sevenbank",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/9/94/Seven_Bank_logo.svg",
+      "source_sha256": "8a652114a13337841eed81dd5923c0847712cf9f6bf123034b7d0b03db71912e",
+      "stored_sha256": "8a652114a13337841eed81dd5923c0847712cf9f6bf123034b7d0b03db71912e",
+      "width": 196,
+      "height": 53
+    },
+    {
+      "resource": "wallet_issuer_aeonbank",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/f/f1/Aeon_Bank_logo.svg",
+      "source_sha256": "6b6fb4be6e9cb5c2547c92954cf921a360423332a78a7a360958904d27a16412",
+      "stored_sha256": "6b6fb4be6e9cb5c2547c92954cf921a360423332a78a7a360958904d27a16412",
+      "width": 196,
+      "height": 40
+    },
+    {
+      "resource": "wallet_issuer_paypaybank",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/1/1c/PayPay_Bank_logo.svg",
+      "source_sha256": "ea0d3e3a19e27eb5ca4600865c27af504db73c7c48f3ee699e332de20cfd7dca",
+      "stored_sha256": "855d75a81e74f51d9c287890767ef013b11f46bb8d68911c9a6c16de6793ccec",
+      "width": 196,
+      "height": 40
+    },
+    {
+      "resource": "wallet_issuer_kakaobank",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/4/48/KakaoBank_logo.svg",
+      "source_sha256": "49bce1fcad51e3c23812fd66338914ff9a1739c90e6da43c07ac3c28d632cbb8",
+      "stored_sha256": "49bce1fcad51e3c23812fd66338914ff9a1739c90e6da43c07ac3c28d632cbb8",
+      "width": 196,
+      "height": 46
+    },
+    {
+      "resource": "wallet_issuer_kiwibank",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/e/ea/Kiwibank_Logo.svg",
+      "source_sha256": "e9bf0a66a130663a1c56265e8ca7ccad7699dba5833a58328f41bbcbb2efb746",
+      "stored_sha256": "e9bf0a66a130663a1c56265e8ca7ccad7699dba5833a58328f41bbcbb2efb746",
+      "width": 196,
+      "height": 196
+    },
+    {
+      "resource": "wallet_issuer_rhb",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/a/a3/RHB_Logo.svg",
+      "source_sha256": "ac236272a76f921d96e87febfa6ca4f805e46ce9ff52d1511de2e3d9d1bf8f4f",
+      "stored_sha256": "ac236272a76f921d96e87febfa6ca4f805e46ce9ff52d1511de2e3d9d1bf8f4f",
+      "width": 196,
+      "height": 66
+    },
+    {
+      "resource": "wallet_issuer_cimb",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/8/8f/CIMB_Group_Logo.svg",
+      "source_sha256": "a9242a909a95b7cf0a2b3811c1a11989a679eefda003c2c24e4f810acf38f9fc",
+      "stored_sha256": "5750bacfe7bb5dd3d879e933706ccbbbeb5bd6f6b3928dd0bcd0c5ba993a7da5",
+      "width": 196,
+      "height": 31
+    },
+    {
+      "resource": "wallet_issuer_hongleong",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/5/5f/Hong_Leong_Bank.svg",
+      "source_sha256": "921b049f454dc0c6f75cd89fed482ad4c5f9c556ab25d76ba402fe5799656c98",
+      "stored_sha256": "2ddb7ab7a8cd21a4fd89e834cb519eb8f8365af0934ebe41623c72ac96fa5237",
+      "width": 196,
+      "height": 42
+    },
+    {
+      "resource": "wallet_issuer_kasikornbank",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/9/97/Kasikornbank_Logo.svg",
+      "source_sha256": "e4e8126cc4ea071b088f5baa9fdc87b63f50f23ae2da6da03f53de7382946e62",
+      "stored_sha256": "4b5a6a11768a8b5da02693db5d17e336e51a47956ae6cf9a597052b8ae1e46f5",
+      "width": 196,
+      "height": 182
+    },
+    {
+      "resource": "wallet_issuer_scbth",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/f/f5/Siam_Commercial_Bank_Logo.svg",
+      "source_sha256": "f5dc7dff2d23eaef5cc87923023abdb6ad92ed4f7191fa179d0d0c2f2908ed18",
+      "stored_sha256": "7cd3adbd724805313c5260f1e543454831873db12f1060f27bfeca4a1b442c29",
+      "width": 196,
+      "height": 64
+    },
+    {
+      "resource": "wallet_issuer_bca",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/5/5c/Bank_Central_Asia.svg",
+      "source_sha256": "9a04b2510c389bf684b1b20d1d18a161cd12b127e87332f32df64099fa8f63b0",
+      "stored_sha256": "14e545fa50334eb4570a19d3c04ae8619f6cdc3dd13394482e20ef485be43731",
+      "width": 196,
+      "height": 64
+    },
+    {
+      "resource": "wallet_issuer_mandiri",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/a/ad/Bank_Mandiri_logo_2016.svg",
+      "source_sha256": "83af03fc3771a02113160d6e874140e11ffa6f826b8112d808a371fe41a26796",
+      "stored_sha256": "83af03fc3771a02113160d6e874140e11ffa6f826b8112d808a371fe41a26796",
+      "width": 196,
+      "height": 60
+    },
+    {
+      "resource": "wallet_issuer_bri",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/6/68/BANK_BRI_logo.svg",
+      "source_sha256": "494a0fd62651496b6ee7e168f671270cb19317e427a7baed96468966a9853870",
+      "stored_sha256": "494a0fd62651496b6ee7e168f671270cb19317e427a7baed96468966a9853870",
+      "width": 196,
+      "height": 49
+    },
+    {
+      "resource": "wallet_issuer_bni",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/f/f0/Bank_Negara_Indonesia_logo_%282004%29.svg",
+      "source_sha256": "be01bba3f18303a72b7f75cea511e437868fbdcbc31220f9af9ae13617e89c91",
+      "stored_sha256": "be01bba3f18303a72b7f75cea511e437868fbdcbc31220f9af9ae13617e89c91",
+      "width": 196,
+      "height": 60
+    },
+    {
+      "resource": "wallet_issuer_bancodobrasil",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/f/fb/Banco_do_Brasil_logo.svg",
+      "source_sha256": "063efe3954298cdd65d6c014e80eebf9c26766ebcc14c8d9e9a7a43ef62e7163",
+      "stored_sha256": "063efe3954298cdd65d6c014e80eebf9c26766ebcc14c8d9e9a7a43ef62e7163",
+      "width": 196,
+      "height": 37
+    },
+    {
+      "resource": "wallet_issuer_banorte",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/a/ad/Banorte_logo.svg",
+      "source_sha256": "3fe5c7710138a587a66cdfc15126d9d805c18f88d12d131025cf2f856f4aaa5e",
+      "stored_sha256": "3fe5c7710138a587a66cdfc15126d9d805c18f88d12d131025cf2f856f4aaa5e",
+      "width": 196,
+      "height": 32
+    },
+    {
+      "resource": "wallet_issuer_banamex",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/9/92/Citibanamex_logo.svg",
+      "source_sha256": "f2a2c5695f8bbd639b5f4f26adfebff9809c39b0e31288987a4fe4f76d16b2af",
+      "stored_sha256": "f2a2c5695f8bbd639b5f4f26adfebff9809c39b0e31288987a4fe4f76d16b2af",
+      "width": 196,
+      "height": 33
+    },
+    {
+      "resource": "wallet_issuer_vtb",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/7/7c/VTB_Logo_2018.svg",
+      "source_sha256": "dd1b7e9a6ce28c7be024f3bf6407983179bd1d7d7bf6bf0ddd53c2dc30afecee",
+      "stored_sha256": "0fd721eda3b997c04cab9014f5e35a89965321ae9a59f66469c128b524219420",
+      "width": 196,
+      "height": 73
+    },
+    {
+      "resource": "wallet_issuer_alfabank",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/7/77/Alfa-Bank.svg",
+      "source_sha256": "4655d08c6bc9cfe68fb7c5a661138ef55dc8358904f730b70daa25db5fcf0e39",
+      "stored_sha256": "4655d08c6bc9cfe68fb7c5a661138ef55dc8358904f730b70daa25db5fcf0e39",
+      "width": 196,
+      "height": 72
+    },
+    {
+      "resource": "wallet_issuer_absa",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/a/ae/Absa_Logo.svg",
+      "source_sha256": "7b0a0ec43befbda3c63eb652a0336aa0783f2fc988f968140329623bf4da89c6",
+      "stored_sha256": "7b0a0ec43befbda3c63eb652a0336aa0783f2fc988f968140329623bf4da89c6",
+      "width": 196,
+      "height": 196
+    },
+    {
+      "resource": "wallet_issuer_capitec",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/f/f2/Capitec_Bank_logo.svg",
+      "source_sha256": "3b65c67c5fea7b2b316e3eca2c1ef52bd57fb410d72aa475b0306afea5928991",
+      "stored_sha256": "bbec6efd3269c0ce503140daa8951e486a62317961c7e855fbe65f9b8d838de2",
+      "width": 196,
+      "height": 36
+    },
+    {
+      "resource": "wallet_issuer_isbank",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/2/24/T%C3%BCrkiye_%C4%B0%C5%9F_Bankas%C4%B1_logo.svg",
+      "source_sha256": "6cd653d9de3b29a808db2bc85f1fa9cd3502ff028ce4abe842a4882c59b5d22e",
+      "stored_sha256": "6cd653d9de3b29a808db2bc85f1fa9cd3502ff028ce4abe842a4882c59b5d22e",
+      "width": 196,
+      "height": 64
+    },
+    {
+      "resource": "wallet_issuer_akbank",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/7/7b/Akbank_logo.svg",
+      "source_sha256": "563a969bde9da700a70f22577f6eec6b84c79cd6bb82894f00a90ad1c66e606b",
+      "stored_sha256": "563a969bde9da700a70f22577f6eec6b84c79cd6bb82894f00a90ad1c66e606b",
+      "width": 196,
+      "height": 25
+    },
+    {
+      "resource": "wallet_issuer_halkbank",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/3/39/Halkbank_logo.svg",
+      "source_sha256": "44cd5927d3f66cf10affda8e57ae0aca2a309e3cafd651aed56f8c2ba9659599",
+      "stored_sha256": "f9aff69e2b574e3b72d11624a777e883426ba03b340b208e5c001bdf7a342191",
+      "width": 196,
+      "height": 41
+    },
+    {
+      "resource": "wallet_issuer_garantibbva",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/f/fd/Garanti_BBVA_2019.svg",
+      "source_sha256": "227a7913aff14831f4a5e393c3b7b2ba09cd83d29bd4efaa272ae7c73503d47a",
+      "stored_sha256": "39b812ffd34fa31e0367125fcb7e8bef8cd48f0a30bb146919721c4092689866",
+      "width": 196,
+      "height": 38
+    },
+    {
+      "resource": "wallet_issuer_snb",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/6/62/Saudi_National_Bank_Logo.svg",
+      "source_sha256": "70299018e458c4e7d3a7587d9904a106400a2e2917f71d1b43203461c6892aa2",
+      "stored_sha256": "8721555ccd15682c5bb1933b555adf35334e06aa795a5efef06781069081be4a",
+      "width": 196,
+      "height": 54
+    },
+    {
+      "resource": "wallet_issuer_riyadbank",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/b/be/Riyad_Bank_logo.svg",
+      "source_sha256": "bd85d45fc8f0fb20a676b1c294ea6e6214e681f85950d928484a55cc4a4d463b",
+      "stored_sha256": "bd85d45fc8f0fb20a676b1c294ea6e6214e681f85950d928484a55cc4a4d463b",
+      "width": 196,
+      "height": 62
+    },
+    {
+      "resource": "wallet_issuer_bankhapoalim",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/2/2a/Bank_Hapoalim_logo.svg",
+      "source_sha256": "a53c220ba7bf0acb959078ab5558806a526176b3939308a04e3b42032bf0b8f5",
+      "stored_sha256": "a53c220ba7bf0acb959078ab5558806a526176b3939308a04e3b42032bf0b8f5",
+      "width": 196,
+      "height": 33
     },
     {
       "resource": "wallet_network_visa",
@@ -7487,7 +9361,7 @@
     }
   ],
   "excluded": [],
-  "issuer_count": 374,
+  "issuer_count": 461,
   "network_count": 7,
-  "resource_bytes": 4716366
+  "resource_bytes": 5434830
 }

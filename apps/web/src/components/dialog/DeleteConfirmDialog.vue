@@ -98,25 +98,16 @@ watch(isLocked, (locked) => {
 <style scoped>
 .delete-confirm-content {
   /* 亮色模式配置变量 */
-  --del-title-color: #d46b08;
-  --del-card-bg: #f8fafc;
-  --del-label-color: #64748b;
-  --del-value-color: #1e293b;
-  --del-warning-text: #ef4444;
+  --del-title-color: #8f5c1e;
+  --del-card-bg: #eef2f6;
+  --del-label-color: #5c6675;
+  --del-value-color: #1f2937;
+  --del-warning-text: #b04444;
   
   display: flex;
   flex-direction: column;
   gap: 18px;
   padding: 8px 4px;
-}
-
-/* 适配暗色模式变量 */
-:global(.dark) .delete-confirm-content {
-  --del-title-color: #f1c40f;
-  --del-card-bg: rgba(255, 255, 255, 0.02);
-  --del-label-color: #9aa5b1;
-  --del-value-color: #f1f2f6;
-  --del-warning-text: #ff0844;
 }
 
 .confirm-header {
@@ -185,5 +176,15 @@ watch(isLocked, (locked) => {
 
 :deep(.el-dialog__header) {
   display: none;
+}
+</style>
+
+<style>
+html.dark .delete-confirm-content {
+  --del-title-color: #f1c40f;
+  --del-card-bg: rgba(255, 255, 255, 0.02);
+  --del-label-color: #9aa5b1;
+  --del-value-color: #f1f2f6;
+  --del-warning-text: #ff0844;
 }
 </style>

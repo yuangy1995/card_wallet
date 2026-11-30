@@ -30,7 +30,7 @@ final class BrandingContractTests: XCTestCase {
     }
     @MainActor
     func testAllBundledArtworkLoadsAndKeepsItsSize() throws {
-        XCTAssertEqual(WalletLogoCatalog.shared.entries.count, 374)
+        XCTAssertEqual(WalletLogoCatalog.shared.entries.count, 461)
         for issuer in WalletLogoCatalog.shared.entries {
             for suffix in ["", "_card"] {
                 try autoreleasepool {

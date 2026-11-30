@@ -5219,6 +5219,102 @@
           }
         }
       }
+    },
+    "已安全锁定": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已安全鎖定"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Locked securely"
+          }
+        }
+      }
+    },
+    "使用 Touch ID 解锁": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用 Touch ID 解鎖"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unlock with Touch ID"
+          }
+        }
+      }
+    },
+    "改用密码解锁": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "改用密碼解鎖"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use password instead"
+          }
+        }
+      }
+    },
+    "正在等待 Touch ID 验证…": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在等待 Touch ID 驗證…"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Waiting for Touch ID…"
+          }
+        }
+      }
+    },
+    "轻触 Touch ID 传感器或点击下方按钮解锁": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "輕觸 Touch ID 感測器或點擊下方按鈕解鎖"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Touch the Touch ID sensor or click below to unlock"
+          }
+        }
+      }
+    },
+    "验证未完成，可重试 Touch ID 或改用密码解锁。": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "驗證未完成，可重試 Touch ID 或改用密碼解鎖。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verification was not completed. Try Touch ID again or unlock with your password."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

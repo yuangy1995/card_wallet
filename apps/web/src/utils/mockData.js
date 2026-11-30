@@ -13,9 +13,9 @@ const COMMON_COUNTRIES = [
 ]
 
 const BANKS_BY_COUNTRY = {
-  中国: ['工商银行', '建设银行', '农业银行', '中国银行', '招商银行', '交通银行', '中信银行', '浦发银行', '广发银行', '平安银行'],
-  香港特别行政区: ['汇丰银行', '渣打银行', '恒生银行', '东亚银行', '星展银行', '众安银行', '招商永隆银行'],
-  美国: ['美国银行', '摩根大通银行', '花旗银行', '汇丰银行'],
+  中国: ['工商银行', '建设银行', '农业银行', '中国银行', '招商银行', '交通银行', '邮储银行', '中信银行', '光大银行', '兴业银行', '民生银行', '浦发银行', '广发银行', '平安银行'],
+  香港特别行政区: ['汇丰银行', '渣打银行', '恒生银行', '中银香港', '东亚银行', '星展银行', '众安银行', 'Mox Bank', '招商永隆银行'],
+  美国: ['美国银行', '摩根大通银行', '花旗银行', '富国银行', 'Capital One', '美国运通', 'Discover Bank', '汇丰银行'],
   英国: ['汇丰银行', '渣打银行', '花旗银行'],
   新加坡: ['星展银行', '华侨银行', '渣打银行', '花旗银行'],
   日本: ['中国银行', '花旗银行', '汇丰银行'],
@@ -55,7 +55,9 @@ const CARD_ORGANIZATION_BINS = {
   visa: ['401288', '411111', '453201', '455673', '491678'],
   mastercard: ['510510', '520082', '531234', '545454', '555555'],
   amex: ['34', '37'],
-  jcb: ['352800', '356600', '358900']
+  jcb: ['352800', '356600', '358900'],
+  discover: ['601100', '644000', '650000'],
+  diners: ['300000', '360000', '380000']
 }
 
 const BANK_ORGANIZATION_BINS = {
@@ -193,11 +195,14 @@ const randomDate = (start, end) => {
 const roundToStep = (value, step) => Math.round(value / step) * step
 
 const getCardOrganization = (cardLevel = '') => {
-  if (cardLevel.includes('MasterCard')) return 'mastercard'
-  if (cardLevel.includes('VISA')) return 'visa'
-  if (cardLevel.includes('JCB')) return 'jcb'
-  if (cardLevel.includes('AE')) return 'amex'
-  if (cardLevel.includes('银联')) return 'unionpay'
+  const normalized = String(cardLevel).toLowerCase()
+  if (normalized.includes('银联')) return 'unionpay'
+  if (normalized.includes('mastercard')) return 'mastercard'
+  if (normalized.includes('visa')) return 'visa'
+  if (normalized.includes('jcb')) return 'jcb'
+  if (normalized.includes('ae') || normalized.includes('amex') || normalized.includes('运通')) return 'amex'
+  if (normalized.includes('discover') || normalized.includes('发现')) return 'discover'
+  if (normalized.includes('diners') || normalized.includes('大莱')) return 'diners'
   return randomPick(['unionpay', 'visa', 'mastercard'])
 }
 
@@ -231,8 +236,17 @@ const appendLuhnCheckDigit = (partialNumber) => {
   return `${partialNumber}${(10 - (sum % 10)) % 10}`
 }
 
-const generateCardNumber = (bankName, organization) => {
-  const length = organization === 'amex' ? 15 : 16
+const generateCardNumber = (bankName, organization, cardCategory = 'credit') => {
+  let length = 16
+  if (organization === 'amex') {
+    length = 15
+  } else if (organization === 'diners') {
+    length = 14
+  } else if (organization === 'unionpay') {
+    // 储蓄卡与部分银联信用卡覆盖 19 位卡号，与最新卡号长度规则对齐
+    length = randomBool(cardCategory === 'debit' ? 0.6 : 0.2) ? 19 : 16
+  }
+
   let number = getBin(bankName, organization)
 
   while (number.length < length - 1) {
@@ -251,15 +265,31 @@ const generateCVV = (organization) => {
 
 const generateValidDate = () => {
   const now = new Date()
-  const validDate = new Date(now.getFullYear() + randomInt(1, 6), randomInt(0, 11), 1)
+  const roll = Math.random()
+  let monthOffset
+  if (roll < 0.08) {
+    // 已过期卡片（过去 1~8 个月）
+    monthOffset = -randomInt(1, 8)
+  } else if (roll < 0.22) {
+    // 6 个月内即将到期卡片
+    monthOffset = randomInt(1, 5)
+  } else {
+    // 正常有效期（未来 1~6 年）
+    monthOffset = randomInt(12, 72)
+  }
+
+  const validDate = new Date(now.getFullYear(), now.getMonth() + monthOffset, 1)
   const month = String(validDate.getMonth() + 1).padStart(2, '0')
   const year = String(validDate.getFullYear()).slice(2)
   return `${month}/${year}`
 }
 
 const generateBillDates = () => {
-  const accountBillDate = randomInt(1, 28)
-  const dueDate = ((accountBillDate + randomInt(15, 25) - 1) % 28) + 1
+  // 覆盖 1~31 日，包含月末 29/30/31 日以测试跨月截断免息期规则
+  const accountBillDate = randomBool(0.18) ? randomPick([29, 30, 31]) : randomInt(1, 28)
+  const dueDate = randomBool(0.15)
+    ? randomPick([29, 30, 31])
+    : ((accountBillDate + randomInt(15, 25) - 1) % 28) + 1
 
   return {
     accountBillDate: String(accountBillDate),
@@ -276,7 +306,8 @@ const generateLimit = (cardLevel, currencyCode) => {
 
 const generateAnnualFee = (currencyCode, isQualified) => {
   if (isQualified === '3') return 0
-  if (randomBool(0.22)) return 0
+  // 未达标卡片必须为正数年费，避免 0 元年费触发未达标提醒的语义矛盾
+  if (isQualified !== '2' && randomBool(0.2)) return 0
 
   const [min, max] = ANNUAL_FEE_RANGES[currencyCode] || ANNUAL_FEE_RANGES.CNY
   const step = max >= 10000 ? 1000 : max >= 1000 ? 100 : 10
@@ -287,9 +318,15 @@ const generateAnnualFeeDate = (isQualified) => {
   if (isQualified === '3') return null
 
   const now = new Date()
-  const offsetDays = isQualified === '2'
-    ? randomInt(-20, 75)
-    : randomInt(90, 420)
+  let offsetDays
+  if (isQualified === '2') {
+    offsetDays = randomInt(-20, 75)
+  } else if (randomBool(0.22)) {
+    // 覆盖“已达标但临近 60 天需确认本周期”场景
+    offsetDays = randomInt(8, 55)
+  } else {
+    offsetDays = randomInt(90, 420)
+  }
 
   return addDays(now, offsetDays).setHours(0, 0, 0, 0)
 }
@@ -389,7 +426,7 @@ export const generateCreditCard = ({ sharedPools = new Map(), scenario = null, i
     bank,
     alias: `${bank}${level}-${type}-${String(index + 1).padStart(2, '0')}`,
     level,
-    cardNumber: generateCardNumber(bank, organization),
+    cardNumber: generateCardNumber(bank, organization, 'credit'),
     cvv: generateCVV(organization),
     valid: generateValidDate(),
     limit: generateLimit(level, type),
@@ -422,7 +459,7 @@ export const generateDebitCard = ({ scenario = null, index = 0 } = {}) => {
     bank,
     alias: `${bank}储蓄卡-${type}-${String(index + 1).padStart(2, '0')}`,
     level,
-    cardNumber: generateCardNumber(bank, organization),
+    cardNumber: generateCardNumber(bank, organization, 'debit'),
     cvv: generateCVV(organization),
     valid: generateValidDate(),
     limit: null,

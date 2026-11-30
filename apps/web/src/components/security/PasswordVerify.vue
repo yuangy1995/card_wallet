@@ -227,8 +227,8 @@ onMounted(() => {
   left: 0;
   right: 0;
   bottom: 0;
-  background: rgba(86, 114, 190, 0.4); /* 完美融入亮色温和靛蓝科技底色 #5672be 的半透明 */
-  backdrop-filter: blur(12px);
+  background: rgba(203, 211, 222, 0.62);
+  backdrop-filter: blur(14px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -237,79 +237,81 @@ onMounted(() => {
 }
 
 .password-container {
-  background: #ffffff; /* 完美融合亮色 100% 不透明纯白色卡片 */
+  background: #f5f7f9;
   border-radius: 16px;
   padding: 40px;
   width: min(380px, calc(100vw - 32px));
   min-width: 0;
-  border: 1px solid rgba(226, 232, 240, 0.8);
-  box-shadow: 0 20px 40px rgba(15, 23, 42, 0.06);
+  border: 1px solid #d3dce6;
+  box-shadow: 0 20px 44px rgba(31, 41, 55, 0.12);
   transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .password-form h2 {
   text-align: center;
   margin-bottom: 10px;
-  color: #1e293b; /* 亮色优雅字 */
+  color: #1f2937;
   font-weight: 700;
   font-size: 22px;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.04em;
   transition: all 0.3s ease;
 }
 
 .password-form p {
   text-align: center;
-  color: #64748b;
-  margin-bottom: 30px;
+  color: #5c6675;
+  margin-bottom: 28px;
   font-size: 14px;
   transition: all 0.3s ease;
 }
 
 /* 亮色模式表单表项细节 */
 .password-form :deep(.el-input__wrapper) {
-  background-color: #f8fafc !important;
-  border: 1px solid #cbd5e1 !important;
+  background-color: #ebf0f5 !important;
+  border: 1px solid #cad4e0 !important;
   box-shadow: none !important;
-  border-radius: 6px !important;
-  transition: background-color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease !important;
+  border-radius: 8px !important;
+  transition: background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease !important;
 }
 
 .password-form :deep(.el-input__wrapper.is-focus) {
-  border-color: #00a8b4 !important; /* 100% 对应亮色极客蓝 primary 色值 */
-  box-shadow: 0 0 8px rgba(0, 168, 180, 0.25) !important;
-  background-color: #ffffff !important;
+  border-color: #2b6e78 !important;
+  box-shadow: 0 0 0 3px rgba(43, 110, 120, 0.14) !important;
+  background-color: #f8fafb !important;
 }
 
-.password-form :deep(.unlock-btn) {
-  background: #00a8b4 !important; /* 100% 对应亮色极客蓝 */
-  border: none !important;
-  box-shadow: 0 4px 10px rgba(0, 168, 180, 0.2) !important;
-  color: #ffffff !important;
+.password-container .password-form :deep(.el-button.unlock-btn) {
+  background: #2b6e78 !important;
+  border: 1px solid #2b6e78 !important;
+  box-shadow: 0 4px 12px rgba(43, 110, 120, 0.18) !important;
+  color: #f6f9fa !important;
   font-weight: 600;
-  border-radius: 6px !important;
-  transition: all 0.25s cubic-bezier(0.25, 0.8, 0.25, 1) !important;
+  border-radius: 8px !important;
+  transition: background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease !important;
 }
 
-.password-form :deep(.unlock-btn:hover) {
-  background: #008f99 !important;
-  box-shadow: 0 4px 14px rgba(0, 168, 180, 0.3) !important;
-  transform: translateY(-1px);
+.password-container .password-form :deep(.el-button.unlock-btn:hover) {
+  background: #225861 !important;
+  border-color: #225861 !important;
+  box-shadow: 0 6px 14px rgba(43, 110, 120, 0.24) !important;
+  color: #ffffff !important;
+  transform: none;
 }
 
-.password-form :deep(.platform-unlock-btn) {
+.password-container .password-form :deep(.el-button.platform-unlock-btn) {
   width: 100%;
-  border: 1px solid rgba(0, 168, 180, 0.28) !important;
-  background: rgba(0, 168, 180, 0.06) !important;
-  color: #007780 !important;
+  border: 1px solid #bfd4d8 !important;
+  background: #e6eff1 !important;
+  color: #225861 !important;
   box-shadow: none !important;
   font-weight: 600;
-  border-radius: 6px !important;
+  border-radius: 8px !important;
 }
 
-.password-form :deep(.platform-unlock-btn:hover) {
-  background: rgba(0, 168, 180, 0.12) !important;
-  border-color: rgba(0, 168, 180, 0.45) !important;
-  color: #005a61 !important;
+.password-container .password-form :deep(.el-button.platform-unlock-btn:hover) {
+  background: #dae8eb !important;
+  border-color: #98bcc3 !important;
+  color: #19454c !important;
 }
 
 .links {
@@ -319,15 +321,15 @@ onMounted(() => {
 
 .links :deep(.el-button) {
   font-weight: 500;
-  color: #00a8b4 !important;
+  color: #2b6e78 !important;
   background: transparent !important;
   border: none !important;
   box-shadow: none !important;
-  transition: all 0.3s ease;
+  transition: color 0.2s ease;
 }
 
 .links :deep(.el-button:hover) {
-  color: #008f99 !important;
+  color: #1f535b !important;
   background: transparent !important;
 }
 
@@ -380,7 +382,7 @@ onMounted(() => {
   }
 
   /* 完美复刻 primary 按钮极客渐变色 */
-  .password-form :deep(.unlock-btn) {
+  .password-container .password-form :deep(.el-button.unlock-btn) {
     border-color: rgba(0, 242, 254, 0.45) !important;
     background: linear-gradient(135deg, rgba(0, 242, 254, 0.25) 0%, rgba(218, 34, 255, 0.1) 100%) !important;
     box-shadow: none !important;
@@ -388,21 +390,21 @@ onMounted(() => {
     font-weight: 600;
   }
 
-  .password-form :deep(.unlock-btn:hover) {
+  .password-container .password-form :deep(.el-button.unlock-btn:hover) {
     border-color: var(--el-color-primary) !important; /* #00f2fe */
     background: linear-gradient(135deg, rgba(0, 242, 254, 0.4) 0%, rgba(218, 34, 255, 0.2) 100%) !important;
     box-shadow: 0 0 15px rgba(0, 242, 254, 0.4), 0 0 30px rgba(218, 34, 255, 0.15) !important;
     transform: translateY(-2px);
   }
 
-  .password-form :deep(.platform-unlock-btn) {
+  .password-container .password-form :deep(.el-button.platform-unlock-btn) {
     border-color: rgba(0, 242, 254, 0.24) !important;
     background: rgba(0, 242, 254, 0.08) !important;
     color: rgba(226, 232, 240, 0.88) !important;
     box-shadow: none !important;
   }
 
-  .password-form :deep(.platform-unlock-btn:hover) {
+  .password-container .password-form :deep(.el-button.platform-unlock-btn:hover) {
     border-color: rgba(0, 242, 254, 0.42) !important;
     background: rgba(0, 242, 254, 0.14) !important;
     color: #9ffbff !important;

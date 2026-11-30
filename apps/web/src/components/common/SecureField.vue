@@ -200,22 +200,22 @@ export default {
   align-items: center;
   gap: 10px;
   padding: 4px 8px;
-  background: rgba(241, 245, 249, 0.5);
+  background: #ecf0f5;
   border-radius: 6px;
-  border: 1px solid rgba(226, 232, 240, 0.8);
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  border: 1px solid #d7e0ea;
+  transition: all 0.2s ease;
 }
 
 .secure-field:hover {
-  background: rgba(241, 245, 249, 0.8);
-  border-color: rgba(203, 213, 225, 0.8);
+  background: #e5ebf2;
+  border-color: #c2cedb;
 }
 
 .secure-text {
   font-family: 'JetBrains Mono', 'Fira Code', 'SF Mono', Monaco, Consolas, monospace;
   font-size: 14px;
   font-weight: 600;
-  color: #334155;
+  color: #1f2937;
   letter-spacing: 0.08em;
   display: inline-block;
   transition: all 0.2s ease;
@@ -232,8 +232,8 @@ export default {
 
 .secure-text.cardNumber.is-clickable:hover {
   color: var(--el-color-primary) !important;
-  text-shadow: 0 0 10px rgba(0, 242, 254, 0.6) !important;
-  transform: scale(1.02);
+  text-shadow: none;
+  transform: scale(1.01);
 }
 
 .secure-text.cvv {

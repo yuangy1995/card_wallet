@@ -1,7 +1,7 @@
 {
-  "android_catalog_sha256": "711460e8c5c41be60f1ac0791b9bd30f6701f87b4f65f20fdf308fc5d1a8d2b1",
+  "android_catalog_sha256": "c7d605da38303cce9c5794250e970c2f13683a2f42b20a2595fd6c816e60b03d",
   "asset_revision": 3,
-  "issuer_count": 374,
+  "issuer_count": 461,
   "network_count": 7,
   "upstreams": {
     "banks": [
@@ -991,7 +991,7 @@
       "height": 196
     },
     {
-      "resource": "wallet_issuer_kbstarchina",
+      "resource": "wallet_issuer_kookmin",
       "url": "https://github.com/icongo/bank-logos/blob/ffca539a043900fbf2a4fd6a5d32f1706ae5dfd1/logos/kbstarchina-rect.svg",
       "source_sha256": "a3200b45a0e0644142361307988fa411870fc68d72782b5aa42e7b07c3fcecf8",
       "stored_sha256": "362228c5bb62e768a09f237921119bfd113bacacaa05a6af6768697f61a81cd8",
@@ -1367,7 +1367,7 @@
       "height": 196
     },
     {
-      "resource": "wallet_issuer_societegenerale",
+      "resource": "wallet_issuer_societe_generale",
       "url": "https://github.com/icongo/bank-logos/blob/ffca539a043900fbf2a4fd6a5d32f1706ae5dfd1/logos/societegenerale-rect.svg",
       "source_sha256": "69d72699c21470e365ab556e56ef13f700c52c582bfc6f3947c8e0a270153727",
       "stored_sha256": "0cd8522351a23e187ab592161bcea5c11c06fafe67d5bb96b8db7da5592a0e91",
@@ -2335,7 +2335,7 @@
       "height": 169
     },
     {
-      "resource": "wallet_issuer_cn_e82d7b98c10b",
+      "resource": "wallet_issuer_woori",
       "url": "https://github.com/icongo/bank-logos/blob/ffca539a043900fbf2a4fd6a5d32f1706ae5dfd1/other/韩国友利银行logo.svg",
       "source_sha256": "0c60ace1417dc5fc3a206b89b47842d1e32edffbdc9c2828e8e3889648152e89",
       "stored_sha256": "541caaa1bf4932885ae33230cb8e66138ec1b664bd805413d3a922074f7a2980",
@@ -2775,38 +2775,6 @@
       "height": 117
     },
     {
-      "resource": "wallet_issuer_global_korea_bank",
-      "url": "https://github.com/auraveni/global-bank-logos/blob/ad33060ca976397a9fcb46dd40c2d77bce5ce7e1/assets/bank/international-bank/korea-bank.svg",
-      "source_sha256": "646446e43a95d1494ceed0837b887997194eb82724a7504dd2f2503b301984f2",
-      "stored_sha256": "646446e43a95d1494ceed0837b887997194eb82724a7504dd2f2503b301984f2",
-      "width": 196,
-      "height": 190
-    },
-    {
-      "resource": "wallet_issuer_kookmin",
-      "url": "https://github.com/auraveni/global-bank-logos/blob/ad33060ca976397a9fcb46dd40c2d77bce5ce7e1/assets/bank/international-bank/kookmin.svg",
-      "source_sha256": "cf9ebef30343b39c12b006eb8baac55f0778c5d708ef19b39b31b17a8063ec7b",
-      "stored_sha256": "cf9ebef30343b39c12b006eb8baac55f0778c5d708ef19b39b31b17a8063ec7b",
-      "width": 196,
-      "height": 196
-    },
-    {
-      "resource": "wallet_issuer_woori",
-      "url": "https://github.com/auraveni/global-bank-logos/blob/ad33060ca976397a9fcb46dd40c2d77bce5ce7e1/assets/bank/international-bank/woori.svg",
-      "source_sha256": "48b187bf8f92ab90b5fea9eb285ffc9e8fa006c6fceb6ef192823daa1ddef290",
-      "stored_sha256": "48b187bf8f92ab90b5fea9eb285ffc9e8fa006c6fceb6ef192823daa1ddef290",
-      "width": 196,
-      "height": 196
-    },
-    {
-      "resource": "wallet_issuer_societe_generale",
-      "url": "https://github.com/auraveni/global-bank-logos/blob/ad33060ca976397a9fcb46dd40c2d77bce5ce7e1/assets/bank/international-bank/societe-generale.svg",
-      "source_sha256": "a15515c636fd7169bf11a342ea45f1d5d076fbd4e73194710e8ca752c852b40e",
-      "stored_sha256": "a15515c636fd7169bf11a342ea45f1d5d076fbd4e73194710e8ca752c852b40e",
-      "width": 196,
-      "height": 196
-    },
-    {
       "resource": "wallet_issuer_cacib",
       "url": "https://github.com/auraveni/global-bank-logos/blob/ad33060ca976397a9fcb46dd40c2d77bce5ce7e1/assets/bank/international-bank/cacib.svg",
       "source_sha256": "684d5a1d89aebbe044d54fbb2610276da58e1db2fe0a586f50a90d26573eaf46",
@@ -2991,6 +2959,110 @@
       "height": 84
     },
     {
+      "resource": "wallet_issuer_discover",
+      "url": "https://github.com/simple-icons/simple-icons/blob/0af835e2949a9222965522780e5e0810d3c53382/icons/discover.svg",
+      "source_sha256": "596b047dc15937a6bbcbbc56df973db799c228f54270b6ea1fda4efd1a995522",
+      "stored_sha256": "1f1621bebe3b5df1695c4f953b9fbdd4066c512e8060ce3e971ae1340eedf8c2",
+      "width": 196,
+      "height": 37
+    },
+    {
+      "resource": "wallet_issuer_sparkasse",
+      "url": "https://github.com/simple-icons/simple-icons/blob/0af835e2949a9222965522780e5e0810d3c53382/icons/sparkasse.svg",
+      "source_sha256": "384f0aea3be4bc46783c7ddb297d421493cdee462f46d05151b63755be5c6138",
+      "stored_sha256": "d3984992c849594c9af19b9df801696e612656fa265c64ad2ce57a3e717a688a",
+      "width": 152,
+      "height": 196
+    },
+    {
+      "resource": "wallet_issuer_rakuten",
+      "url": "https://github.com/simple-icons/simple-icons/blob/0af835e2949a9222965522780e5e0810d3c53382/icons/rakuten.svg",
+      "source_sha256": "845c61ff21c70d8db90c378fec0e762a8eda9ab9a918bf3ff6ca0b28e9604db7",
+      "stored_sha256": "6004ad3b028dea2226637f668c1bfa54178b11581fd7fd3621b7c26da968ef94",
+      "width": 185,
+      "height": 196
+    },
+    {
+      "resource": "wallet_issuer_brex",
+      "url": "https://github.com/simple-icons/simple-icons/blob/0af835e2949a9222965522780e5e0810d3c53382/icons/brex.svg",
+      "source_sha256": "dd085ab3d568da3a74a04d1eee6af8ec46baf88598fa0c47060b5f1e8367e3e2",
+      "stored_sha256": "5354b29cf85c05fd80ff528d0efd69f115f5fa04b8af3bf39d5fa44346601def",
+      "width": 196,
+      "height": 159
+    },
+    {
+      "resource": "wallet_issuer_fineco",
+      "url": "https://github.com/simple-icons/simple-icons/blob/0af835e2949a9222965522780e5e0810d3c53382/icons/fineco.svg",
+      "source_sha256": "b1f8deccfd6275b373cf2c1d0894a8ec1b236c932d4b593ededd5683293cdbcd",
+      "stored_sha256": "97488a722a64663a596aed1bedf9784927c4d5fe0f4825c26d067bc82d448eb9",
+      "width": 196,
+      "height": 57
+    },
+    {
+      "resource": "wallet_issuer_klarna",
+      "url": "https://github.com/simple-icons/simple-icons/blob/0af835e2949a9222965522780e5e0810d3c53382/icons/klarna.svg",
+      "source_sha256": "1ae8a83bce48bb43d8eeb3e478e74535004cde6f9d4a06868c819f417b1856db",
+      "stored_sha256": "bddbca932916a57ecb4c40d4f97450639a963f2fda76c91def96a713183ce031",
+      "width": 196,
+      "height": 165
+    },
+    {
+      "resource": "wallet_issuer_payoneer",
+      "url": "https://github.com/simple-icons/simple-icons/blob/0af835e2949a9222965522780e5e0810d3c53382/icons/payoneer.svg",
+      "source_sha256": "498d13f06626897bb39e0b88ca87699975c813cbf19f42195d597fa9985205ba",
+      "stored_sha256": "97501b05bb9b7462167ade9650b7bddb2da92dd0b61d55c594544f6f339b542d",
+      "width": 196,
+      "height": 182
+    },
+    {
+      "resource": "wallet_issuer_robinhood",
+      "url": "https://github.com/simple-icons/simple-icons/blob/0af835e2949a9222965522780e5e0810d3c53382/icons/robinhood.svg",
+      "source_sha256": "a9bf601ec005526625b25125d08e26bc768dfb28c13c095687c48e1bf0645a68",
+      "stored_sha256": "5a06aac27a9d18afcc8242b0332aeef92647e3b43c035bb73cb66e57b53fdf0d",
+      "width": 148,
+      "height": 196
+    },
+    {
+      "resource": "wallet_issuer_cashapp",
+      "url": "https://github.com/simple-icons/simple-icons/blob/0af835e2949a9222965522780e5e0810d3c53382/icons/cashapp.svg",
+      "source_sha256": "dd4e7f7d70ebaadc918e1f9e56bc059f6aec38c775168a564868a3150da468a9",
+      "stored_sha256": "d6a508cfa1085e0a482b32bf444e11bea74b920140294feacf32543aae049430",
+      "width": 196,
+      "height": 196
+    },
+    {
+      "resource": "wallet_issuer_venmo",
+      "url": "https://github.com/simple-icons/simple-icons/blob/0af835e2949a9222965522780e5e0810d3c53382/icons/venmo.svg",
+      "source_sha256": "1ee45e1775c0bc79ffcfd851ce895ec73cd80cbcad1ee941f930f580ef5bedc3",
+      "stored_sha256": "8f0cc0204abd38ad90a3fe2e13549d823db5c7ae2dbc3746f7d8aeff0a6bbdee",
+      "width": 196,
+      "height": 41
+    },
+    {
+      "resource": "wallet_issuer_mercadopago",
+      "url": "https://github.com/simple-icons/simple-icons/blob/0af835e2949a9222965522780e5e0810d3c53382/icons/mercadopago.svg",
+      "source_sha256": "9295b6c415bb0ce4512a5cd9cbdd273590360f440555e1790a61d5f67bdf351f",
+      "stored_sha256": "79323b2a823cb7d5e339d53533b3a9b807765033565edfb35777e6dbaaac0ca9",
+      "width": 196,
+      "height": 136
+    },
+    {
+      "resource": "wallet_issuer_picpay",
+      "url": "https://github.com/simple-icons/simple-icons/blob/0af835e2949a9222965522780e5e0810d3c53382/icons/picpay.svg",
+      "source_sha256": "5e31f7a57e0ce4ba99876689a4d82cecdfbed827739f6d8ac65655283782d44d",
+      "stored_sha256": "88c87273cc9288fac177c6565f5caacdb9078549f9968cdf2abb63471e692ddc",
+      "width": 196,
+      "height": 171
+    },
+    {
+      "resource": "wallet_issuer_coinbase",
+      "url": "https://github.com/simple-icons/simple-icons/blob/0af835e2949a9222965522780e5e0810d3c53382/icons/coinbase.svg",
+      "source_sha256": "94dd360e4a750ce3a902c8bd7c83d9db8078bf923e4a040b538d92e0967a9d4d",
+      "stored_sha256": "c2803807ac253d159f703a990e9d2cb208f8261396ae685597b581e4ee1e5c68",
+      "width": 196,
+      "height": 39
+    },
+    {
       "resource": "wallet_issuer_capitalone",
       "url": "https://upload.wikimedia.org/wikipedia/commons/9/98/Capital_One_logo.svg",
       "source_sha256": "69d918170633be70ec4c0fd57f421ad7b70c59641580a0ee77e929964a157c96",
@@ -3013,6 +3085,630 @@
       "stored_sha256": "b97278e331b9c98822f223a9f03e8446df7f9edfb3ce7ab3a832a02507b4a8b5",
       "width": 196,
       "height": 103
+    },
+    {
+      "resource": "wallet_issuer_usbank",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/c/c5/U.S._Bancorp_logo.svg",
+      "source_sha256": "9561b4a702d04a9ecacf4cd1341650df4912746a8fcae901d35036e6a60cc2a6",
+      "stored_sha256": "06e3c9863c98b2b5d095023e141c8da60e51f40061225accc74382646d43d59f",
+      "width": 196,
+      "height": 39
+    },
+    {
+      "resource": "wallet_issuer_truist",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/8/8b/Truist_Financial_logo.svg",
+      "source_sha256": "3c83ddfab516508483cbba41b0944bc618f2ac4d742473b66bb2e3b3e507e0c2",
+      "stored_sha256": "cfd07e1c320d6d167de18c38b8c97b1bdd0df50d45975c1f8fd32de483b4c62e",
+      "width": 196,
+      "height": 49
+    },
+    {
+      "resource": "wallet_issuer_ally",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/0/00/Ally_Financial.svg",
+      "source_sha256": "07db0777bf11128f5dfedbaf4176586dab84d1522c1e63ec10ad72fc0ba2a293",
+      "stored_sha256": "43b24f08370e521099478802dfde2d1f8e2c04acadd5a3399152bec23a057e1c",
+      "width": 196,
+      "height": 113
+    },
+    {
+      "resource": "wallet_issuer_chime",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/c/c8/Chime_logo.svg",
+      "source_sha256": "e0ebade3ae3438a050ee119d9be27049819ad39e18643870c3092905ec07043e",
+      "stored_sha256": "e0ebade3ae3438a050ee119d9be27049819ad39e18643870c3092905ec07043e",
+      "width": 196,
+      "height": 33
+    },
+    {
+      "resource": "wallet_issuer_desjardins",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/9/9d/Desjardins_Group_logo.svg",
+      "source_sha256": "a262df60dceadf67bfdd1fdcd8fd1fc940d332b874e227275aeaee49d878e018",
+      "stored_sha256": "a262df60dceadf67bfdd1fdcd8fd1fc940d332b874e227275aeaee49d878e018",
+      "width": 196,
+      "height": 45
+    },
+    {
+      "resource": "wallet_issuer_santander",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/b/b8/Banco_Santander_Logotipo.svg",
+      "source_sha256": "3ecfff6429bc48679ac68adebd64b31beaefa96cc9563f14f04d5600c14c1f4c",
+      "stored_sha256": "b8876c06d7e9930cc6311d2e40e3c68732e25a18ae6cfb8fcb6bed4fe5d39757",
+      "width": 196,
+      "height": 37
+    },
+    {
+      "resource": "wallet_issuer_unicredit",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/2/2a/UniCredit.svg",
+      "source_sha256": "9a76699a9b2e6ce46d6c3a11504605f106f833900e11d56001062426c8b3dc34",
+      "stored_sha256": "baf9bf721ae71b92c50511bf482e1b8d4b9d0d8b8403587d2103ef76350e3f36",
+      "width": 196,
+      "height": 33
+    },
+    {
+      "resource": "wallet_issuer_kbcbank",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/b/b9/KBC_logo.svg",
+      "source_sha256": "83908433f690e3c08ae0402a08cfad3e0c300fa62871789b2a5a06a433ebf36d",
+      "stored_sha256": "83908433f690e3c08ae0402a08cfad3e0c300fa62871789b2a5a06a433ebf36d",
+      "width": 196,
+      "height": 154
+    },
+    {
+      "resource": "wallet_issuer_bnz",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/6/62/Bank_of_New_Zealand_logo.svg",
+      "source_sha256": "5d4e66ba68512a4ec7dfc205eef3f686e65e899bf920e96fc16692ae8217e821",
+      "stored_sha256": "1f74cd211d362925ad64259b1524ab4321e92bec5e6bc5ff4b4fb4589c688f84",
+      "width": 196,
+      "height": 98
+    },
+    {
+      "resource": "wallet_issuer_asbbank",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/b/bd/ASB_Bank_Logo.svg",
+      "source_sha256": "4291109abdaf404d96428748e9e6a4e57b08c9f6d152f0c18a374c67094d9916",
+      "stored_sha256": "4291109abdaf404d96428748e9e6a4e57b08c9f6d152f0c18a374c67094d9916",
+      "width": 196,
+      "height": 50
+    },
+    {
+      "resource": "wallet_issuer_bdo",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/4/49/BDO_Unibank_%28logo%29.svg",
+      "source_sha256": "527a77daad3806cf74568aee4a0f00c1afa9cd92f1b60a9ad03e0d8292a87d04",
+      "stored_sha256": "527a77daad3806cf74568aee4a0f00c1afa9cd92f1b60a9ad03e0d8292a87d04",
+      "width": 196,
+      "height": 71
+    },
+    {
+      "resource": "wallet_issuer_itau",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/8/8a/Banco_Ita%C3%BA_logo.svg",
+      "source_sha256": "7be0e7040de32da439231a650d26475a7eb7933c58420ad89cf0c6e41d41d128",
+      "stored_sha256": "7be0e7040de32da439231a650d26475a7eb7933c58420ad89cf0c6e41d41d128",
+      "width": 194,
+      "height": 196
+    },
+    {
+      "resource": "wallet_issuer_bradesco",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/8/8a/Banco_Bradesco_logo.svg",
+      "source_sha256": "b8788eec67d2116dcd47a33cb3a1ee0cfe6478fc32ef9df32c082c46217bc705",
+      "stored_sha256": "6b6ec153edba656060b4f8d61bc29f25992ebbadb87956a312c532eeff540c16",
+      "width": 196,
+      "height": 40
+    },
+    {
+      "resource": "wallet_issuer_ziraat",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/f/ff/Ziraat_Bankas%C4%B1_logo.svg",
+      "source_sha256": "b60d944bc9640dcd1383c5d8f0ad6c2816b8661865120e48c93f5f4abf897cb7",
+      "stored_sha256": "40d8e47816bf3b4e27986dec7edb629c0ef5f787796c4f612f05eae9865258d2",
+      "width": 196,
+      "height": 45
+    },
+    {
+      "resource": "wallet_issuer_alrajhi",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/f/f1/Al_Rajhi_Bank_Logo.svg",
+      "source_sha256": "86007a06ce68936a8f7b7cf4081e559b21b26269859d15972cd778d0b9e1b499",
+      "stored_sha256": "0ee6cee251ea9c904343d8685052a65cb7593bbe25abba12cd1d7d53e058dcdd",
+      "width": 196,
+      "height": 73
+    },
+    {
+      "resource": "wallet_issuer_zabank",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/e/e5/ZA_Bank_logo.svg",
+      "source_sha256": "15acf98704db23b9573475f8f41ebc08ebe28568d256bb543f7a835a70e53b78",
+      "stored_sha256": "15acf98704db23b9573475f8f41ebc08ebe28568d256bb543f7a835a70e53b78",
+      "width": 196,
+      "height": 196
+    },
+    {
+      "resource": "wallet_issuer_moxbank",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/3/3a/Mox_logo.svg",
+      "source_sha256": "fce80bdfea33617e54bfb5a8fbd1e3eebae78da9d12abc79fc8c5948a1c33ba4",
+      "stored_sha256": "fce80bdfea33617e54bfb5a8fbd1e3eebae78da9d12abc79fc8c5948a1c33ba4",
+      "width": 196,
+      "height": 59
+    },
+    {
+      "resource": "wallet_issuer_pnc",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/7/7d/PNC_logo.svg",
+      "source_sha256": "e4a309c78bd0a4b77c72478d64d3e4709ba90a7f543443b938c18c97981e3b8b",
+      "stored_sha256": "e4a309c78bd0a4b77c72478d64d3e4709ba90a7f543443b938c18c97981e3b8b",
+      "width": 196,
+      "height": 62
+    },
+    {
+      "resource": "wallet_issuer_citizensbank",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/9/9c/Citizens_Financial_Group_logo.svg",
+      "source_sha256": "2fc1db018fa1f6c7c42c6087813ac1b076717a16702445da688b2f0e85279104",
+      "stored_sha256": "f7535124b606a33956c3d643c050cdd48eb612b0b7f108ae5dbf09b903ab0413",
+      "width": 196,
+      "height": 46
+    },
+    {
+      "resource": "wallet_issuer_fifththird",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/b/b9/Fifth_Third_Bank_logo_%282007%2C_horizontal%29.svg",
+      "source_sha256": "ad28fdad63b31d15290b466038144b434ff0b27e2feeb69b5154f2e8f561ad35",
+      "stored_sha256": "ad28fdad63b31d15290b466038144b434ff0b27e2feeb69b5154f2e8f561ad35",
+      "width": 196,
+      "height": 30
+    },
+    {
+      "resource": "wallet_issuer_navyfederal",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/3/3c/Navy_Federal_Credit_Union_Logo.svg",
+      "source_sha256": "67343e3d78de1d721c51124ea2cffc033cd0af7067cfb19454b681520de5a6bb",
+      "stored_sha256": "67343e3d78de1d721c51124ea2cffc033cd0af7067cfb19454b681520de5a6bb",
+      "width": 196,
+      "height": 117
+    },
+    {
+      "resource": "wallet_issuer_synchrony",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/2/22/Synchrony_Financial_logo.svg",
+      "source_sha256": "cf478ff64fe1524a361b828f258de2eb4d86be4dce670328e4eac4beb45f1eb3",
+      "stored_sha256": "bd0e92c5e53e16f17fb43e4468fac99e17cf31c2b7d2860ba51dd7f518a7e7f9",
+      "width": 196,
+      "height": 45
+    },
+    {
+      "resource": "wallet_issuer_tangerine",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/9/9b/Tangerine_Bank_logo.svg",
+      "source_sha256": "7a050a91369440bbe49a8494d95fae79a91a183919ef4ffb3a9ea9b4ef2efc96",
+      "stored_sha256": "3ff2357196809a11484a2cd1ff99635575229390090cf833ab64bcda984407ad",
+      "width": 196,
+      "height": 44
+    },
+    {
+      "resource": "wallet_issuer_simplii",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/b/bb/Simplii_Financial_logo.svg",
+      "source_sha256": "8e6c733a9212bff06b50d4d702051dc50490f300cb37338342be4cb3bdb70b37",
+      "stored_sha256": "8e6c733a9212bff06b50d4d702051dc50490f300cb37338342be4cb3bdb70b37",
+      "width": 196,
+      "height": 31
+    },
+    {
+      "resource": "wallet_issuer_lloydsbank",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/6/65/Lloyds_2024_wordmark.svg",
+      "source_sha256": "2a92643efe71f1af9c015229cee9073c3ddae9b088381f42b0c211c0a89f15c7",
+      "stored_sha256": "2a92643efe71f1af9c015229cee9073c3ddae9b088381f42b0c211c0a89f15c7",
+      "width": 196,
+      "height": 42
+    },
+    {
+      "resource": "wallet_issuer_bbva",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/0/05/BBVA_2019.svg",
+      "source_sha256": "f00cdc131eef247d273c5cb0f02eb272dbc5df51b3f3ab4c4d6dc068e81b7acd",
+      "stored_sha256": "f00cdc131eef247d273c5cb0f02eb272dbc5df51b3f3ab4c4d6dc068e81b7acd",
+      "width": 196,
+      "height": 61
+    },
+    {
+      "resource": "wallet_issuer_ing",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/4/4e/ING_Group_%28wordmark%29.svg",
+      "source_sha256": "d7f437248ac8174e2eb61cd72a067ad7c261db320b7cbca7fc69ab38a154e8f4",
+      "stored_sha256": "d7f437248ac8174e2eb61cd72a067ad7c261db320b7cbca7fc69ab38a154e8f4",
+      "width": 196,
+      "height": 69
+    },
+    {
+      "resource": "wallet_issuer_intesasanpaolo",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/5/51/Intesa_Sanpaolo_logo.svg",
+      "source_sha256": "5b204a21ce98d32169cd28161f7ade2d7453ca55c08f76d94e6a81aa55e14007",
+      "stored_sha256": "5b204a21ce98d32169cd28161f7ade2d7453ca55c08f76d94e6a81aa55e14007",
+      "width": 196,
+      "height": 25
+    },
+    {
+      "resource": "wallet_issuer_caixabank",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/2/2f/Logo_CaixaBank.svg",
+      "source_sha256": "800cd1357bd75733f9296d65813ed5632f2bff0ad516c2f5628c3c57df72abad",
+      "stored_sha256": "800cd1357bd75733f9296d65813ed5632f2bff0ad516c2f5628c3c57df72abad",
+      "width": 196,
+      "height": 43
+    },
+    {
+      "resource": "wallet_issuer_bankinter",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/a/a5/Bankinter.svg",
+      "source_sha256": "2434c0809eeddabd48fc5466064dc262aae0ce362fbb0f043a21c44286779d40",
+      "stored_sha256": "2434c0809eeddabd48fc5466064dc262aae0ce362fbb0f043a21c44286779d40",
+      "width": 196,
+      "height": 33
+    },
+    {
+      "resource": "wallet_issuer_nordea",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/a/a3/Nordea_logo.svg",
+      "source_sha256": "bb3f7c0589799ffcf47dd4ac3d5f6c2d44f198a0041a34152ce95671e299b41a",
+      "stored_sha256": "bb3f7c0589799ffcf47dd4ac3d5f6c2d44f198a0041a34152ce95671e299b41a",
+      "width": 196,
+      "height": 45
+    },
+    {
+      "resource": "wallet_issuer_danskebank",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/9/9f/Danske_Bank_logo.svg",
+      "source_sha256": "bc7738e45046cf63ae4f787d3b15392115166bbc7c092a91658e2c10900f6b54",
+      "stored_sha256": "bc7738e45046cf63ae4f787d3b15392115166bbc7c092a91658e2c10900f6b54",
+      "width": 196,
+      "height": 33
+    },
+    {
+      "resource": "wallet_issuer_dnb",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/f/f5/DNB_ASA_logo.svg",
+      "source_sha256": "f95b99d46348ff267b40ba98a2948784000310c279972fb93d0c66185ed8fbcd",
+      "stored_sha256": "a4603ec69b2befad0b6f05ae04e886a3a1b5318095f749e4b27b20e3af2bdc6e",
+      "width": 196,
+      "height": 102
+    },
+    {
+      "resource": "wallet_issuer_erstebank",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/c/c9/Erste_Group_logo.svg",
+      "source_sha256": "93db9325e56f0c2c4aa237af22a3be23adea2695f91a6c1c8ef079b1647e96bf",
+      "stored_sha256": "93db9325e56f0c2c4aa237af22a3be23adea2695f91a6c1c8ef079b1647e96bf",
+      "width": 196,
+      "height": 59
+    },
+    {
+      "resource": "wallet_issuer_belfius",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/7/75/Belfius.svg",
+      "source_sha256": "7447eace360197fb72d4e033c3c3132fb91bd82a97d0b4737a06402dbea41f82",
+      "stored_sha256": "b65de49f1dc972f1927412dc6378eeac4c66e130dca05242b06b5124bf016476",
+      "width": 196,
+      "height": 45
+    },
+    {
+      "resource": "wallet_issuer_virginmoney",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/7/7f/Virgin_Money_logo.svg",
+      "source_sha256": "722f637cc6a5fc61021ba27b22f4d0e54cb9f899724803b249d06f0729e95d44",
+      "stored_sha256": "722f637cc6a5fc61021ba27b22f4d0e54cb9f899724803b249d06f0729e95d44",
+      "width": 196,
+      "height": 88
+    },
+    {
+      "resource": "wallet_issuer_tsbuk",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/9/9e/TSB_logo.svg",
+      "source_sha256": "32e30906bc7cbfb9801bd4cdfb27a0be7b5384eaa1e8c91c5cf77ae40a9c71c2",
+      "stored_sha256": "d62302fd7946a679a851a57074700d87ce2f529517285bb73d7df73d1ce24fa7",
+      "width": 196,
+      "height": 74
+    },
+    {
+      "resource": "wallet_issuer_bankofscotland",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/b/bf/Bank_of_Scotland_logo.svg",
+      "source_sha256": "fac5ccb306891682c430c8abeef1068c35342a1a345431d9cfb6fd41cd60c6f3",
+      "stored_sha256": "81ce3c2d22ec26a82839b7c9ac0a9fd8e3711b4cad38dda7af9729afcccee9b2",
+      "width": 196,
+      "height": 18
+    },
+    {
+      "resource": "wallet_issuer_cic",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/f/f0/CIC_logo.svg",
+      "source_sha256": "02c4da86a2531d119fad8a5b23050dd9c7a6a3be08345adb9240fe16cf8bf7d2",
+      "stored_sha256": "f13045c718668bd7704065b95cee66e348b70b932626165400238c9064dc9c3a",
+      "width": 196,
+      "height": 100
+    },
+    {
+      "resource": "wallet_issuer_creditmutuel",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/3/37/Logo_Cr%C3%A9dit_Mutuel.svg",
+      "source_sha256": "e30827284937742fe5959fad2117a6aa1a13acef4b3cf0af472bf09fbe99315b",
+      "stored_sha256": "e30827284937742fe5959fad2117a6aa1a13acef4b3cf0af472bf09fbe99315b",
+      "width": 196,
+      "height": 46
+    },
+    {
+      "resource": "wallet_issuer_labanquepostale",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/d/d4/Logo_La_Banque_postale_2022.svg",
+      "source_sha256": "522f111f60e5838618f36206cb9d692e72467ec5b764a7a87f9050b77f0bf0ed",
+      "stored_sha256": "522f111f60e5838618f36206cb9d692e72467ec5b764a7a87f9050b77f0bf0ed",
+      "width": 196,
+      "height": 137
+    },
+    {
+      "resource": "wallet_issuer_dkb",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/7/79/DKB_Logo.svg",
+      "source_sha256": "3ade4ff5d4239cbd5f336fa0bd3a5da713f6adffb018f66325fcbe1201af8a1c",
+      "stored_sha256": "4b4155ef2368b4bf9b50c0912952dc61382a2ddfc24701cb2e95e6f106e8d0e5",
+      "width": 196,
+      "height": 145
+    },
+    {
+      "resource": "wallet_issuer_comdirect",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/b/b6/Comdirect_Bank_AG_Logo.svg",
+      "source_sha256": "bc664b47be834f626fc9cc6dd7fc28216eab831e7e24a452d9375acfdfbe6437",
+      "stored_sha256": "c04650c00a9130c7037b21bb1e46aca727345ccaa4dc3d74ec0140fd7e703e21",
+      "width": 196,
+      "height": 36
+    },
+    {
+      "resource": "wallet_issuer_zkb",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/6/60/Z%C3%BCrcher_Kantonalbank_logo.svg",
+      "source_sha256": "e6ed47177063f109a8d860cd08d65eb7c7888159d8709e1a2482e55f060a06fe",
+      "stored_sha256": "e6ed47177063f109a8d860cd08d65eb7c7888159d8709e1a2482e55f060a06fe",
+      "width": 196,
+      "height": 49
+    },
+    {
+      "resource": "wallet_issuer_pkobp",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/2/23/PKO_Bank_Polski_logo.svg",
+      "source_sha256": "a453f1b95d5335a40e0b5624fb64cccb6ca58d9f8cd0206f6e29a6962f700e2f",
+      "stored_sha256": "91d4314c84d93a58b4a2b5e46f0b6210969ae6bec37eb643e5eab05b8848ca63",
+      "width": 159,
+      "height": 196
+    },
+    {
+      "resource": "wallet_issuer_otpbank",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/0/0d/OTP_Bank_logo.svg",
+      "source_sha256": "fa0a50edf0248fad439c50769aa7f5c0b7e4a6ae09cdd320b0f6974213b43e1a",
+      "stored_sha256": "2e928ab032f5a61f582c29d7038b905f80a811fb221bf5deb5fa2af8a1f7557f",
+      "width": 196,
+      "height": 46
+    },
+    {
+      "resource": "wallet_issuer_japanpostbank",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/3/32/Japan_Post_Bank_Logo.svg",
+      "source_sha256": "6e4b9131fa8fecd36da07363cff2d976a5e35eb16ae81493a2adb431e55c7d78",
+      "stored_sha256": "852c25ded2f2ef054f8ea94345d6e11ca2558f57bf99d9cf2dcf6731a8b1e74c",
+      "width": 196,
+      "height": 35
+    },
+    {
+      "resource": "wallet_issuer_resonabank",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/d/d3/Resona_Bank_logo.svg",
+      "source_sha256": "961fed03041db58f57f0665537a7268c28d19f84d3ff6fd27998c9c916a4bd52",
+      "stored_sha256": "e8f0c67b0dc5c46ac40df244c30b9aedd844b697b8d369841a59bb06b6014f9e",
+      "width": 196,
+      "height": 51
+    },
+    {
+      "resource": "wallet_issuer_sbisumishin",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/2/2a/SBI_Sumishin_Net_Bank_logo.svg",
+      "source_sha256": "ba2d3a0d01fd416d5bf54d39f8c82be23f673fff0b3cf7fba7b5b0a637f36e78",
+      "stored_sha256": "ec04389be6e8b36616bf27afc90328c769bd77eb7bed038421039ecc635e6ec7",
+      "width": 196,
+      "height": 33
+    },
+    {
+      "resource": "wallet_issuer_sonybank",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/c/cc/Sony_Bank_logo.svg",
+      "source_sha256": "afd466646414a2a2e75502f5f0c931fa5ed4d89811ce023403efa036b8419966",
+      "stored_sha256": "2cd8128a6676cad5240ce061663cf218ca6edcd37321aa964ca1a06c644514d3",
+      "width": 196,
+      "height": 54
+    },
+    {
+      "resource": "wallet_issuer_sevenbank",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/9/94/Seven_Bank_logo.svg",
+      "source_sha256": "8a652114a13337841eed81dd5923c0847712cf9f6bf123034b7d0b03db71912e",
+      "stored_sha256": "8a652114a13337841eed81dd5923c0847712cf9f6bf123034b7d0b03db71912e",
+      "width": 196,
+      "height": 53
+    },
+    {
+      "resource": "wallet_issuer_aeonbank",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/f/f1/Aeon_Bank_logo.svg",
+      "source_sha256": "6b6fb4be6e9cb5c2547c92954cf921a360423332a78a7a360958904d27a16412",
+      "stored_sha256": "6b6fb4be6e9cb5c2547c92954cf921a360423332a78a7a360958904d27a16412",
+      "width": 196,
+      "height": 40
+    },
+    {
+      "resource": "wallet_issuer_paypaybank",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/1/1c/PayPay_Bank_logo.svg",
+      "source_sha256": "ea0d3e3a19e27eb5ca4600865c27af504db73c7c48f3ee699e332de20cfd7dca",
+      "stored_sha256": "855d75a81e74f51d9c287890767ef013b11f46bb8d68911c9a6c16de6793ccec",
+      "width": 196,
+      "height": 40
+    },
+    {
+      "resource": "wallet_issuer_kakaobank",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/4/48/KakaoBank_logo.svg",
+      "source_sha256": "49bce1fcad51e3c23812fd66338914ff9a1739c90e6da43c07ac3c28d632cbb8",
+      "stored_sha256": "49bce1fcad51e3c23812fd66338914ff9a1739c90e6da43c07ac3c28d632cbb8",
+      "width": 196,
+      "height": 46
+    },
+    {
+      "resource": "wallet_issuer_kiwibank",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/e/ea/Kiwibank_Logo.svg",
+      "source_sha256": "e9bf0a66a130663a1c56265e8ca7ccad7699dba5833a58328f41bbcbb2efb746",
+      "stored_sha256": "e9bf0a66a130663a1c56265e8ca7ccad7699dba5833a58328f41bbcbb2efb746",
+      "width": 196,
+      "height": 196
+    },
+    {
+      "resource": "wallet_issuer_rhb",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/a/a3/RHB_Logo.svg",
+      "source_sha256": "ac236272a76f921d96e87febfa6ca4f805e46ce9ff52d1511de2e3d9d1bf8f4f",
+      "stored_sha256": "ac236272a76f921d96e87febfa6ca4f805e46ce9ff52d1511de2e3d9d1bf8f4f",
+      "width": 196,
+      "height": 66
+    },
+    {
+      "resource": "wallet_issuer_cimb",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/8/8f/CIMB_Group_Logo.svg",
+      "source_sha256": "a9242a909a95b7cf0a2b3811c1a11989a679eefda003c2c24e4f810acf38f9fc",
+      "stored_sha256": "5750bacfe7bb5dd3d879e933706ccbbbeb5bd6f6b3928dd0bcd0c5ba993a7da5",
+      "width": 196,
+      "height": 31
+    },
+    {
+      "resource": "wallet_issuer_hongleong",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/5/5f/Hong_Leong_Bank.svg",
+      "source_sha256": "921b049f454dc0c6f75cd89fed482ad4c5f9c556ab25d76ba402fe5799656c98",
+      "stored_sha256": "2ddb7ab7a8cd21a4fd89e834cb519eb8f8365af0934ebe41623c72ac96fa5237",
+      "width": 196,
+      "height": 42
+    },
+    {
+      "resource": "wallet_issuer_kasikornbank",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/9/97/Kasikornbank_Logo.svg",
+      "source_sha256": "e4e8126cc4ea071b088f5baa9fdc87b63f50f23ae2da6da03f53de7382946e62",
+      "stored_sha256": "4b5a6a11768a8b5da02693db5d17e336e51a47956ae6cf9a597052b8ae1e46f5",
+      "width": 196,
+      "height": 182
+    },
+    {
+      "resource": "wallet_issuer_scbth",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/f/f5/Siam_Commercial_Bank_Logo.svg",
+      "source_sha256": "f5dc7dff2d23eaef5cc87923023abdb6ad92ed4f7191fa179d0d0c2f2908ed18",
+      "stored_sha256": "7cd3adbd724805313c5260f1e543454831873db12f1060f27bfeca4a1b442c29",
+      "width": 196,
+      "height": 64
+    },
+    {
+      "resource": "wallet_issuer_bca",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/5/5c/Bank_Central_Asia.svg",
+      "source_sha256": "9a04b2510c389bf684b1b20d1d18a161cd12b127e87332f32df64099fa8f63b0",
+      "stored_sha256": "14e545fa50334eb4570a19d3c04ae8619f6cdc3dd13394482e20ef485be43731",
+      "width": 196,
+      "height": 64
+    },
+    {
+      "resource": "wallet_issuer_mandiri",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/a/ad/Bank_Mandiri_logo_2016.svg",
+      "source_sha256": "83af03fc3771a02113160d6e874140e11ffa6f826b8112d808a371fe41a26796",
+      "stored_sha256": "83af03fc3771a02113160d6e874140e11ffa6f826b8112d808a371fe41a26796",
+      "width": 196,
+      "height": 60
+    },
+    {
+      "resource": "wallet_issuer_bri",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/6/68/BANK_BRI_logo.svg",
+      "source_sha256": "494a0fd62651496b6ee7e168f671270cb19317e427a7baed96468966a9853870",
+      "stored_sha256": "494a0fd62651496b6ee7e168f671270cb19317e427a7baed96468966a9853870",
+      "width": 196,
+      "height": 49
+    },
+    {
+      "resource": "wallet_issuer_bni",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/f/f0/Bank_Negara_Indonesia_logo_%282004%29.svg",
+      "source_sha256": "be01bba3f18303a72b7f75cea511e437868fbdcbc31220f9af9ae13617e89c91",
+      "stored_sha256": "be01bba3f18303a72b7f75cea511e437868fbdcbc31220f9af9ae13617e89c91",
+      "width": 196,
+      "height": 60
+    },
+    {
+      "resource": "wallet_issuer_bancodobrasil",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/f/fb/Banco_do_Brasil_logo.svg",
+      "source_sha256": "063efe3954298cdd65d6c014e80eebf9c26766ebcc14c8d9e9a7a43ef62e7163",
+      "stored_sha256": "063efe3954298cdd65d6c014e80eebf9c26766ebcc14c8d9e9a7a43ef62e7163",
+      "width": 196,
+      "height": 37
+    },
+    {
+      "resource": "wallet_issuer_banorte",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/a/ad/Banorte_logo.svg",
+      "source_sha256": "3fe5c7710138a587a66cdfc15126d9d805c18f88d12d131025cf2f856f4aaa5e",
+      "stored_sha256": "3fe5c7710138a587a66cdfc15126d9d805c18f88d12d131025cf2f856f4aaa5e",
+      "width": 196,
+      "height": 32
+    },
+    {
+      "resource": "wallet_issuer_banamex",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/9/92/Citibanamex_logo.svg",
+      "source_sha256": "f2a2c5695f8bbd639b5f4f26adfebff9809c39b0e31288987a4fe4f76d16b2af",
+      "stored_sha256": "f2a2c5695f8bbd639b5f4f26adfebff9809c39b0e31288987a4fe4f76d16b2af",
+      "width": 196,
+      "height": 33
+    },
+    {
+      "resource": "wallet_issuer_vtb",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/7/7c/VTB_Logo_2018.svg",
+      "source_sha256": "dd1b7e9a6ce28c7be024f3bf6407983179bd1d7d7bf6bf0ddd53c2dc30afecee",
+      "stored_sha256": "0fd721eda3b997c04cab9014f5e35a89965321ae9a59f66469c128b524219420",
+      "width": 196,
+      "height": 73
+    },
+    {
+      "resource": "wallet_issuer_alfabank",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/7/77/Alfa-Bank.svg",
+      "source_sha256": "4655d08c6bc9cfe68fb7c5a661138ef55dc8358904f730b70daa25db5fcf0e39",
+      "stored_sha256": "4655d08c6bc9cfe68fb7c5a661138ef55dc8358904f730b70daa25db5fcf0e39",
+      "width": 196,
+      "height": 72
+    },
+    {
+      "resource": "wallet_issuer_absa",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/a/ae/Absa_Logo.svg",
+      "source_sha256": "7b0a0ec43befbda3c63eb652a0336aa0783f2fc988f968140329623bf4da89c6",
+      "stored_sha256": "7b0a0ec43befbda3c63eb652a0336aa0783f2fc988f968140329623bf4da89c6",
+      "width": 196,
+      "height": 196
+    },
+    {
+      "resource": "wallet_issuer_capitec",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/f/f2/Capitec_Bank_logo.svg",
+      "source_sha256": "3b65c67c5fea7b2b316e3eca2c1ef52bd57fb410d72aa475b0306afea5928991",
+      "stored_sha256": "bbec6efd3269c0ce503140daa8951e486a62317961c7e855fbe65f9b8d838de2",
+      "width": 196,
+      "height": 36
+    },
+    {
+      "resource": "wallet_issuer_isbank",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/2/24/T%C3%BCrkiye_%C4%B0%C5%9F_Bankas%C4%B1_logo.svg",
+      "source_sha256": "6cd653d9de3b29a808db2bc85f1fa9cd3502ff028ce4abe842a4882c59b5d22e",
+      "stored_sha256": "6cd653d9de3b29a808db2bc85f1fa9cd3502ff028ce4abe842a4882c59b5d22e",
+      "width": 196,
+      "height": 64
+    },
+    {
+      "resource": "wallet_issuer_akbank",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/7/7b/Akbank_logo.svg",
+      "source_sha256": "563a969bde9da700a70f22577f6eec6b84c79cd6bb82894f00a90ad1c66e606b",
+      "stored_sha256": "563a969bde9da700a70f22577f6eec6b84c79cd6bb82894f00a90ad1c66e606b",
+      "width": 196,
+      "height": 25
+    },
+    {
+      "resource": "wallet_issuer_halkbank",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/3/39/Halkbank_logo.svg",
+      "source_sha256": "44cd5927d3f66cf10affda8e57ae0aca2a309e3cafd651aed56f8c2ba9659599",
+      "stored_sha256": "f9aff69e2b574e3b72d11624a777e883426ba03b340b208e5c001bdf7a342191",
+      "width": 196,
+      "height": 41
+    },
+    {
+      "resource": "wallet_issuer_garantibbva",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/f/fd/Garanti_BBVA_2019.svg",
+      "source_sha256": "227a7913aff14831f4a5e393c3b7b2ba09cd83d29bd4efaa272ae7c73503d47a",
+      "stored_sha256": "39b812ffd34fa31e0367125fcb7e8bef8cd48f0a30bb146919721c4092689866",
+      "width": 196,
+      "height": 38
+    },
+    {
+      "resource": "wallet_issuer_snb",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/6/62/Saudi_National_Bank_Logo.svg",
+      "source_sha256": "70299018e458c4e7d3a7587d9904a106400a2e2917f71d1b43203461c6892aa2",
+      "stored_sha256": "8721555ccd15682c5bb1933b555adf35334e06aa795a5efef06781069081be4a",
+      "width": 196,
+      "height": 54
+    },
+    {
+      "resource": "wallet_issuer_riyadbank",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/b/be/Riyad_Bank_logo.svg",
+      "source_sha256": "bd85d45fc8f0fb20a676b1c294ea6e6214e681f85950d928484a55cc4a4d463b",
+      "stored_sha256": "bd85d45fc8f0fb20a676b1c294ea6e6214e681f85950d928484a55cc4a4d463b",
+      "width": 196,
+      "height": 62
+    },
+    {
+      "resource": "wallet_issuer_bankhapoalim",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/2/2a/Bank_Hapoalim_logo.svg",
+      "source_sha256": "a53c220ba7bf0acb959078ab5558806a526176b3939308a04e3b42032bf0b8f5",
+      "stored_sha256": "a53c220ba7bf0acb959078ab5558806a526176b3939308a04e3b42032bf0b8f5",
+      "width": 196,
+      "height": 33
     },
     {
       "resource": "wallet_network_visa",
@@ -3109,6 +3805,114 @@
       "mac_png_sha256": "2d8c6de24d2bbb2e0d1e6ef793d3c2dd4eb73863c1e0f2eae3a2e4ebccf47676"
     },
     {
+      "resource": "wallet_issuer_absa",
+      "size": [
+        196,
+        196
+      ],
+      "android_webp_sha256": "7dc073549276f6ddb9976d2575e9c94daee46fccb5c4925a761103d84ee9dfe0",
+      "mac_png_sha256": "36668b1ecb29f9edf0c949b6ee8803efdee978f026d952cd6742a36690b20025"
+    },
+    {
+      "resource": "wallet_issuer_absa_card",
+      "size": [
+        196,
+        196
+      ],
+      "android_webp_sha256": "2e52e35950fc576b933f81162e9004632951c58ec8eb0458df17e45ea67c4647",
+      "mac_png_sha256": "adcfd3db43e19a848a1b0de74b27df149844bfaaf7355afe48268906329b8413"
+    },
+    {
+      "resource": "wallet_issuer_aeonbank",
+      "size": [
+        196,
+        40
+      ],
+      "android_webp_sha256": "1e75626d46d699fcf697fd6a6940feb7f765cadac0507c6a2bb508a35e1151fe",
+      "mac_png_sha256": "b32948702accd6ce9f350daa6b2cca05e681ca187521c2451968e110d367efb9"
+    },
+    {
+      "resource": "wallet_issuer_aeonbank_card",
+      "size": [
+        196,
+        40
+      ],
+      "android_webp_sha256": "ee0d0387a1195247b97f9d6f4fd616c80a3d0637aefb401abb7f04aca5b2c9ef",
+      "mac_png_sha256": "3391124d2ebbe7e70bd9eeef84514e81cb8fd0b6aef73070ab46d06a9e04bc02"
+    },
+    {
+      "resource": "wallet_issuer_akbank",
+      "size": [
+        196,
+        25
+      ],
+      "android_webp_sha256": "9d93923e4e32804328bffc84cdb0c1486cf06cb5f3a10deb216235e7351d2657",
+      "mac_png_sha256": "79ea7d43ef280e4955c5c062ba07234b22a96ae3d2ce77d7c2c31eb570d86acc"
+    },
+    {
+      "resource": "wallet_issuer_akbank_card",
+      "size": [
+        196,
+        25
+      ],
+      "android_webp_sha256": "f7bdc709968baae1435cbf047c23c8e5c10f0385f7c23aa69621333f1e98ab25",
+      "mac_png_sha256": "5490f1b7a2b55a5d3457f9482888cb61f3bce25827d59ee61450e5d03acee3e1"
+    },
+    {
+      "resource": "wallet_issuer_alfabank",
+      "size": [
+        196,
+        72
+      ],
+      "android_webp_sha256": "1daebf7a37cef6e4d6787f54e9deb09b3fbe97e2698af6a7c2f9f30f9a75636d",
+      "mac_png_sha256": "6d219bf2759404fe44fa50a2d6c907e17302b8ba944683bb3dbc1b1f88f704be"
+    },
+    {
+      "resource": "wallet_issuer_alfabank_card",
+      "size": [
+        196,
+        72
+      ],
+      "android_webp_sha256": "6cda33a1413ba876817deedb54cf40ac11a334786d2ec688b8de0e7a3d4f6f1e",
+      "mac_png_sha256": "fa3276f5d4bdfcda00e9b9e5edfdc3e3a3230871660d6940d6112dcfc0ccd2e8"
+    },
+    {
+      "resource": "wallet_issuer_ally",
+      "size": [
+        196,
+        113
+      ],
+      "android_webp_sha256": "039cd7b621be6c6188163d496aa9fa89aea2096ac640a0bf034cf6b764fa1b16",
+      "mac_png_sha256": "83e4e14e7fe60a9972ee656a8ee778ed3abfb545fe280be86adff6d38576c441"
+    },
+    {
+      "resource": "wallet_issuer_ally_card",
+      "size": [
+        196,
+        113
+      ],
+      "android_webp_sha256": "70fd7dc20e020f396b90ae87e5308e0ef2baba18a267c9de572564fcb8706610",
+      "mac_png_sha256": "4555151c01224d104b51325cc169e8582b4b0df2fe55048642ded9c68d582021"
+    },
+    {
+      "resource": "wallet_issuer_alrajhi",
+      "size": [
+        196,
+        73
+      ],
+      "android_webp_sha256": "5ca3716e494877dca08fd17d1714cc03fe01993dbd94f1e981ce5270d0b91565",
+      "mac_png_sha256": "dec2096d88fe78cdecaf88a8ac05ec8c3c687ed6ad37269df68d9cdf86798474"
+    },
+    {
+      "resource": "wallet_issuer_alrajhi_card",
+      "size": [
+        196,
+        73
+      ],
+      "android_webp_sha256": "f152b56c3c3b130a01f0ab92f2f8fe10bf60de9ae9d9675d3c9e8c743e90359c",
+      "mac_png_sha256": "179e9ed31436a602a1575202501d11a23146562ebe82ab9e315887e49569fda4"
+    },
+    {
       "resource": "wallet_issuer_amex",
       "size": [
         196,
@@ -3143,6 +3947,60 @@
       ],
       "android_webp_sha256": "9011303e1852f1559b644f5cc8ea9157fcc8d2423a776bdc637a691c1953850e",
       "mac_png_sha256": "d3d343f30f1c3d372ead46c502b67409981fb25369837757f21d7d517cf48cdd"
+    },
+    {
+      "resource": "wallet_issuer_asbbank",
+      "size": [
+        196,
+        50
+      ],
+      "android_webp_sha256": "e1ba73d5b1a2dba40345afa0c42fcafcd8268032f708795e23557e6dc1418a8a",
+      "mac_png_sha256": "6cc0f618c865007e49dcf3c814485f532241de0dbb7e111082d80b085bdb1e01"
+    },
+    {
+      "resource": "wallet_issuer_asbbank_card",
+      "size": [
+        196,
+        50
+      ],
+      "android_webp_sha256": "31c3470df5a07e53913143735c3744a05203bb8a35f582ed23df8a0161eb6354",
+      "mac_png_sha256": "85d1060115fd33ac6632d873920919132bf1405d123f9857295a6f7d381e80cc"
+    },
+    {
+      "resource": "wallet_issuer_banamex",
+      "size": [
+        196,
+        33
+      ],
+      "android_webp_sha256": "ddd649fa26ba8c524aecee1e5a99f0302c542b4156b5fac061cedcabe1c67f1b",
+      "mac_png_sha256": "a2a5f635e412ede8f167000a541fb9e333dba0c2f6fe68f12fe3703895464928"
+    },
+    {
+      "resource": "wallet_issuer_banamex_card",
+      "size": [
+        196,
+        33
+      ],
+      "android_webp_sha256": "01d0efd218c08c366b8b29a224569c11ea80e64c1cfd9af3dece0470aa0cb63d",
+      "mac_png_sha256": "17f16c655bd4e20e3428c57f5abb9e93f8ed01532d187840c133ea5d831afad3"
+    },
+    {
+      "resource": "wallet_issuer_bancodobrasil",
+      "size": [
+        196,
+        37
+      ],
+      "android_webp_sha256": "acd7700748534f1a354dbb7ef6b132344f2788dc19c806e1122a114b1e9225a8",
+      "mac_png_sha256": "8041b9e875ff6dcb7625269322af970f70bb6dc525c76aac878295c668170d88"
+    },
+    {
+      "resource": "wallet_issuer_bancodobrasil_card",
+      "size": [
+        196,
+        37
+      ],
+      "android_webp_sha256": "acd7700748534f1a354dbb7ef6b132344f2788dc19c806e1122a114b1e9225a8",
+      "mac_png_sha256": "8041b9e875ff6dcb7625269322af970f70bb6dc525c76aac878295c668170d88"
     },
     {
       "resource": "wallet_issuer_bangkokbank",
@@ -3215,6 +4073,42 @@
       ],
       "android_webp_sha256": "b89d27f210ca677de5f92874d0255d47f972c6178d2a5d73db98e5d151667368",
       "mac_png_sha256": "488a0fe4be6e0a6caad63f01eeb2ba75145d19beb4c9618f98e17a7e5eabd497"
+    },
+    {
+      "resource": "wallet_issuer_bankhapoalim",
+      "size": [
+        196,
+        33
+      ],
+      "android_webp_sha256": "ed63efdab9dddba18d8a807641613084d0f83c11b1d75c8a9419033b97a03543",
+      "mac_png_sha256": "91e57ce870fca9da89e55b940a081381af73d130f5f1f7372f68f46b38f3d244"
+    },
+    {
+      "resource": "wallet_issuer_bankhapoalim_card",
+      "size": [
+        196,
+        33
+      ],
+      "android_webp_sha256": "6e6e46ff905c0117f2cbc0c97b0a81b50d2d21549edc953f4a5ae40b12650bc3",
+      "mac_png_sha256": "a725f07bf49b205faeafabfe5f5532a865f61763efe2f370b129864cf25bb69d"
+    },
+    {
+      "resource": "wallet_issuer_bankinter",
+      "size": [
+        196,
+        33
+      ],
+      "android_webp_sha256": "e58ab1f674dbca6ae0c6ba2fa1032369b0f1710e433359383456b7e78c7c5654",
+      "mac_png_sha256": "cbdd77e940388727883b2af48e5cc16108661f1ed7640f0c39af2e0b259987b8"
+    },
+    {
+      "resource": "wallet_issuer_bankinter_card",
+      "size": [
+        196,
+        33
+      ],
+      "android_webp_sha256": "9ae71423a6f6a54e899fd8e4ec18a3d95f981c73f96f0460d44d619bb0cde52e",
+      "mac_png_sha256": "ed3d3b32441047f8e2e642471f6ede83b924b1e5e6e7a2be07818c50c8d0764d"
     },
     {
       "resource": "wallet_issuer_bankofamerica",
@@ -3397,6 +4291,24 @@
       "mac_png_sha256": "8d2ca244274b3a4a0645af47af4835944c961e90d3e7e4533f18a7a3338cb07a"
     },
     {
+      "resource": "wallet_issuer_bankofscotland",
+      "size": [
+        196,
+        18
+      ],
+      "android_webp_sha256": "a5fae27db1ea14b9134345954157f18dc9b11e63cb66be262d48a4dbaa6388d8",
+      "mac_png_sha256": "36d95f424c2291b3b7de5f8d9cc7600d22395d6cdb53fe099d5ed08e5b726c73"
+    },
+    {
+      "resource": "wallet_issuer_bankofscotland_card",
+      "size": [
+        196,
+        18
+      ],
+      "android_webp_sha256": "ac6917534e2f68e93208b8c7e57a9b7676ea4a4a94eb8e92943e32590fcd2fb4",
+      "mac_png_sha256": "afbfb0b562bf05e9dae5081393fa666776681568430d915d04a16f90d74a963e"
+    },
+    {
       "resource": "wallet_issuer_bankoftianjin",
       "size": [
         196,
@@ -3505,6 +4417,24 @@
       "mac_png_sha256": "35096eecd087686d908eb5d6ae458ed1f0bfc27a0fc9e49c617df510526c77cd"
     },
     {
+      "resource": "wallet_issuer_banorte",
+      "size": [
+        196,
+        32
+      ],
+      "android_webp_sha256": "151a10c3dddbb02800456e585f7be87daf31aedca960a24bcf83fb831af649a6",
+      "mac_png_sha256": "652907287e6fa18530e43e3ca2ca11b0bfa437ea8d6d73e617b9a248c9981e69"
+    },
+    {
+      "resource": "wallet_issuer_banorte_card",
+      "size": [
+        196,
+        32
+      ],
+      "android_webp_sha256": "ed409e45cf1d1c0d4a59a95ea62fe4f3e287dba42d128eaf846a696364d61c9e",
+      "mac_png_sha256": "e916b9dd53ea486b9da26cecacb4fe4518cdb8b75b9b43b015aef02e456f1ded"
+    },
+    {
       "resource": "wallet_issuer_barclays",
       "size": [
         183,
@@ -3521,6 +4451,42 @@
       ],
       "android_webp_sha256": "18d4cc705e5f3a619709e02fe11748a94531c76a0eea60ea7ce00cbeba07ec44",
       "mac_png_sha256": "74b0bd3138b2bbb78f24bbab0a936f88e03ffc6adf843796694d3e4e94c1567b"
+    },
+    {
+      "resource": "wallet_issuer_bbva",
+      "size": [
+        196,
+        61
+      ],
+      "android_webp_sha256": "597e3f364be10953f9dcc3d165bf8dcf3bf00ab5f82047e22c7ebd8f4420fabe",
+      "mac_png_sha256": "36d5efcfc27cca9baf9408bf109a7bc0ec3da3def5aa80cb2723ccc6489e48da"
+    },
+    {
+      "resource": "wallet_issuer_bbva_card",
+      "size": [
+        196,
+        61
+      ],
+      "android_webp_sha256": "6b53406d06cdc192387567a5d6899f9c8faa939c7d8db27e49cdc1804967d349",
+      "mac_png_sha256": "2a9d39c1c390aade849aa5b45d62a427603bc035014fe0ff62b265c46e0783b6"
+    },
+    {
+      "resource": "wallet_issuer_bca",
+      "size": [
+        196,
+        64
+      ],
+      "android_webp_sha256": "852bf606327adee74aeddd5fab1382e80c4521c733db353781446e7532a9144c",
+      "mac_png_sha256": "2c0342ff0d96397e9a2204444178c76bd17e2b3b46925915c4d259d51eec6357"
+    },
+    {
+      "resource": "wallet_issuer_bca_card",
+      "size": [
+        196,
+        64
+      ],
+      "android_webp_sha256": "35cc33dd3921e1c7d2ce41534ed2158d8b8ec6bd9b2259c181c51c6391db47ca",
+      "mac_png_sha256": "80a775d1a765d4b77cf295132c5e0510fab95f1cd3ab97605ebaf9c9fa114570"
     },
     {
       "resource": "wallet_issuer_bcm",
@@ -3559,6 +4525,24 @@
       "mac_png_sha256": "651728e6b8fa7950d824994db633e2b497e82400bf3adc7c0661f70e34629fd3"
     },
     {
+      "resource": "wallet_issuer_bdo",
+      "size": [
+        196,
+        71
+      ],
+      "android_webp_sha256": "f5c48b4d610ffaef87ddce13f15f357200f0ce4dfe34b008f8802cc75d95f54f",
+      "mac_png_sha256": "930cfdc6d1202e17379e2b39077e0515c78c30594e1b336ee8463d12aa5db0f1"
+    },
+    {
+      "resource": "wallet_issuer_bdo_card",
+      "size": [
+        196,
+        71
+      ],
+      "android_webp_sha256": "e3e42dda2a9b97d3750c00dceab49f5ccd1a27b4f8751cd0c28207bd3e47899f",
+      "mac_png_sha256": "1b2054d7c49d0a141ad4e8dd72a0fbf13f7bee2f608c2f4a6eb4c8cd4c28ceff"
+    },
+    {
       "resource": "wallet_issuer_bea",
       "size": [
         133,
@@ -3575,6 +4559,24 @@
       ],
       "android_webp_sha256": "5b3cf4d7a98ea5261a6ba123f77b1a9d0c8268925de98372ecf114de844daca5",
       "mac_png_sha256": "22b7cfd0991d53d331111992ff033f7ee264aad688cd8871240c637733ddb7e1"
+    },
+    {
+      "resource": "wallet_issuer_belfius",
+      "size": [
+        196,
+        45
+      ],
+      "android_webp_sha256": "d4db983997622167ad684c4375b71b7cc9b5608a0942829dfdd7834b9251257d",
+      "mac_png_sha256": "7bb4a6f0714225828f04b760150844299e7d8af07639f2db7bdf60d0d3c08561"
+    },
+    {
+      "resource": "wallet_issuer_belfius_card",
+      "size": [
+        196,
+        45
+      ],
+      "android_webp_sha256": "e6b196ea6148b1faf7f6e040a0089f35fc9cfc14ababb2c50d83cbfd6ed064e6",
+      "mac_png_sha256": "9a6dd22bd2a00c252376c20df542235f077dde5da095694f0798dc6885354725"
     },
     {
       "resource": "wallet_issuer_bgzchina",
@@ -3631,6 +4633,24 @@
       "mac_png_sha256": "d7d5d12f737a5f046382751a96bca23a7972e5fe706e1ed485217c8ecc89b17a"
     },
     {
+      "resource": "wallet_issuer_bni",
+      "size": [
+        196,
+        60
+      ],
+      "android_webp_sha256": "86215f7e8f7be64d12c6e5370339e79e99976d11e7e1ee33dcdff5b572a92207",
+      "mac_png_sha256": "2ab0f60c60f66404ae5771a8d9d544024340c650b059cf058d34ea462da805ff"
+    },
+    {
+      "resource": "wallet_issuer_bni_card",
+      "size": [
+        196,
+        60
+      ],
+      "android_webp_sha256": "ec00d977c7c441e410153a99924acf9d009e2f83f09d9277222a9400f2295485",
+      "mac_png_sha256": "36af71c48c291950caf10480a3f89b756e803f836ca629a0a3f0cbdc04761d47"
+    },
+    {
       "resource": "wallet_issuer_bnp",
       "size": [
         196,
@@ -3647,6 +4667,24 @@
       ],
       "android_webp_sha256": "51611fdbdcde78a38dd2c984d2d01153abb583efd31f891d28759ac7d6a98c1e",
       "mac_png_sha256": "e451ee9958c87ac1226dad2e47a74f74a3c3e8a90b1db5918cee7cb6ff7f7f59"
+    },
+    {
+      "resource": "wallet_issuer_bnz",
+      "size": [
+        196,
+        98
+      ],
+      "android_webp_sha256": "572df999f72ede4c1aa377adb871a9980aac76f458e51f8855b2f27c1a27c61c",
+      "mac_png_sha256": "dda34a4034dcb5f08df47b35404810169582c85b590e115ecc78991731d4256e"
+    },
+    {
+      "resource": "wallet_issuer_bnz_card",
+      "size": [
+        196,
+        98
+      ],
+      "android_webp_sha256": "29644019b31362e2a76164b734b15e97693792e61bd466556e772b642bd7f976",
+      "mac_png_sha256": "cde88ab50056b3a34c37acdea8608edeade5465db42e8f2cb5947d5856f9f124"
     },
     {
       "resource": "wallet_issuer_boc",
@@ -3757,6 +4795,60 @@
       "mac_png_sha256": "09432fee319807a61145fd0c70868be7f92f8649e84fd4f86c070996dccc2bb7"
     },
     {
+      "resource": "wallet_issuer_bradesco",
+      "size": [
+        196,
+        40
+      ],
+      "android_webp_sha256": "e0f27e0aef3da5b6e365dc1c6e395d5544b0326a702fb05a216e0e965eeb8bbe",
+      "mac_png_sha256": "2df4abe577214d810b7198b080ca292f7a7163cefb561ffa46f66678846c8da4"
+    },
+    {
+      "resource": "wallet_issuer_bradesco_card",
+      "size": [
+        196,
+        40
+      ],
+      "android_webp_sha256": "e403ff042f7d8da6c8b4cd3e21dfb51c5a28a81b3cb5aad052268c84f4639a40",
+      "mac_png_sha256": "fbfd9f0a2595dd3b14d89f603b97239bcaceef0431e79bb0c5c0f26ec9f31b95"
+    },
+    {
+      "resource": "wallet_issuer_brex",
+      "size": [
+        196,
+        159
+      ],
+      "android_webp_sha256": "0a86e1272f5c4ed81eca668ebc1c42f7c054d6a59ba601a5c4fccd3f0e2f5acd",
+      "mac_png_sha256": "dd3a7c49fc83cf943cd65323e51fdfc735033c548edd7583e14268e3d315db5c"
+    },
+    {
+      "resource": "wallet_issuer_brex_card",
+      "size": [
+        196,
+        159
+      ],
+      "android_webp_sha256": "de2492b39b71a0f9a3c5eb07080f7e669758e4f3f0ec117e439eac5b25dd1ad6",
+      "mac_png_sha256": "9dab351166ccce719dae4476c3fe4ed07959c7428687864f75c2d748030e6418"
+    },
+    {
+      "resource": "wallet_issuer_bri",
+      "size": [
+        196,
+        49
+      ],
+      "android_webp_sha256": "9530bfa284fe2b73232835b8e3219870ebd939582db422db02aa588a8d7a94e8",
+      "mac_png_sha256": "b7cc3f541809d116bbc4c3ad40a19ed9737b913799a5518e9f08b442714e4a60"
+    },
+    {
+      "resource": "wallet_issuer_bri_card",
+      "size": [
+        196,
+        49
+      ],
+      "android_webp_sha256": "cf29a169defe7df53ebabd02dae4ab74ac441bc042a917b34ec2ac8ef2102bed",
+      "mac_png_sha256": "4658002e96f36991db0641f922235ae37a87f1830dfd00f4ceb227d642aee9f1"
+    },
+    {
       "resource": "wallet_issuer_bunq",
       "size": [
         196,
@@ -3793,6 +4885,24 @@
       "mac_png_sha256": "34c8b13e713d1960510d3d75835b8c58a30e772cf5e17a559c84d04d1c919ef2"
     },
     {
+      "resource": "wallet_issuer_caixabank",
+      "size": [
+        196,
+        43
+      ],
+      "android_webp_sha256": "1a82339ad60dfd618ffb41f751120ab072fe6d83d9918eb1c4d9249ff88e4722",
+      "mac_png_sha256": "08bc7685922f76f5495883daec2e5c6f96faf0886dd2daab108fb5db44d81598"
+    },
+    {
+      "resource": "wallet_issuer_caixabank_card",
+      "size": [
+        196,
+        43
+      ],
+      "android_webp_sha256": "dfc82bb0969ed53a2431d620effd728662b7a2273dd2e7da2695776282ba26ea",
+      "mac_png_sha256": "a090be94a7fc6d14843b61b95a83fbb2eeb9fdc267c9be12173f462e134e4951"
+    },
+    {
       "resource": "wallet_issuer_capitalone",
       "size": [
         196,
@@ -3809,6 +4919,42 @@
       ],
       "android_webp_sha256": "1bcf361584e74125345df43ba2244dd78c9377ac3f9d2f3a99b39ff6f079ad3e",
       "mac_png_sha256": "e627f3ede09f42561f67262feac3b3d93f33cebfb0397bf2dd13de14cae5753f"
+    },
+    {
+      "resource": "wallet_issuer_capitec",
+      "size": [
+        196,
+        36
+      ],
+      "android_webp_sha256": "cdc76283d091acb81a9671336d0224534694892d9f2a771f19d21dbfed8ef054",
+      "mac_png_sha256": "54b0306966978799dfd36f024cbff7e79ba055a0f502be7b407a77e6c2d8f482"
+    },
+    {
+      "resource": "wallet_issuer_capitec_card",
+      "size": [
+        196,
+        36
+      ],
+      "android_webp_sha256": "e3a8e0c400e86f3e0dfd5fe5f0d93c71382aa45c43151dc35c669619e9838bf9",
+      "mac_png_sha256": "b60321ffab49fd582754325def73b290ea9b9c6e95d08aaa3e23de0311c6f182"
+    },
+    {
+      "resource": "wallet_issuer_cashapp",
+      "size": [
+        196,
+        196
+      ],
+      "android_webp_sha256": "340eb97fda2ca33f4be92963b1991bc4ffce09db77a1c919616c546a7d466d1d",
+      "mac_png_sha256": "3fcc60b642f39274d7a75a841a1c73e5549eb8392f72974bb903b72589df2f68"
+    },
+    {
+      "resource": "wallet_issuer_cashapp_card",
+      "size": [
+        196,
+        196
+      ],
+      "android_webp_sha256": "cad124cd8940e2577cc300ca72de5a8305d155e32e037c48190ba46cdaca22c2",
+      "mac_png_sha256": "7fc8520841ded92c2ff3941799f326b9436fec983e5706750fda372c071fe037"
     },
     {
       "resource": "wallet_issuer_cathaybk",
@@ -4009,6 +5155,24 @@
       "mac_png_sha256": "43b7361faa3c854873b8719e610608ea6cc516a0a6facb374ebcedcbd5014e8c"
     },
     {
+      "resource": "wallet_issuer_chime",
+      "size": [
+        196,
+        33
+      ],
+      "android_webp_sha256": "577ac209815773ac14a4d6b563a34de4fa539e89f0c02f88a649892ed8993384",
+      "mac_png_sha256": "3273412dfba62014cb19f49ffee0acceb505d80e25913b46dd8a302b0e47b79c"
+    },
+    {
+      "resource": "wallet_issuer_chime_card",
+      "size": [
+        196,
+        33
+      ],
+      "android_webp_sha256": "40833fd58cd960db15fe9b9523e1e485e8ac57f373a19bac1c1cf4cbb241dc33",
+      "mac_png_sha256": "4f9068bfaa67cbd7d7dac1d1581786cfd316b15d4b47c0a27876e2020908bd35"
+    },
+    {
       "resource": "wallet_issuer_cib",
       "size": [
         196,
@@ -4025,6 +5189,42 @@
       ],
       "android_webp_sha256": "ed26d9a8eebf521bbbc6bf9c4feb18a98a34b8d9275628681ed65f9c90137c5e",
       "mac_png_sha256": "8d64d1176faf9b18b34b4453cbdb9533de38b82ad8f496e362466c9d61541696"
+    },
+    {
+      "resource": "wallet_issuer_cic",
+      "size": [
+        196,
+        100
+      ],
+      "android_webp_sha256": "0b9f6ba689e46fd7656e7e07e037ea7331b84179dd5eb25e7896fa2fc3bb90e6",
+      "mac_png_sha256": "f55a0d1d4fbac3347effe228919aef74ec9abb339b262d5a77f67b9b94cc81e6"
+    },
+    {
+      "resource": "wallet_issuer_cic_card",
+      "size": [
+        196,
+        100
+      ],
+      "android_webp_sha256": "91226f01fb5bfd91bcd461eb3acce81cc1e31b6133c37eea41e77bbea9b20e5a",
+      "mac_png_sha256": "4ff37d51f6cfa84c92c61204550e53afd4efabeb4328e201d8045ed262d1b75a"
+    },
+    {
+      "resource": "wallet_issuer_cimb",
+      "size": [
+        196,
+        31
+      ],
+      "android_webp_sha256": "24c0f47af39dd1e2fc634a5245c29d4d2017147db337f2aa9892a821706a55f6",
+      "mac_png_sha256": "dcd0e207e72351ded96b66f390777b8cbf639732b1ddaab77b5803a4947f494e"
+    },
+    {
+      "resource": "wallet_issuer_cimb_card",
+      "size": [
+        196,
+        31
+      ],
+      "android_webp_sha256": "63a5767540a7ab556c0d72aab9e9e3bd86809a221be37e847710f376b4407d67",
+      "mac_png_sha256": "f5546777baccee55ab739798df2e15327d2b8eecbe317cee7bb41fa6468fdc7c"
     },
     {
       "resource": "wallet_issuer_citibank",
@@ -4061,6 +5261,24 @@
       ],
       "android_webp_sha256": "8b5756a625cca7d95ab9eebbcad9124ecb581876bcfa4a4078a81728bf1aa0c2",
       "mac_png_sha256": "6dbe77d2cef6df2ac7cc5da9c58b77e59ab7acd2fd9dc83e39d833e7be5b7862"
+    },
+    {
+      "resource": "wallet_issuer_citizensbank",
+      "size": [
+        196,
+        46
+      ],
+      "android_webp_sha256": "429c1b150d227deeccebf3c3c59cc88a28b3ff2a06ca0a3a2f77a4c5efad6d82",
+      "mac_png_sha256": "7b24466a606388863093bdc4c0751386f0215a936561c0140dd5ab9cd5225afc"
+    },
+    {
+      "resource": "wallet_issuer_citizensbank_card",
+      "size": [
+        196,
+        46
+      ],
+      "android_webp_sha256": "8ca6cdcd9b52c41f08aa5240af923a237c63136bdbe9449308a2aff143469052",
+      "mac_png_sha256": "45df53deb84e4c0e4b6c34ddea53c4a29f8922b81370307c9359ed696e259a3b"
     },
     {
       "resource": "wallet_issuer_cjccb",
@@ -5395,24 +6613,6 @@
       "mac_png_sha256": "0868c5d349b080ff4c3d720b42f2d8f9b229653b1e1c57e86bba6c87db76e2e7"
     },
     {
-      "resource": "wallet_issuer_cn_e82d7b98c10b",
-      "size": [
-        196,
-        196
-      ],
-      "android_webp_sha256": "a2a451dfdbd0fed1d9187ef96b6790789784cb0a04be38dfa08b231121cde641",
-      "mac_png_sha256": "1f25df3fa9524a8f7f9fddd421fc46fa8928881b5ad356117a042f77faf536d1"
-    },
-    {
-      "resource": "wallet_issuer_cn_e82d7b98c10b_card",
-      "size": [
-        196,
-        196
-      ],
-      "android_webp_sha256": "a2a451dfdbd0fed1d9187ef96b6790789784cb0a04be38dfa08b231121cde641",
-      "mac_png_sha256": "1f25df3fa9524a8f7f9fddd421fc46fa8928881b5ad356117a042f77faf536d1"
-    },
-    {
       "resource": "wallet_issuer_cn_e9ecd031a383",
       "size": [
         194,
@@ -5629,6 +6829,42 @@
       "mac_png_sha256": "b35f5c25f0b2a6f64912fdcbd5ade5d5a98d3a43ac1e7b39af809052d8126e33"
     },
     {
+      "resource": "wallet_issuer_coinbase",
+      "size": [
+        196,
+        39
+      ],
+      "android_webp_sha256": "7814666be5a955e92d2bc991e515cb8c2529d4b9990c939df491477f67af07fc",
+      "mac_png_sha256": "1ebda82bbda9f837c9748ad202a47d7a35a44eb5a7254c8727da525ff7a69732"
+    },
+    {
+      "resource": "wallet_issuer_coinbase_card",
+      "size": [
+        196,
+        39
+      ],
+      "android_webp_sha256": "4ab61f191a3135194a9a3ed618214fe7c53e22d6d1ebe4fdd97ea85e9d4a495b",
+      "mac_png_sha256": "54040acf0af91eb0de68b4228f513595359707756bef925a01e14eac9107a93f"
+    },
+    {
+      "resource": "wallet_issuer_comdirect",
+      "size": [
+        196,
+        36
+      ],
+      "android_webp_sha256": "0e542f2b0fe82084d7ae64863ce89dbbc287ab8c1630fc56d7bdf99a7f88cc83",
+      "mac_png_sha256": "4ca4d7e80c0f3bdcbc42d1db1313672a5d466d329c440efce71c0dc11cdf0415"
+    },
+    {
+      "resource": "wallet_issuer_comdirect_card",
+      "size": [
+        196,
+        36
+      ],
+      "android_webp_sha256": "f26acc7ca8db39f5befa9ba2ebe58f4a4fa3409dab537c1c2b1d27e54d11e185",
+      "mac_png_sha256": "c13da9e4711789770f1c3eba556086ceda6ebbfed30421e97a845234078c0363"
+    },
+    {
       "resource": "wallet_issuer_commerzbank",
       "size": [
         196,
@@ -5717,6 +6953,24 @@
       ],
       "android_webp_sha256": "4adb3ecc12f1acbae0dd795d143841d5ab903a7902c4561a66cf6f404c7f0551",
       "mac_png_sha256": "bae4e2263eb8f6c984167cd3cddfdd539c29c1b0e33e191c39492a6872e8d340"
+    },
+    {
+      "resource": "wallet_issuer_creditmutuel",
+      "size": [
+        196,
+        46
+      ],
+      "android_webp_sha256": "e85b42eb9733bd6acacc2eee05ccd682c9b6638290c78ca12c66d0142e7d3efa",
+      "mac_png_sha256": "d502a7d2cca3ba656042c8e68b9609683e06270826431589e1ceed6becac7b5d"
+    },
+    {
+      "resource": "wallet_issuer_creditmutuel_card",
+      "size": [
+        196,
+        46
+      ],
+      "android_webp_sha256": "472a58a317fc6de2bc9bddcc3cf997094e99cc848ce25421a4301942babc1f0e",
+      "mac_png_sha256": "3eb74de480fb011165914840adc21179221bbd5fc7feaab5e04324ae436406d6"
     },
     {
       "resource": "wallet_issuer_cscb",
@@ -5863,6 +7117,24 @@
       "mac_png_sha256": "1894e987244ddff4b35716de5919c977f9705267d3a455e79d9f2d0c222e591a"
     },
     {
+      "resource": "wallet_issuer_danskebank",
+      "size": [
+        196,
+        33
+      ],
+      "android_webp_sha256": "48934e9a1f19c6d649176a5dbc7cf02fe8970f4d816be3a8d7fa5f3e7518d825",
+      "mac_png_sha256": "7f5bd7ba35405488b7ac2fdf3efb99d320ad1b148c1c6393a0dd87416add86fe"
+    },
+    {
+      "resource": "wallet_issuer_danskebank_card",
+      "size": [
+        196,
+        33
+      ],
+      "android_webp_sha256": "53f60c35c111cf43a6f7a822a54c0b58c9a76b9d8c4a305e766e4d1fec2f421d",
+      "mac_png_sha256": "e5272f016a63e502fa6b4675776ef99ca1dae37c652ca0a47383c9b06a51161c"
+    },
+    {
       "resource": "wallet_issuer_dbs",
       "size": [
         196,
@@ -5881,6 +7153,24 @@
       "mac_png_sha256": "676b384655dcb346ecd50238d7cbf27974903739b04350576407ee87e9dc5c5f"
     },
     {
+      "resource": "wallet_issuer_desjardins",
+      "size": [
+        196,
+        45
+      ],
+      "android_webp_sha256": "a31b15fb1e29bb71d64c9fc75c1d5cca7c9b4139d9f270ca64fd196904019e2b",
+      "mac_png_sha256": "c0302a3c4220f90919bc52e9c7654be6656f26957696f4c5237fd7d5d298cdf9"
+    },
+    {
+      "resource": "wallet_issuer_desjardins_card",
+      "size": [
+        196,
+        45
+      ],
+      "android_webp_sha256": "95f2f2ed172e7b3b4d49e29eb27d009cd300cc47742378b1983da804ec1d708e",
+      "mac_png_sha256": "e443ac11d56e83ccd51988e7c9be0b669483a8bbe790f50661e413f4bcda8131"
+    },
+    {
       "resource": "wallet_issuer_deutsche",
       "size": [
         196,
@@ -5897,6 +7187,60 @@
       ],
       "android_webp_sha256": "94177db156645e3a557b8494fda3511caf939feabaecf8fdf9ed6c2591326fbf",
       "mac_png_sha256": "e2c7777e2bc8b8969ed2e35bc1d0cfe7883d67cd789b3860b19e23df4d50abc8"
+    },
+    {
+      "resource": "wallet_issuer_discover",
+      "size": [
+        196,
+        37
+      ],
+      "android_webp_sha256": "8627ba0490d358065e5a17953ed31c93624b1cccbf2e4721cfb23526bc41f804",
+      "mac_png_sha256": "b3ce6aa3c3dbbb8b9405bbf696d9934e3e1a3d37a46ff91682bb3af0d78ac6b7"
+    },
+    {
+      "resource": "wallet_issuer_discover_card",
+      "size": [
+        196,
+        37
+      ],
+      "android_webp_sha256": "51c1ce5f7a4cfbaa0c2f315426c9acadc28dea2b8359bfa5818c613d6b56fa5d",
+      "mac_png_sha256": "d2a044a408d60125000a4fc4ea61e87bfb892086a024751e8dbb7ba5bf480003"
+    },
+    {
+      "resource": "wallet_issuer_dkb",
+      "size": [
+        196,
+        145
+      ],
+      "android_webp_sha256": "c34590c625d929201b149872a05014049de4ec479a1405f062b445a0670af3bd",
+      "mac_png_sha256": "be3613b838e88e674c8d8cc59323058813a98c480c848219447396deecb22b9a"
+    },
+    {
+      "resource": "wallet_issuer_dkb_card",
+      "size": [
+        196,
+        145
+      ],
+      "android_webp_sha256": "ae845d252b6e74bbe93ae336467d0d0cc5724a71cb8ac1c459cf69758c122ed0",
+      "mac_png_sha256": "0c220a9418bee9a14a0e7a15a4969bd072da97d262763c26728bef32e8103237"
+    },
+    {
+      "resource": "wallet_issuer_dnb",
+      "size": [
+        196,
+        102
+      ],
+      "android_webp_sha256": "1ab78a7d32eb0c1c3e0e17b59752315c27dac29210e62590ed8d541501211ec5",
+      "mac_png_sha256": "48285d8e829ccfa7295b56a57218dd8b924cdef21c3a62e8074f701e8834bace"
+    },
+    {
+      "resource": "wallet_issuer_dnb_card",
+      "size": [
+        196,
+        102
+      ],
+      "android_webp_sha256": "ae71c751446d28d0c839ee864b7aec8be2f11c4563c10fd9b20e2c645f3ac0c6",
+      "mac_png_sha256": "d6951a36dd0645b3f807e1e476630801f76ca8ce6ee3ad37a85fb6b35ed8fe0d"
     },
     {
       "resource": "wallet_issuer_dongguanbank",
@@ -6007,6 +7351,24 @@
       "mac_png_sha256": "1587d63a80bd28d3822b7cbb20ae3768d8e0e299e5734563abfae444103d118e"
     },
     {
+      "resource": "wallet_issuer_erstebank",
+      "size": [
+        196,
+        59
+      ],
+      "android_webp_sha256": "acb57490ece4f66df5e5404ccd2dcb11f41022c4089a5494be703a013439b515",
+      "mac_png_sha256": "fc6e6d6644e545d161ce08852dbc79795ac0d1813318ae802b6ac7092dd07af1"
+    },
+    {
+      "resource": "wallet_issuer_erstebank_card",
+      "size": [
+        196,
+        59
+      ],
+      "android_webp_sha256": "0b84fc304ba59c5dadc9f462c03c6336b353dd0a3bc00dd9cc84bce46ec8a2ff",
+      "mac_png_sha256": "018549b31ab4dc33f518fb14bb4451db8c9518a6d968224476bd2d603893c60e"
+    },
+    {
       "resource": "wallet_issuer_eximbank",
       "size": [
         196,
@@ -6023,6 +7385,42 @@
       ],
       "android_webp_sha256": "1cbe405e4168c61d173717a1a0d9724c111df576cff3cefe6ff777be19544440",
       "mac_png_sha256": "e7699edd62e0c108cfeb86011e679d62aafab5e1ba7736d7a447cbaf0d107e71"
+    },
+    {
+      "resource": "wallet_issuer_fifththird",
+      "size": [
+        196,
+        30
+      ],
+      "android_webp_sha256": "3d21fcec5ea2aa6f210c92ed639c21199a989926de77acb75b70691cdb6d0d9b",
+      "mac_png_sha256": "a6daa78a21e252e141de6c89772b3fa05bab952cffc03358c678c5e198d6f30a"
+    },
+    {
+      "resource": "wallet_issuer_fifththird_card",
+      "size": [
+        196,
+        30
+      ],
+      "android_webp_sha256": "7dcf888907b786329d9f7821fa50babe63416d0198a0be9974a980a573330ae4",
+      "mac_png_sha256": "eb2850584de53e03a1e5e09abf7377df4b90b89283234234eb86f81a0dccecb2"
+    },
+    {
+      "resource": "wallet_issuer_fineco",
+      "size": [
+        196,
+        57
+      ],
+      "android_webp_sha256": "08eac2c79bbe660b6c301c91b1433d51dc3cb458c188ca7b7fdc185b6cad344c",
+      "mac_png_sha256": "c8dfd112bc435cf6aa37520a7c1b76ce5ef9dd837cc803b9150c813f30eadf9a"
+    },
+    {
+      "resource": "wallet_issuer_fineco_card",
+      "size": [
+        196,
+        57
+      ],
+      "android_webp_sha256": "ebd93460418d093e8e4caa852ebb29c4667765170ad7ee404ed6eba359c75318",
+      "mac_png_sha256": "082da32d050314e3d3661fed4ee933623d0e23025a22809e8e36e1c2e3863738"
     },
     {
       "resource": "wallet_issuer_firstbank",
@@ -6131,6 +7529,24 @@
       ],
       "android_webp_sha256": "3952a447105e67f1d7850364c074c538a2addec464cb985b08ccd316d37b0d22",
       "mac_png_sha256": "cb7d27d5da8967f3ba46c4aed5b91f9a157e4c4a42a7ad2023d43d5dbeee6540"
+    },
+    {
+      "resource": "wallet_issuer_garantibbva",
+      "size": [
+        196,
+        38
+      ],
+      "android_webp_sha256": "c3b5d19f5027bd40fd0392b62a12bdabcf9bb4053c12d2ed0c3bcd6a16614740",
+      "mac_png_sha256": "4fbb95de5ca301e970784da920246d4ec02c3700bd5fad9adda3f6ece10d94be"
+    },
+    {
+      "resource": "wallet_issuer_garantibbva_card",
+      "size": [
+        196,
+        38
+      ],
+      "android_webp_sha256": "36b86aca47d7948f9de395a1048beda07145ac3938e961ac719e8da3071df258",
+      "mac_png_sha256": "21b96fe98f1093cc1b20f76b38e07fd503e8baa2ca5caf641ae4ca1d500f632d"
     },
     {
       "resource": "wallet_issuer_gdnybank",
@@ -6817,24 +8233,6 @@
       "mac_png_sha256": "b093b599571b19a311d430abfce8e45e7c5eaa8f0a987d9761a6de3e38794daa"
     },
     {
-      "resource": "wallet_issuer_global_korea_bank",
-      "size": [
-        196,
-        190
-      ],
-      "android_webp_sha256": "e42e0158f3abdbe8df35dd0495278f8508a179ab2749af7aa1e9253ab7699f55",
-      "mac_png_sha256": "c47223bd7ef3f1451304b302af08e6c63986b3f5bc0f89c43b59de340c991205"
-    },
-    {
-      "resource": "wallet_issuer_global_korea_bank_card",
-      "size": [
-        196,
-        190
-      ],
-      "android_webp_sha256": "d76c2e8f7ffdcc5c05f6889ebfe5f2e598c03b167ba5853f22614bf84e3fb3e7",
-      "mac_png_sha256": "7522715fe45e684f4bb734c2e31e5a609d03d723a1cb81089c3ec22367fa5c26"
-    },
-    {
       "resource": "wallet_issuer_global_kotak",
       "size": [
         196,
@@ -7285,6 +8683,24 @@
       "mac_png_sha256": "a6f3c7c9b62ffb2a75481a709a1206c5d19908db6edd8c4dd8cba7984941955f"
     },
     {
+      "resource": "wallet_issuer_halkbank",
+      "size": [
+        196,
+        41
+      ],
+      "android_webp_sha256": "0cacf061e89b25fe5545e047144a61779f3ece670a73655c2d663f709a6430fd",
+      "mac_png_sha256": "d7f881e46f16fc504df6cd50ba725ad7bdf9caa5e0f43dcbfb17cc90f43a83f5"
+    },
+    {
+      "resource": "wallet_issuer_halkbank_card",
+      "size": [
+        196,
+        41
+      ],
+      "android_webp_sha256": "cd3cd88c837084c2a01898edaa1273a2e91eb417b6855df91e4b4220ee074bef",
+      "mac_png_sha256": "912e83b655f3a138323e59b69201184902413c797de578bbbf20033d1e4c13fe"
+    },
+    {
       "resource": "wallet_issuer_hana",
       "size": [
         196,
@@ -7427,6 +8843,24 @@
       ],
       "android_webp_sha256": "6375afc9bc54473ce6aef3309b07d99cc58dedfb1438e9bb718e636d16dc634c",
       "mac_png_sha256": "dd87bffa4d51760860159635a6e3931c7e93aefd122ae0f97d206978dbce6bbe"
+    },
+    {
+      "resource": "wallet_issuer_hongleong",
+      "size": [
+        196,
+        42
+      ],
+      "android_webp_sha256": "cc0bd3cbc28a7d9bbf5c4d3a6c9887ee431adef5d6fd90b7f3a4dd3efb135c53",
+      "mac_png_sha256": "22d075f8a3cb0f93a7b8888d0bd46cb6206a03f780073e1da6fc62f9fa858bda"
+    },
+    {
+      "resource": "wallet_issuer_hongleong_card",
+      "size": [
+        196,
+        42
+      ],
+      "android_webp_sha256": "eded91247603115f9b34bc0a233119df23399940dfbb5182c0d6b0c6376934cd",
+      "mac_png_sha256": "d331706bcc688e10ae0af198742e7db2ad6ca8a87f8195867746ae2d0c9c5010"
     },
     {
       "resource": "wallet_issuer_hrbb",
@@ -7625,6 +9059,96 @@
       ],
       "android_webp_sha256": "c031936f012f3c646fb3ff558be2cecb91da02f6e58820d4b12b19b29cc40222",
       "mac_png_sha256": "7c72b66852de42754f8990e44a8329c0402300b1a38e4877097420995b7dd71e"
+    },
+    {
+      "resource": "wallet_issuer_ing",
+      "size": [
+        196,
+        69
+      ],
+      "android_webp_sha256": "e94fe0fb7c3c2a75165b0f13b9df62fe80ea06f37037fe5350c42a716626323b",
+      "mac_png_sha256": "0ad8c56a82c328779425aba8305976e76b41369a2d702ed8d389470ee034b2cb"
+    },
+    {
+      "resource": "wallet_issuer_ing_card",
+      "size": [
+        196,
+        69
+      ],
+      "android_webp_sha256": "5c220042e16cc0c600525b2dab8044151b58f1563c4fa860bac5dbbfb5157f31",
+      "mac_png_sha256": "a5c6ba1b114a8d32776081f403028cb918193fc1686989af3de3e4e9ae147ff6"
+    },
+    {
+      "resource": "wallet_issuer_intesasanpaolo",
+      "size": [
+        196,
+        25
+      ],
+      "android_webp_sha256": "58b9ce8e35f82fc701e9380db14d1310b1b504ad168e30dcad3a1d2fe99eb36b",
+      "mac_png_sha256": "eb35e811053d542f889335d963447575efc0999a7df9e9f0ab38ff1c8091a74e"
+    },
+    {
+      "resource": "wallet_issuer_intesasanpaolo_card",
+      "size": [
+        196,
+        25
+      ],
+      "android_webp_sha256": "f018ad57446b035fa187694f1f36c7fd5283a8e28e821f26ebe21120c1830867",
+      "mac_png_sha256": "3c59df752f57b7e8ca09e78a5e99d4a664c9cc11b746454ef8945600b0ef8914"
+    },
+    {
+      "resource": "wallet_issuer_isbank",
+      "size": [
+        196,
+        64
+      ],
+      "android_webp_sha256": "240ebb8abf06b128a03bba0ea0f40209a7b2f641a1245d2bcf85a80cd9e3377d",
+      "mac_png_sha256": "beb1e3e768a13db0d82345589e94157481506709874e20586de4492d478e6c66"
+    },
+    {
+      "resource": "wallet_issuer_isbank_card",
+      "size": [
+        196,
+        64
+      ],
+      "android_webp_sha256": "2a373008a40f4643c85e95eb9f5f978d52a0cd4316db181ed4d26e1a1533e6da",
+      "mac_png_sha256": "2522c767c73c53c843e7dd76013ef5aa3fcb9b30840a933e259d29d3dc52a4b2"
+    },
+    {
+      "resource": "wallet_issuer_itau",
+      "size": [
+        194,
+        196
+      ],
+      "android_webp_sha256": "032f7e2fe850ad8d569d35113a4072feaff321dfe26050ddc2ae8a1e1f4d9533",
+      "mac_png_sha256": "2720f2be83760a106f2f66763df22f04b5a2b3518cbf28a74dc36aeccff3c718"
+    },
+    {
+      "resource": "wallet_issuer_itau_card",
+      "size": [
+        194,
+        196
+      ],
+      "android_webp_sha256": "032f7e2fe850ad8d569d35113a4072feaff321dfe26050ddc2ae8a1e1f4d9533",
+      "mac_png_sha256": "2720f2be83760a106f2f66763df22f04b5a2b3518cbf28a74dc36aeccff3c718"
+    },
+    {
+      "resource": "wallet_issuer_japanpostbank",
+      "size": [
+        196,
+        35
+      ],
+      "android_webp_sha256": "95fb2b8a441f98794ab5133b03d998568be7706193c94e94b39ca8277e8d7662",
+      "mac_png_sha256": "ade3e21ec5476301eb5b312e77eed8d19606146a9567a936e5ec54a9bf1ddca1"
+    },
+    {
+      "resource": "wallet_issuer_japanpostbank_card",
+      "size": [
+        196,
+        35
+      ],
+      "android_webp_sha256": "0f983d8f2d47d560eec2b61268051e4b1ac57a78535941f982c46db9bfd58619",
+      "mac_png_sha256": "d155f24b536dcc8f242194eca4a21c02164f2bce877a6b06e4016563e3b80cbe"
     },
     {
       "resource": "wallet_issuer_jhccb",
@@ -7897,22 +9421,94 @@
       "mac_png_sha256": "e1610ef6bf00057622516c7c053745e7e68530be680a2046b30dbcdc81d37c78"
     },
     {
-      "resource": "wallet_issuer_kbstarchina",
+      "resource": "wallet_issuer_kakaobank",
       "size": [
         196,
-        141
+        46
       ],
-      "android_webp_sha256": "34d2e62f2fb3056f5da77f54d5d4087555f20bc0e0f2c85f600eb0ce60f91ab9",
-      "mac_png_sha256": "6e40ebae02efd95f352b737d0ce69f08f90e820887cdbda59849f6d223c8a9b1"
+      "android_webp_sha256": "fc8d067086749c2e876d1f3c07ae6bfe0c0c65cf50c72ac1e2553b28fb93a6c7",
+      "mac_png_sha256": "281948d786aa9812f3dc64aee261ea4bdb62096742d190db094e17bfacf48d09"
     },
     {
-      "resource": "wallet_issuer_kbstarchina_card",
+      "resource": "wallet_issuer_kakaobank_card",
       "size": [
         196,
-        141
+        46
       ],
-      "android_webp_sha256": "bb42752ca661fd52da1e1388001c20ec4c5a9a16dcf0cfd416f4589884494c15",
-      "mac_png_sha256": "5c014e8abe5214c6fd06522c3e44bb7960c1f6b937fe7c2bc168762cbbf18a71"
+      "android_webp_sha256": "6cce7cca32dd12a317f8caf077a7ca82a941b36ecfed5a94160d9990a00c7811",
+      "mac_png_sha256": "6fc5e85da0e5b137ae7f38d08b57722ec3101da3f2cabd599ed2a773c44ab06e"
+    },
+    {
+      "resource": "wallet_issuer_kasikornbank",
+      "size": [
+        196,
+        182
+      ],
+      "android_webp_sha256": "8f413506e7e70ce1f0b28bcabebb1aaaf774497a5d3c1cfb450827c918162206",
+      "mac_png_sha256": "4462981be98abab20566becfdaba22540aab8f3b10c9229aab3cae7ccdb40085"
+    },
+    {
+      "resource": "wallet_issuer_kasikornbank_card",
+      "size": [
+        196,
+        182
+      ],
+      "android_webp_sha256": "706a9e95a06497687eaf3e6e7dd8a9db221795003ee353e92b9a81b562ba4d0e",
+      "mac_png_sha256": "2dbe1389efbf00ae31c28b039db1bd369660f6dc01f449f504fb7113193b7ac3"
+    },
+    {
+      "resource": "wallet_issuer_kbcbank",
+      "size": [
+        196,
+        154
+      ],
+      "android_webp_sha256": "a6b8f43e9fb687ba87196d9569d978634bc9d6d5aa5887339f53e4cfa027163e",
+      "mac_png_sha256": "88e75129f1490dffe73bed9548dc322b6b9f71aa3c274b964371dcb7fdae6f55"
+    },
+    {
+      "resource": "wallet_issuer_kbcbank_card",
+      "size": [
+        196,
+        154
+      ],
+      "android_webp_sha256": "1a48c8e940c66cd8b82ced1779bdcb9fb5c2e8b200fd785270be3e0f5c3acf55",
+      "mac_png_sha256": "fd2cdf8646a964b6a754a582fb810af7df532f8c7e8c8b92305857f2f2f76c41"
+    },
+    {
+      "resource": "wallet_issuer_kiwibank",
+      "size": [
+        196,
+        196
+      ],
+      "android_webp_sha256": "8d760260e59bbb2ba77be69920de47cf75e36516f241963478a028fe621de5b1",
+      "mac_png_sha256": "8f610a8d1a15c361b0998a6b6d4fe50fd8b3078e3d20dc88befcd5045c28afd4"
+    },
+    {
+      "resource": "wallet_issuer_kiwibank_card",
+      "size": [
+        196,
+        196
+      ],
+      "android_webp_sha256": "72a0629b8f826ddd967926645dcdbf5b6bc7a064cfe7cc943a8f1fc358b6273a",
+      "mac_png_sha256": "b2a53acad8c35b25b8b38a5ea14b5b925874b97a3ce677a778acf8296936c938"
+    },
+    {
+      "resource": "wallet_issuer_klarna",
+      "size": [
+        196,
+        165
+      ],
+      "android_webp_sha256": "6c160dcecef6f3a48dde1a7ca7fc688d553dd89760103a6fbc1aa01b10257d88",
+      "mac_png_sha256": "fb365b83cab5d3727217c2ca985ebb11074d9c7e5d80d11ebd9af4561f704006"
+    },
+    {
+      "resource": "wallet_issuer_klarna_card",
+      "size": [
+        196,
+        165
+      ],
+      "android_webp_sha256": "22e9790d3f070092c64cf6adc261916a0654e3d1cf0bc94738f0d876c9ff61c6",
+      "mac_png_sha256": "bfe2a9592f38b35ec4443acae80fc587c2da9091ae34935826cac231312f8942"
     },
     {
       "resource": "wallet_issuer_klb",
@@ -7936,19 +9532,19 @@
       "resource": "wallet_issuer_kookmin",
       "size": [
         196,
-        196
+        141
       ],
-      "android_webp_sha256": "f0ff53fb084164b4b4bcdc8c154e1d2ce64af89c9532cc5ec819441c855c9549",
-      "mac_png_sha256": "004aab1787e275bf1fdf5df3e97746252bce56beaa58ac4c279633dc25c022c0"
+      "android_webp_sha256": "34d2e62f2fb3056f5da77f54d5d4087555f20bc0e0f2c85f600eb0ce60f91ab9",
+      "mac_png_sha256": "6e40ebae02efd95f352b737d0ce69f08f90e820887cdbda59849f6d223c8a9b1"
     },
     {
       "resource": "wallet_issuer_kookmin_card",
       "size": [
         196,
-        196
+        141
       ],
-      "android_webp_sha256": "f0ff53fb084164b4b4bcdc8c154e1d2ce64af89c9532cc5ec819441c855c9549",
-      "mac_png_sha256": "004aab1787e275bf1fdf5df3e97746252bce56beaa58ac4c279633dc25c022c0"
+      "android_webp_sha256": "bb42752ca661fd52da1e1388001c20ec4c5a9a16dcf0cfd416f4589884494c15",
+      "mac_png_sha256": "5c014e8abe5214c6fd06522c3e44bb7960c1f6b937fe7c2bc168762cbbf18a71"
     },
     {
       "resource": "wallet_issuer_ksrcb",
@@ -7967,6 +9563,24 @@
       ],
       "android_webp_sha256": "c37defd83daef4018e4d106606b91125546d4c8edbe3fbb3dc915232a7829982",
       "mac_png_sha256": "c98c76f77a45ef6d203f72b125a8cced898ebefba00c415d1388d97b61e55237"
+    },
+    {
+      "resource": "wallet_issuer_labanquepostale",
+      "size": [
+        196,
+        137
+      ],
+      "android_webp_sha256": "fcda4b36060795815b7d74dd39504a40e6727fd17126821abfc63b166f3c5f6d",
+      "mac_png_sha256": "5e18422cc621a45e875c857963d5adb0d2e3f49fdd98d18682f842b4ea59c790"
+    },
+    {
+      "resource": "wallet_issuer_labanquepostale_card",
+      "size": [
+        196,
+        137
+      ],
+      "android_webp_sha256": "374b78456b361ff6c453ad57393ad1c44d934ada08ba2008c03bba679f1409ee",
+      "mac_png_sha256": "493a389b2f14fd59e8192cb0fae5c39b4f1b09bd4042bd6726fcd4b17a4df182"
     },
     {
       "resource": "wallet_issuer_lccb",
@@ -8003,6 +9617,24 @@
       ],
       "android_webp_sha256": "3ad0b09608ef19ae89b8559b4ba3f6d81e3e054ea0714c6dc437773a75a920e6",
       "mac_png_sha256": "85737a225941fcf4c11beccdd2576d92fefff6d0d17174815a080df0f9df9097"
+    },
+    {
+      "resource": "wallet_issuer_lloydsbank",
+      "size": [
+        196,
+        42
+      ],
+      "android_webp_sha256": "5404adb96992f2aab68fc44ecf739c74fd16afa72a7724acc6c6c447a08499ea",
+      "mac_png_sha256": "cf94f73d96dc575aa82bce6748f3b5907db709fb258892bdee77a9fdab6d6a7f"
+    },
+    {
+      "resource": "wallet_issuer_lloydsbank_card",
+      "size": [
+        196,
+        42
+      ],
+      "android_webp_sha256": "e353d93ed256ca665abd37b7755c724cd481c2cbe49044c579299db311170bdf",
+      "mac_png_sha256": "4224dd2343de1a841c9aeac2b438d8d0cb417d9bb0a7da95671398718a5b8131"
     },
     {
       "resource": "wallet_issuer_lqrcb",
@@ -8149,6 +9781,24 @@
       "mac_png_sha256": "0c1c0ae9a59f785983352c134da9992ed80c8f903a744017fd444b66e157d2df"
     },
     {
+      "resource": "wallet_issuer_mandiri",
+      "size": [
+        196,
+        60
+      ],
+      "android_webp_sha256": "8fb2b2cc07cfc8fcf96f7dee6e042bc8476156749ae6fec4afd548af9c7e3259",
+      "mac_png_sha256": "1750f15368e3a3df0e07d3e2196b669f7ea494233e21be0fb02218e0aec3758e"
+    },
+    {
+      "resource": "wallet_issuer_mandiri_card",
+      "size": [
+        196,
+        60
+      ],
+      "android_webp_sha256": "89788ec500f033cf20d2c687627ccbc38bc2f02aecb9e56656d629104de2682b",
+      "mac_png_sha256": "da2f497e1cd86724a8427c452c33c935112a97e3119d539c2e58eae210e62963"
+    },
+    {
       "resource": "wallet_issuer_masrcb",
       "size": [
         196,
@@ -8221,6 +9871,24 @@
       "mac_png_sha256": "c5aca993439ba99ff7e135ebf4d583aaeff6bda1caa68ce53cd9fb92dd2f25c5"
     },
     {
+      "resource": "wallet_issuer_mercadopago",
+      "size": [
+        196,
+        136
+      ],
+      "android_webp_sha256": "c3cde50cd125e722c27aa75cce72966cd21b7726eaab1ddfe7cad2588f245822",
+      "mac_png_sha256": "21938e8926712112a495a2883c48893a4d6a6947c480f0052e6cf4d949b706da"
+    },
+    {
+      "resource": "wallet_issuer_mercadopago_card",
+      "size": [
+        196,
+        136
+      ],
+      "android_webp_sha256": "e86cb3ba3bddcb8e040682220568aba17d56b56f7b42b8209ffc31c38e3df683",
+      "mac_png_sha256": "c890c5f070261f5f434958e55ad89cb087d6cc32f8f35b8182038089f99e9e4e"
+    },
+    {
       "resource": "wallet_issuer_mintaibank",
       "size": [
         135,
@@ -8273,6 +9941,24 @@
       ],
       "android_webp_sha256": "c23f58aa0cccdfb1a1829a52b688452139171e89385c858ca972a04046d24ef6",
       "mac_png_sha256": "9e9c811987fdfd9acb690e550dae5a240b2c6f5595e5da823a7c6fa4be951bb3"
+    },
+    {
+      "resource": "wallet_issuer_moxbank",
+      "size": [
+        196,
+        59
+      ],
+      "android_webp_sha256": "c3275549eb175994da56fb96658bf590c26a513d116057763c4e694b76698334",
+      "mac_png_sha256": "cc292c8c40ab5372e1dec72cadf7a160bcf517bbedf615d6151c4d0be49b9e11"
+    },
+    {
+      "resource": "wallet_issuer_moxbank_card",
+      "size": [
+        196,
+        59
+      ],
+      "android_webp_sha256": "ea1b379f02a41f451911bd1316a66eb959992adb9873de40388e301dc1bcfa63",
+      "mac_png_sha256": "f6793fb593d324f5c9be900792bfccf1959337f3d0cab8fdf8e1d4b3223f734c"
     },
     {
       "resource": "wallet_issuer_mufg",
@@ -8383,6 +10069,24 @@
       "mac_png_sha256": "50106d8eeecde90deebb1cf14311abb5df2981320e2aa57eea6c165a7af2bd94"
     },
     {
+      "resource": "wallet_issuer_navyfederal",
+      "size": [
+        196,
+        117
+      ],
+      "android_webp_sha256": "267ae55d66aaa0aa4863519051eaaf5719fbef77de8e8ab352ae53cdddc01c8a",
+      "mac_png_sha256": "2b4d1243f098f8c55fc0ca99a6b223c433c189eb5be21d60724005d56796ab4c"
+    },
+    {
+      "resource": "wallet_issuer_navyfederal_card",
+      "size": [
+        196,
+        117
+      ],
+      "android_webp_sha256": "a6951b9573ae480165476dd3278dcde148ad1cc85260bdd92a5f86a6363cf701",
+      "mac_png_sha256": "2e1cdc4564a7ad0577d24d3072676f9b7b3a0acfa5af6691e24b2324f8a52a3d"
+    },
+    {
       "resource": "wallet_issuer_nbcb",
       "size": [
         196,
@@ -8453,6 +10157,24 @@
       ],
       "android_webp_sha256": "082f156884d2448f57bd59099c20c5657b81ad4423664bf492513da61725b2c4",
       "mac_png_sha256": "80c1c0938d7f52df1a15c204af13a3ecc0f7b8deb764b13e8d552d9c2ec2ce80"
+    },
+    {
+      "resource": "wallet_issuer_nordea",
+      "size": [
+        196,
+        45
+      ],
+      "android_webp_sha256": "daf95ff8cf53f143aad38963279749361a103a61f50f7f750a1c1beee66885bd",
+      "mac_png_sha256": "d8b322d08ab2461ae71e89fa38a47cdda9327d3c3ac21d3b2f9da2fe11c781cb"
+    },
+    {
+      "resource": "wallet_issuer_nordea_card",
+      "size": [
+        196,
+        45
+      ],
+      "android_webp_sha256": "9d81052284f22c756724183a4746255be625d84180e4f31c546893b750803ebb",
+      "mac_png_sha256": "f0a687ca4418e048f17d6ece8d8c515f035820f6c08c5e49138ceccb5b4de314"
     },
     {
       "resource": "wallet_issuer_nubank",
@@ -8527,6 +10249,42 @@
       "mac_png_sha256": "e41442fef330e8467538a8d8a0a73bd3fb1d6f288b1b600928ec2bfc59f86361"
     },
     {
+      "resource": "wallet_issuer_otpbank",
+      "size": [
+        196,
+        46
+      ],
+      "android_webp_sha256": "4db41118cea37765ea53532be31fe5465f71bd3aabbf7a2983df1102f26b74ba",
+      "mac_png_sha256": "feb55c531e07deeddb1372ac8b62c37f70ac8374585ef1b2ee95d1c77e02f56d"
+    },
+    {
+      "resource": "wallet_issuer_otpbank_card",
+      "size": [
+        196,
+        46
+      ],
+      "android_webp_sha256": "763ad425fff0ecb36c19acf7bcd536be24274036d5f804ffac01f3045b67e3ec",
+      "mac_png_sha256": "6ed1a60deeba4207b43f6d6a0313ea7df1332736fca0bd4d28e0ab04892208e1"
+    },
+    {
+      "resource": "wallet_issuer_payoneer",
+      "size": [
+        196,
+        182
+      ],
+      "android_webp_sha256": "e8c209a78f89b2395d0477f6a604708299ab5038bb6e94688c352a612e8fd3b7",
+      "mac_png_sha256": "45b421fb5ad2de8fa270706e3a1f43d29528a1703b351912baa5d61a7824afca"
+    },
+    {
+      "resource": "wallet_issuer_payoneer_card",
+      "size": [
+        196,
+        182
+      ],
+      "android_webp_sha256": "b24a2ca535d7475203d7188e4d2faddbaf15466cb3fcc804045ae6c94abe6de0",
+      "mac_png_sha256": "45d285d9a14271c81be80b2108f216960e3db7a63a5dbdc1478387cec9aa0313"
+    },
+    {
       "resource": "wallet_issuer_paypal",
       "size": [
         160,
@@ -8545,6 +10303,42 @@
       "mac_png_sha256": "50dcf8160c0084cdbefdbfae0af6cc34807b3d32f551a33ca6f128a64cd3d684"
     },
     {
+      "resource": "wallet_issuer_paypaybank",
+      "size": [
+        196,
+        40
+      ],
+      "android_webp_sha256": "950b4db37f105aac3a3eddb928613feea234baf6b5317cf751ec5ff083e69a73",
+      "mac_png_sha256": "9a3da33b0b34e5282f4cba10db3468967959727216aee043d8c12206a8d5ade6"
+    },
+    {
+      "resource": "wallet_issuer_paypaybank_card",
+      "size": [
+        196,
+        40
+      ],
+      "android_webp_sha256": "afa68e4afad9de7b22aaa67e431712ad6569910ef8b045a56b7a4bc5ee54a901",
+      "mac_png_sha256": "bda4914261a4643718bcbde2e62db0d0612637a27d1610346192bdfb088bba8d"
+    },
+    {
+      "resource": "wallet_issuer_picpay",
+      "size": [
+        196,
+        171
+      ],
+      "android_webp_sha256": "7827d149e69b3739814b83ab8b1516b92e9faca40a4a8c17673e66b20cfc2a20",
+      "mac_png_sha256": "67584e712756c3610300730f2d5d290fcf5c9268fc3d29180c08e2239b23ef0a"
+    },
+    {
+      "resource": "wallet_issuer_picpay_card",
+      "size": [
+        196,
+        171
+      ],
+      "android_webp_sha256": "df095a2c16ab827b6e6ea0bd9600ada95e32869b88652713eab9589170ee81d9",
+      "mac_png_sha256": "da39c5abb6626a09e3fb406bc07bfb74b8641a7a7e0665fb1c3f7ae8a627b80d"
+    },
+    {
       "resource": "wallet_issuer_pingan",
       "size": [
         196,
@@ -8561,6 +10355,42 @@
       ],
       "android_webp_sha256": "1c44726cc98bc65714f745cc41f47b73dbf621cd8a276f4dbf26217474ab3625",
       "mac_png_sha256": "47567cec1785fb1616483ab972de76ab6d98028a6e784c2988fce3cb677e3517"
+    },
+    {
+      "resource": "wallet_issuer_pkobp",
+      "size": [
+        159,
+        196
+      ],
+      "android_webp_sha256": "22fc21539a8111ef2e3de8fbdf259d0a6b689210b3b2e535aab5c7433615fc0c",
+      "mac_png_sha256": "70fd169709546753dd2a5b25ddf8b443b0ff886f7a646972e9929b0be5c0f57b"
+    },
+    {
+      "resource": "wallet_issuer_pkobp_card",
+      "size": [
+        159,
+        196
+      ],
+      "android_webp_sha256": "521e4a7fe5a8c40718ee95141ae190909262903d822271b1bc6d7c366397babe",
+      "mac_png_sha256": "358c6064a10afe5b64cf39918c92748e5c0f95a663d8109cc0707e232467ef23"
+    },
+    {
+      "resource": "wallet_issuer_pnc",
+      "size": [
+        196,
+        62
+      ],
+      "android_webp_sha256": "5590f04ce9793a9e4a5bea03a22791d3766c8052caa5eabc5fe1e1675ff8b65b",
+      "mac_png_sha256": "d4aacf55e9c8ff5a96815574e9117c035020087f84eacad8d92c2abd1ce8f797"
+    },
+    {
+      "resource": "wallet_issuer_pnc_card",
+      "size": [
+        196,
+        62
+      ],
+      "android_webp_sha256": "3a62c17648d3fca727d475965b0a3f94eb61f0cd1900de1d5d2d0456e61e6621",
+      "mac_png_sha256": "b7db683786b451caef531116eda3fd637ceb93aaf27e4116157bdce10731e81d"
     },
     {
       "resource": "wallet_issuer_psbc",
@@ -8725,6 +10555,24 @@
       "mac_png_sha256": "a8edd168760458537012fad811c7fc3a2268e2d42a3213248bb6249a86f5f116"
     },
     {
+      "resource": "wallet_issuer_rakuten",
+      "size": [
+        185,
+        196
+      ],
+      "android_webp_sha256": "12146c048c6dd14dac9f6c62c1097495b334a122fbe3147e7d7b9cd9860e6e63",
+      "mac_png_sha256": "c4ad68ca1167831987ca9046fc2f0b7c1d8d2b95bf966271679ffa726fc8b213"
+    },
+    {
+      "resource": "wallet_issuer_rakuten_card",
+      "size": [
+        185,
+        196
+      ],
+      "android_webp_sha256": "bcd28ade9b523424bb82ac2a4bbd96d6b735d6677091c0bbb014d3c2a4582dd6",
+      "mac_png_sha256": "a473d5c45ae3cfcf12dce875ca09998a266446abadccabe9ff06b454857d19b8"
+    },
+    {
       "resource": "wallet_issuer_rbcroyalbank",
       "size": [
         158,
@@ -8741,6 +10589,24 @@
       ],
       "android_webp_sha256": "52c64d4d39f0c703b05ad33448b8df25dc3dc3de925633bc37fad56811116a5b",
       "mac_png_sha256": "fbb2ba073499d341b39b60ed60b63c03e2005f0a65a5872d8ff9e3a3e11a1b22"
+    },
+    {
+      "resource": "wallet_issuer_resonabank",
+      "size": [
+        196,
+        51
+      ],
+      "android_webp_sha256": "7341d4c8376a28818f6693a490a95b5e65983fc493838c5822016fe7301f0ce5",
+      "mac_png_sha256": "160f10d16d1df201a98d499083ac1213d460aa67ce3af811bcfa0835373ce7e2"
+    },
+    {
+      "resource": "wallet_issuer_resonabank_card",
+      "size": [
+        196,
+        51
+      ],
+      "android_webp_sha256": "bc689c7d260b52b87e227451d53fd3bc3992a3b46d300b03b054333308365de4",
+      "mac_png_sha256": "19e39d5de06e71a4ba3f9861ee52416941e720ea392cfe3e46134f55efaa9ea1"
     },
     {
       "resource": "wallet_issuer_revolut",
@@ -8761,6 +10627,96 @@
       "mac_png_sha256": "be3f025bf683d16a233f4e594f8d85ce8dc8d593a368a2f6a6c4aff2cf37f50a"
     },
     {
+      "resource": "wallet_issuer_rhb",
+      "size": [
+        196,
+        66
+      ],
+      "android_webp_sha256": "0a0efbaf875b25529768b4333cd1d501e47fbb90f8f0536beb3081ff01de8c17",
+      "mac_png_sha256": "98e88c7a648545da8fc4e569cce04d25046413cc802d90b6d9ec5da93dc3da87"
+    },
+    {
+      "resource": "wallet_issuer_rhb_card",
+      "size": [
+        196,
+        66
+      ],
+      "android_webp_sha256": "f2a16ef00e060ad86a8ece91ccc4968f9415990d6d239f4373c74746e47b71f5",
+      "mac_png_sha256": "081c95ba4affc4c2d9c8106f23b2753d9319dbcda1de3795db28a61cb5a8c3b2"
+    },
+    {
+      "resource": "wallet_issuer_riyadbank",
+      "size": [
+        196,
+        62
+      ],
+      "android_webp_sha256": "e9063c86ebceaa966a366a0ba412e671711218777ea3b6b4ea01e88671759bcb",
+      "mac_png_sha256": "07112d7d36c0baab05a29f46526895b5d2aea3053fc7fb8629d849c91c59f0de"
+    },
+    {
+      "resource": "wallet_issuer_riyadbank_card",
+      "size": [
+        196,
+        62
+      ],
+      "android_webp_sha256": "4d2fcc66ca7f6520b24e375af179cc276662f218473da3ce4e03ebf09e0a30c6",
+      "mac_png_sha256": "8029c2a009549dd1193732b89b1e0be14c670510077c61cec00671ccfd6ecc55"
+    },
+    {
+      "resource": "wallet_issuer_robinhood",
+      "size": [
+        148,
+        196
+      ],
+      "android_webp_sha256": "d617db539e7a4821d01188017b439da4f111750a74a2ad2ca5a5024a01151eff",
+      "mac_png_sha256": "a37edbf20075233cd574a9ecdb6135a7a3b51dee59ed591ca5f15c7da2902647"
+    },
+    {
+      "resource": "wallet_issuer_robinhood_card",
+      "size": [
+        148,
+        196
+      ],
+      "android_webp_sha256": "2b19471d82c6b183e71582629f0c56412a434f4b1a5ba44ffd441ea8619de27a",
+      "mac_png_sha256": "b945f275066cd2e00b263db5540d20687db7bbba8714a5a05992f194b0a94595"
+    },
+    {
+      "resource": "wallet_issuer_santander",
+      "size": [
+        196,
+        37
+      ],
+      "android_webp_sha256": "4500ba7796173f56d6bd7842da3acfb907155c2fc447968eae08dd7cb0a87780",
+      "mac_png_sha256": "c4c30e47639dbdbbd1fe372a190d7dd4fa9ed9334aa84f1c89ef57bc360eb54a"
+    },
+    {
+      "resource": "wallet_issuer_santander_card",
+      "size": [
+        196,
+        37
+      ],
+      "android_webp_sha256": "f210d485991c77e0d225307aed085e2cd654d2c50af0190e52cbed679c11ba6a",
+      "mac_png_sha256": "5921dfd507ba177d63baac7b99f68fa62d6d2b7aea7ac12afc075397b7bad110"
+    },
+    {
+      "resource": "wallet_issuer_sbisumishin",
+      "size": [
+        196,
+        33
+      ],
+      "android_webp_sha256": "6df99924f3287d14e40e0c1080a9982acf11c6a839e0dd9798967804b2ecbd70",
+      "mac_png_sha256": "fb8e153b5bc012508f58358aab6d5ed2451f6771beb321c0496e1796c93829ef"
+    },
+    {
+      "resource": "wallet_issuer_sbisumishin_card",
+      "size": [
+        196,
+        33
+      ],
+      "android_webp_sha256": "f9cf8c4d85b9f7c4c56a17ab29d6f401d68f60ea93d41ce0a4950a78f970ab3d",
+      "mac_png_sha256": "59f0f6b03be1aea166773ea04d4d499df98edfbb5f4fe2d922c20dfbb50eb753"
+    },
+    {
       "resource": "wallet_issuer_sc",
       "size": [
         196,
@@ -8777,6 +10733,24 @@
       ],
       "android_webp_sha256": "793bcec2943855fd1ab8f391d3575fd3a1d7c135b59093092ae0d6ce24a6fb47",
       "mac_png_sha256": "1cdabfcb8b9ccee069c0d87f5cf9bf2120b5c99ff4562922a924286b203a6725"
+    },
+    {
+      "resource": "wallet_issuer_scbth",
+      "size": [
+        196,
+        64
+      ],
+      "android_webp_sha256": "c73b1b8f6f042ace6865eecc8f4b6f2daf90ebd58b02402c81c20c03b6db01d4",
+      "mac_png_sha256": "6ef37cc392c0aa34d250cc51f1fdc26f0a40c7d6c61d33e0a4a3ef7ef944d198"
+    },
+    {
+      "resource": "wallet_issuer_scbth_card",
+      "size": [
+        196,
+        64
+      ],
+      "android_webp_sha256": "1cf74cc3689ce778a50187b2579046f21a8e8d2e287c8e8bf05912ac206be10e",
+      "mac_png_sha256": "8f150ac30a3e72143fcd2f0ca953776954a5a8a882dc99eae4c0bc1063011012"
     },
     {
       "resource": "wallet_issuer_scnhh",
@@ -8851,6 +10825,24 @@
       "mac_png_sha256": "903d6b003dc3f3a5ab16514fba3a2259e4979d0fbffaec852d536afe2e846517"
     },
     {
+      "resource": "wallet_issuer_sevenbank",
+      "size": [
+        196,
+        53
+      ],
+      "android_webp_sha256": "2135e031dba4151e8bf549e60cd477987c66a2c808df0b48b6f05ecd5b3f911f",
+      "mac_png_sha256": "6fbba423bb0dddfefb9c7c7290a1ce5895cfb888e8fcbaf9da66d1e792410df1"
+    },
+    {
+      "resource": "wallet_issuer_sevenbank_card",
+      "size": [
+        196,
+        53
+      ],
+      "android_webp_sha256": "21de7907d052488ff21691cf505cd42c833456b3957f13859c28a465010f3126",
+      "mac_png_sha256": "d490e46c0709c113afbcf7de0f7550d31e33b943fb4cad82368d58a85198ddb9"
+    },
+    {
       "resource": "wallet_issuer_sgb",
       "size": [
         196,
@@ -8905,6 +10897,24 @@
       "mac_png_sha256": "1aa26d9a56c435a26381ee95f8030356bb01b13144e9110c5103d489ca014071"
     },
     {
+      "resource": "wallet_issuer_simplii",
+      "size": [
+        196,
+        31
+      ],
+      "android_webp_sha256": "753e79a547c3b6f2a20fd095a46366dcf26c8ad7f3160b1a01893b5c125e6fec",
+      "mac_png_sha256": "15e3b30dbf7bb8f12496fff6f55595ebb6db1616f4198c73cc40a5500da107c5"
+    },
+    {
+      "resource": "wallet_issuer_simplii_card",
+      "size": [
+        196,
+        31
+      ],
+      "android_webp_sha256": "2b507991f3f28b235f96bfe40af1885513b884a5f64c9577e45e6fdae328e753",
+      "mac_png_sha256": "2130e4e3a3b83f164a2fd9d6d1d50ce386330f23e2fdb64732478766c88e1342"
+    },
+    {
       "resource": "wallet_issuer_sinopac",
       "size": [
         196,
@@ -8941,6 +10951,24 @@
       "mac_png_sha256": "8bd8693938df8dcae1666b0fc5578f85c72edcbbd4e289888063bc889ccb32b8"
     },
     {
+      "resource": "wallet_issuer_snb",
+      "size": [
+        196,
+        54
+      ],
+      "android_webp_sha256": "69a1a7d3badf182bc3480b05e3962787e0bce5eec03dda587f64fa1bf52328ee",
+      "mac_png_sha256": "e431aa15e3f5f13db8cb6a21e8f8bd4d6d43ed426076be1743eb719e2f0cec60"
+    },
+    {
+      "resource": "wallet_issuer_snb_card",
+      "size": [
+        196,
+        54
+      ],
+      "android_webp_sha256": "fce390476ebb8d3d7514536af43592292ac8b8b535d5f56571d86740fb6170ce",
+      "mac_png_sha256": "42381e4482169d5b43575562325a6224e5ec9203c220c27f0b34c26979e44029"
+    },
+    {
       "resource": "wallet_issuer_snccb",
       "size": [
         195,
@@ -8964,29 +10992,11 @@
         196,
         196
       ],
-      "android_webp_sha256": "9566c598614b75b63ac95a1c7ea960059ad9018df4ebe7c36bf5b326f6fab77f",
-      "mac_png_sha256": "f9299ec9daca8df1dedbc227ae5c168cb2f029a1e3f31eed8fd97a03abda0e35"
-    },
-    {
-      "resource": "wallet_issuer_societe_generale_card",
-      "size": [
-        196,
-        196
-      ],
-      "android_webp_sha256": "9566c598614b75b63ac95a1c7ea960059ad9018df4ebe7c36bf5b326f6fab77f",
-      "mac_png_sha256": "f9299ec9daca8df1dedbc227ae5c168cb2f029a1e3f31eed8fd97a03abda0e35"
-    },
-    {
-      "resource": "wallet_issuer_societegenerale",
-      "size": [
-        196,
-        196
-      ],
       "android_webp_sha256": "2ca1a7e328be8ac8bc6ccc697d6378a238315b43922c70451b855ceca0cc59f7",
       "mac_png_sha256": "0af9264522fb1c94f1e8e604ab359a0500bf06ba2c22b726ca714ef691346721"
     },
     {
-      "resource": "wallet_issuer_societegenerale_card",
+      "resource": "wallet_issuer_societe_generale_card",
       "size": [
         196,
         196
@@ -9011,6 +11021,42 @@
       ],
       "android_webp_sha256": "b15c9c4d9f70da925af4634c7dff73a3c2616f17a200d60bd65ab54faa1a8550",
       "mac_png_sha256": "27d2fdad9ea3d5e3ba63ea1832355162cc1549bdff44ff45053d8dd8c3fcce2e"
+    },
+    {
+      "resource": "wallet_issuer_sonybank",
+      "size": [
+        196,
+        54
+      ],
+      "android_webp_sha256": "2d17954b2ff699a045fb4675d551b54be85e69a901dbdd4713131d52472580ca",
+      "mac_png_sha256": "917c84382389d7d2b0b49ba0a946a9d353b3af3a8a68011674c361e63647588d"
+    },
+    {
+      "resource": "wallet_issuer_sonybank_card",
+      "size": [
+        196,
+        54
+      ],
+      "android_webp_sha256": "0656dfee98dff110d0601f14cc2bcd300b557635a2f4230e3f748d1265fa4ef1",
+      "mac_png_sha256": "5f3aa437d994934256b72da4e1e3ff7e30b25a49bdeaa92fcf4cc2d6e9ca5afc"
+    },
+    {
+      "resource": "wallet_issuer_sparkasse",
+      "size": [
+        152,
+        196
+      ],
+      "android_webp_sha256": "fba95a942fa98b77041ecf52d5c42e2a5644c15a927b3b1d15f1ad7706a697d1",
+      "mac_png_sha256": "6050972e5f71f8b02ba8bd65affaffcf38a0996abc30ced21d89af9bf7bfbf07"
+    },
+    {
+      "resource": "wallet_issuer_sparkasse_card",
+      "size": [
+        152,
+        196
+      ],
+      "android_webp_sha256": "b25e8fee41a6a20c003c486ddac3b88591abf9675c973d5fa525bd5ee3598dcd",
+      "mac_png_sha256": "c7dd10c0dfa005ef259c0738755f45a38f267ab1b0f15f8b889f9b8aaf5cae07"
     },
     {
       "resource": "wallet_issuer_spdb",
@@ -9121,6 +11167,24 @@
       "mac_png_sha256": "ebbacb5d57ab92b0cd98cf7dd1c070de67c2fabf5020234ad29487e475694f49"
     },
     {
+      "resource": "wallet_issuer_synchrony",
+      "size": [
+        196,
+        45
+      ],
+      "android_webp_sha256": "fd05bd2d618ea2c3f2b3e087ec715ab9d81950d633e5d4906859c3586b55fb7f",
+      "mac_png_sha256": "e88cabf5f6d6ce0b79969740f8e766f8a45319814803bd856f9410fc46adef3e"
+    },
+    {
+      "resource": "wallet_issuer_synchrony_card",
+      "size": [
+        196,
+        45
+      ],
+      "android_webp_sha256": "69a5410c9ff7e41af540e96470767f2c8a213beed20ec2cf5bd4a980836f3c6f",
+      "mac_png_sha256": "25a560f6f3099354c07fdcbf0f879dad5582497a062f9a29dc9b67deba69b6ff"
+    },
+    {
       "resource": "wallet_issuer_syrcb",
       "size": [
         196,
@@ -9173,6 +11237,24 @@
       ],
       "android_webp_sha256": "160e3853701937b554e5ce61fee2eb4d4d21e61b4e547e2e0f4eb0881b9d9a2f",
       "mac_png_sha256": "087dee1a939e171760206738e06804386a478ee4d34bedde15b1f34037718658"
+    },
+    {
+      "resource": "wallet_issuer_tangerine",
+      "size": [
+        196,
+        44
+      ],
+      "android_webp_sha256": "d152f92c15fc1ef90ecf7d27fa8896d07a2d077ecae5a8c644c918df07f4976e",
+      "mac_png_sha256": "ff49d1b8fd6bd4da5227adbee91936c7684dc5a9f36e00ac13efe926456a80c7"
+    },
+    {
+      "resource": "wallet_issuer_tangerine_card",
+      "size": [
+        196,
+        44
+      ],
+      "android_webp_sha256": "1427304be562683854b42e3ce81c7090c30cf981b8801b60ae9629d94d81a6ba",
+      "mac_png_sha256": "41b530942d8c27f39c3e3f06394abac7f5f3c1ba523fd3ee9f0ff7897e77b1fa"
     },
     {
       "resource": "wallet_issuer_tcb_bank",
@@ -9265,6 +11347,24 @@
       "mac_png_sha256": "adf993c780bc197f78b10b23ec253e5e4828bd2c327e98b293e0813fefa4355e"
     },
     {
+      "resource": "wallet_issuer_truist",
+      "size": [
+        196,
+        49
+      ],
+      "android_webp_sha256": "e902d09a0bdff8ee42728ba29ccf7996b04d7008c86a0cce46c31615f29d6b20",
+      "mac_png_sha256": "b151563b1c84ae240ad669a2e81fd90f12340c99174f92b49c2ee7e94de0a45b"
+    },
+    {
+      "resource": "wallet_issuer_truist_card",
+      "size": [
+        196,
+        49
+      ],
+      "android_webp_sha256": "a9817c600ca29e37adb1b2b569161d0560ae9a1aa04f2b8effdaaac40ac3f796",
+      "mac_png_sha256": "ecae131bdc583cdc1e35bd4a2340bb1b062b5682b93c4501852c3ed6a862c61f"
+    },
+    {
       "resource": "wallet_issuer_ts_bank",
       "size": [
         149,
@@ -9281,6 +11381,24 @@
       ],
       "android_webp_sha256": "f84ecf7721190b6a01ad086b3d93717be45a7cfe3aa268f5d524a46ec1b13688",
       "mac_png_sha256": "1b4edb5b19d0a500d3f552baff4fe685e3c2e126a558f57fe0cd90daa2282f65"
+    },
+    {
+      "resource": "wallet_issuer_tsbuk",
+      "size": [
+        196,
+        74
+      ],
+      "android_webp_sha256": "8b9f9312e3f3b58c3be3a7066175ed547a8397c3304f879a79cf6ec5092a4773",
+      "mac_png_sha256": "560beaa5a21abfdef25cb0c2aef66a2f17a5b215245a7ab145e2bd0c2bcb1db0"
+    },
+    {
+      "resource": "wallet_issuer_tsbuk_card",
+      "size": [
+        196,
+        74
+      ],
+      "android_webp_sha256": "8b9f9312e3f3b58c3be3a7066175ed547a8397c3304f879a79cf6ec5092a4773",
+      "mac_png_sha256": "560beaa5a21abfdef25cb0c2aef66a2f17a5b215245a7ab145e2bd0c2bcb1db0"
     },
     {
       "resource": "wallet_issuer_ubs",
@@ -9319,6 +11437,24 @@
       "mac_png_sha256": "e84764309cad98636081824c89d6b87f2e8ef5731feb9a166804eaa2f4b2e6af"
     },
     {
+      "resource": "wallet_issuer_unicredit",
+      "size": [
+        196,
+        33
+      ],
+      "android_webp_sha256": "5a547b669ee2f0565e91b29bca123a24a393a935b75374e9163c7e36814943a2",
+      "mac_png_sha256": "3e48574b640ee1f1f54112e320b6b5e19fd1fb7fd64d4b300939cc3f5659a432"
+    },
+    {
+      "resource": "wallet_issuer_unicredit_card",
+      "size": [
+        196,
+        33
+      ],
+      "android_webp_sha256": "4760f0a3f5f89f47f775de4b9f819262b74d32d6cef5fd13f7bb73fa3775d3f2",
+      "mac_png_sha256": "4764f6a5fa29004fc20ae721fbbb9a6d33de18e3163d866ba7a73c25f9203abd"
+    },
+    {
       "resource": "wallet_issuer_uob",
       "size": [
         196,
@@ -9353,6 +11489,78 @@
       ],
       "android_webp_sha256": "7100b2d515b3ddafd87092a8d982c3dba879280be21bdc0b465d65b1b5fc5e7b",
       "mac_png_sha256": "ea79648b42fe6983385b2b48850038fdc20f9259a5de432d47d3e623865cb2e2"
+    },
+    {
+      "resource": "wallet_issuer_usbank",
+      "size": [
+        196,
+        39
+      ],
+      "android_webp_sha256": "78d65390e419e1b90f74e056fd39293f187a4d72af6df99911261bd5c47cbfc8",
+      "mac_png_sha256": "182db6743e2776cf6589cf8e42062d6750facbfacba3a2023647f30d17355b6c"
+    },
+    {
+      "resource": "wallet_issuer_usbank_card",
+      "size": [
+        196,
+        39
+      ],
+      "android_webp_sha256": "e6e33a73ae1666a8110f58d496ac385478f5c3157aeffaf4bca103e0a78aa3c2",
+      "mac_png_sha256": "e68b4ed47ed838d62201caea70043c56a721f6bb4929f893b2a4d5a1d900434f"
+    },
+    {
+      "resource": "wallet_issuer_venmo",
+      "size": [
+        196,
+        41
+      ],
+      "android_webp_sha256": "d784b15fd1c82e0f35e723d73683702f4c233d57793e9180e08e39d41030ce16",
+      "mac_png_sha256": "4512c9bc178a265382fb33ffbf2cc5675ec26f56fcced9f6e31a1ffc3d5ef867"
+    },
+    {
+      "resource": "wallet_issuer_venmo_card",
+      "size": [
+        196,
+        41
+      ],
+      "android_webp_sha256": "a8adb857c519fd60b4c00ce582fc69f5d7d7ca6d8c8d6c1de17aa1a0451cdb0b",
+      "mac_png_sha256": "caac1906c3866470f5edab3da1f937c8675423c767cf5b3c4f7453f06282bc81"
+    },
+    {
+      "resource": "wallet_issuer_virginmoney",
+      "size": [
+        196,
+        88
+      ],
+      "android_webp_sha256": "cd7a2fa165114a7a6a467cc7ff8a206b77f6451f7bee43fccc02c965e4669b5c",
+      "mac_png_sha256": "5c8a5e12e7e6b2c5a924e478f33925d138c1165e7ba72faca93f8412220e4d65"
+    },
+    {
+      "resource": "wallet_issuer_virginmoney_card",
+      "size": [
+        196,
+        88
+      ],
+      "android_webp_sha256": "1a8e8c5e4191119c4911cfc5c83ad2366bf343ccb7b9e224fa58e79c96aa70a3",
+      "mac_png_sha256": "ce306c3f18c0a439d090440a7c0cd3ba3a394e32e9a6b30c0f3d55e5ea9f0768"
+    },
+    {
+      "resource": "wallet_issuer_vtb",
+      "size": [
+        196,
+        73
+      ],
+      "android_webp_sha256": "387eb36f3d625e0877ea6c452358fcdf6c1e856134ab7a3edde539842bd05f1b",
+      "mac_png_sha256": "8c5cf67d1006776b3bc341d5706990e1484a34f55893526a0e912f67fa2cbbe3"
+    },
+    {
+      "resource": "wallet_issuer_vtb_card",
+      "size": [
+        196,
+        73
+      ],
+      "android_webp_sha256": "d84cb1d559cb5d3f2a7ff7e78e47ba72278724d8110eb85626b2618347d9b515",
+      "mac_png_sha256": "bbc8db3b3c83ed4f733078c1dcd128c5b70011de6783fb80bbc502a712705c24"
     },
     {
       "resource": "wallet_issuer_wells",
@@ -9432,8 +11640,8 @@
         196,
         196
       ],
-      "android_webp_sha256": "48dd89dd73d87c92924c741e5b27800d4a9f0eac45b39a0372e8b09713dd0e90",
-      "mac_png_sha256": "b1d5d543f235391f96b632e7cb1b7b19c9da7860ded5023406a1dc9376629301"
+      "android_webp_sha256": "a2a451dfdbd0fed1d9187ef96b6790789784cb0a04be38dfa08b231121cde641",
+      "mac_png_sha256": "1f25df3fa9524a8f7f9fddd421fc46fa8928881b5ad356117a042f77faf536d1"
     },
     {
       "resource": "wallet_issuer_woori_card",
@@ -9441,8 +11649,8 @@
         196,
         196
       ],
-      "android_webp_sha256": "48dd89dd73d87c92924c741e5b27800d4a9f0eac45b39a0372e8b09713dd0e90",
-      "mac_png_sha256": "b1d5d543f235391f96b632e7cb1b7b19c9da7860ded5023406a1dc9376629301"
+      "android_webp_sha256": "a2a451dfdbd0fed1d9187ef96b6790789784cb0a04be38dfa08b231121cde641",
+      "mac_png_sha256": "1f25df3fa9524a8f7f9fddd421fc46fa8928881b5ad356117a042f77faf536d1"
     },
     {
       "resource": "wallet_issuer_wrcb",
@@ -9643,6 +11851,24 @@
       "mac_png_sha256": "b8719c984dccff74d2b11b264f98f72e1313ff6836eaf3fe0ba9583940aada87"
     },
     {
+      "resource": "wallet_issuer_zabank",
+      "size": [
+        196,
+        196
+      ],
+      "android_webp_sha256": "7bb7ab64dda35315b4279c37e9176b7f61efe8c58e200de059bbf42a88dc7dce",
+      "mac_png_sha256": "fac6cbdc412d0c74fa7e23bc9e170faf194f9afcdb61001008f774c0b2fe0ca8"
+    },
+    {
+      "resource": "wallet_issuer_zabank_card",
+      "size": [
+        196,
+        196
+      ],
+      "android_webp_sha256": "695cce2add3388b24198bc2eccd47aeb71cd05ce6d7921f0e2610a780986ca03",
+      "mac_png_sha256": "84f2cbe51facfa7f1e857b067aeb0fa99b88e29163b61ecd5a1674e9e34c53a6"
+    },
+    {
       "resource": "wallet_issuer_zaozhuangbank",
       "size": [
         173,
@@ -9697,6 +11923,24 @@
       "mac_png_sha256": "f0916ea1544899e3a65971b66df414a9b441e0ed400f7e61b061566b145bf881"
     },
     {
+      "resource": "wallet_issuer_ziraat",
+      "size": [
+        196,
+        45
+      ],
+      "android_webp_sha256": "5eee905a52132a59fe759773c715fdcb2ef8dacabbbf0f395890f6c5dd4f3b7c",
+      "mac_png_sha256": "00e58a460d258f781139df0366f399c3ad4d163e9bec66a6f05de1929fa5bde8"
+    },
+    {
+      "resource": "wallet_issuer_ziraat_card",
+      "size": [
+        196,
+        45
+      ],
+      "android_webp_sha256": "79e470595a3aefb3fdfe281e91f295c09dc3e78eb88282d93199805396686cb2",
+      "mac_png_sha256": "aab943275c14b26ece2997456ba87d0cf3e05b3443b590eb29a7522d6b1ab514"
+    },
+    {
       "resource": "wallet_issuer_zj96596",
       "size": [
         196,
@@ -9731,6 +11975,24 @@
       ],
       "android_webp_sha256": "1be97f5435b35ea079dfe4c6cab82da1153b70f29ec507803d0424e23e88f8a0",
       "mac_png_sha256": "4e482fa6888cf175a0d5e6ae96a1df5af7455efcdb9ebbe4f7db3a0e68b47594"
+    },
+    {
+      "resource": "wallet_issuer_zkb",
+      "size": [
+        196,
+        49
+      ],
+      "android_webp_sha256": "bff841714c78211a97b1bfded6040ce0073bf90af4f47503b921f64943d0e666",
+      "mac_png_sha256": "e1cd03f300160397916c11f3d896b1bcdabe382cacc618ce974b7bb682755919"
+    },
+    {
+      "resource": "wallet_issuer_zkb_card",
+      "size": [
+        196,
+        49
+      ],
+      "android_webp_sha256": "c9a40ea4d3b80eaa30c7507ddb49bd33af78401ac0da18403bc3409301516850",
+      "mac_png_sha256": "7fbc7725141edd3a5afdd8d02ee1e7d22caaa147020c52e3c3dc3fc76ae64e37"
     },
     {
       "resource": "wallet_issuer_zsebank",

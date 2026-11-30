@@ -1,5 +1,6 @@
 package com.example.creditcard.ui
 
+import java.util.Locale
 import androidx.compose.ui.res.stringResource
 import com.example.creditcard.R
 import android.app.DatePickerDialog
@@ -387,6 +388,15 @@ fun CardFormScreen(
 
     // 监听卡号前缀判定卡组织品牌
     val detectedBrand = remember(cardNumber) { getCardBrand(cardNumber) }
+    val countryOptions = remember(allCards) {
+        CardReferenceData.mergeOptions(CardReferenceData.countries, allCards.map { it.country })
+    }
+    val bankOptions = remember(allCards) {
+        CardReferenceData.mergeOptions(CardReferenceData.banks, allCards.map { it.bank })
+    }
+    val currencyOptions = remember(allCards) {
+        CardReferenceData.mergeOptions(CardReferenceData.currencies, allCards.map { it.type }, uppercase = true)
+    }
     val levelSelection = CardReferenceData.levelSelection(level)
     val selectedLevelOptions = CardReferenceData.levelGroups
         .firstOrNull { it.brand == levelSelection?.brand }
@@ -641,7 +651,7 @@ fun CardFormScreen(
                             value = country,
                             onValueChange = { country = it },
                             label = "国家 / 地区 *",
-                            options = CardReferenceData.countries,
+                            options = countryOptions,
                             isDark = isDark,
                             modifier = Modifier.fillMaxWidth(),
                         )
@@ -652,7 +662,7 @@ fun CardFormScreen(
                             value = bank,
                             onValueChange = { bank = it },
                             label = "发卡银行 *",
-                            options = CardReferenceData.banks,
+                            options = bankOptions,
                             isDark = isDark,
                             modifier = Modifier.fillMaxWidth(),
                         )
@@ -780,9 +790,11 @@ fun CardFormScreen(
                                 value = type,
                                 onValueChange = { type = it },
                                 label = "币种",
-                                options = CardReferenceData.currencies,
+                                options = currencyOptions,
                                 isDark = isDark,
                                 modifier = Modifier.fillMaxWidth(),
+                                uppercase = true,
+                                optionLabel = { CardReferenceData.currencyDisplayLabel(it) },
                             )
                         }
                     }
@@ -820,9 +832,11 @@ fun CardFormScreen(
                             value = type,
                             onValueChange = { type = it },
                             label = "结算币种",
-                            options = CardReferenceData.currencies,
+                            options = currencyOptions,
                             isDark = isDark,
                             modifier = Modifier.fillMaxWidth(),
+                            uppercase = true,
+                            optionLabel = { CardReferenceData.currencyDisplayLabel(it) },
                         )
 
                         Spacer(modifier = Modifier.height(10.dp))
@@ -1337,21 +1351,30 @@ fun ReferenceDropdownField(
     modifier: Modifier = Modifier,
     allowCustomValue: Boolean = true,
     readOnly: Boolean = false,
+    uppercase: Boolean = false,
+    optionLabel: (String) -> String = { it },
 ) {
     var expanded by remember { mutableStateOf(false) }
     var pendingAutoMatch by remember { mutableStateOf(false) }
     val focusManager = LocalFocusManager.current
-    val filteredOptions = remember(value, options) {
+    val normalizedValue = remember(value, uppercase) {
+        val trimmed = value.trim()
+        if (uppercase) trimmed.uppercase(Locale.ROOT) else trimmed
+    }
+    val filteredOptions = remember(value, options, optionLabel) {
         val keyword = value.trim()
         if (keyword.isEmpty()) {
             options
         } else {
-            options.filter { it.contains(keyword, ignoreCase = true) }
+            options.filter { option ->
+                option.contains(keyword, ignoreCase = true) ||
+                    optionLabel(option).contains(keyword, ignoreCase = true)
+            }
         }
     }
     val canUseCustomValue = allowCustomValue &&
-        value.trim().isNotEmpty() &&
-        options.none { it == value.trim() }
+        normalizedValue.isNotEmpty() &&
+        options.none { it.equals(normalizedValue, ignoreCase = uppercase) }
 
     LaunchedEffect(value, pendingAutoMatch) {
         if (!pendingAutoMatch) return@LaunchedEffect
@@ -1373,8 +1396,9 @@ fun ReferenceDropdownField(
     Box(modifier = modifier) {
         OutlinedTextField(
             value = value,
-            onValueChange = {
-                onValueChange(it)
+            onValueChange = { input ->
+                val nextValue = if (uppercase) input.uppercase(Locale.ROOT) else input
+                onValueChange(nextValue)
                 expanded = false
                 pendingAutoMatch = true
             },
@@ -1408,7 +1432,7 @@ fun ReferenceDropdownField(
                 DropdownMenuItem(
                     text = {
                         Text(
-                            text = "使用“${value.trim()}”",
+                            text = "使用“$normalizedValue”",
                             color = if (isDark) NeonCyan else GoldPrimary,
                             maxLines = 1,
                             overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
@@ -1416,7 +1440,7 @@ fun ReferenceDropdownField(
                     },
                     onClick = {
                         pendingAutoMatch = false
-                        onValueChange(value.trim())
+                        onValueChange(normalizedValue)
                         expanded = false
                         focusManager.clearFocus()
                     }
@@ -1427,7 +1451,7 @@ fun ReferenceDropdownField(
                 DropdownMenuItem(
                     text = {
                         Text(
-                            text = option,
+                            text = optionLabel(option),
                             color = MaterialTheme.colorScheme.onSurface,
                             maxLines = 1,
                             overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis

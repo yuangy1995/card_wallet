@@ -141,4 +141,28 @@ a {
   .wallet-table-sort .el-select { width: 150px; }
 }
 
-.card-item-wrapper .card-favorite-control { position: absolute; right: 10px; top: 10px; z-index: 3; color: var(--el-color-primary); background: var(--el-bg-color); }
+.card-item-wrapper .card-favorite-control {
+  position: absolute;
+  right: 14px;
+  top: 14px;
+  z-index: 8;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  color: rgba(255, 255, 255, 0.72);
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(6px);
+  transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+}
+.card-item-wrapper .card-favorite-control:hover {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.16);
+  border-color: rgba(255, 255, 255, 0.28);
+  transform: scale(1.06);
+}
+.card-item-wrapper .card-favorite-control[aria-pressed='true'] {
+  color: #f6c453;
+  background: rgba(246, 196, 83, 0.18);
+  border-color: rgba(246, 196, 83, 0.42);
+}

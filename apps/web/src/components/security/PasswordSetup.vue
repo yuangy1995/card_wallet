@@ -280,19 +280,19 @@ onMounted(() => {
 }
 
 .password-setup :deep(.password-setup-alert.el-alert) {
-  background: rgba(86, 114, 190, 0.08);
-  border: 1px solid rgba(86, 114, 190, 0.18);
-  color: #334155;
+  background: #eaeff4;
+  border: 1px solid #cfd8e3;
+  color: #374151;
   border-radius: 8px;
 }
 
 .password-setup :deep(.password-setup-alert .el-alert__title) {
-  color: #334155;
+  color: #374151;
   line-height: 1.5;
 }
 
 .password-setup :deep(.password-setup-alert .el-alert__icon) {
-  color: #007780;
+  color: #2b6e78;
 }
 
 .platform-unlock-section {
@@ -302,9 +302,9 @@ onMounted(() => {
   gap: 16px;
   margin-top: 18px;
   padding: 14px 16px;
-  border: 1px solid rgba(86, 114, 190, 0.18);
+  border: 1px solid #cfd8e3;
   border-radius: 10px;
-  background: rgba(86, 114, 190, 0.06);
+  background: #edf1f6;
 }
 
 .platform-unlock-copy {
@@ -360,36 +360,6 @@ onMounted(() => {
   padding-top: 20px;
 }
 
-:global(.dark) .password-setup :deep(.password-setup-alert.el-alert) {
-  background: rgba(15, 23, 42, 0.72);
-  border-color: rgba(0, 242, 254, 0.20);
-}
-
-:global(.dark) .password-setup :deep(.password-setup-alert .el-alert__title) {
-  color: rgba(226, 232, 240, 0.84);
-}
-
-:global(.dark) .password-setup :deep(.password-setup-alert .el-alert__icon) {
-  color: rgba(0, 242, 254, 0.78);
-}
-
-:global(.dark) .platform-unlock-section {
-  background: rgba(15, 23, 42, 0.54);
-  border-color: rgba(0, 242, 254, 0.18);
-}
-
-:global(.dark) .platform-unlock-title {
-  color: rgba(241, 245, 249, 0.92);
-}
-
-:global(.dark) .platform-unlock-desc {
-  color: rgba(203, 213, 225, 0.70);
-}
-
-:global(.dark) .platform-unlock-status {
-  color: rgba(248, 217, 138, 0.92);
-}
-
 @media (max-width: 520px) {
   .button-group {
     flex-direction: column;
@@ -398,5 +368,37 @@ onMounted(() => {
   .password-action-btn {
     width: 100%;
   }
+}
+</style>
+
+<style>
+html.dark .password-setup .password-setup-alert.el-alert {
+  background: rgba(15, 23, 42, 0.72);
+  border-color: rgba(0, 242, 254, 0.20);
+}
+
+html.dark .password-setup .password-setup-alert .el-alert__title {
+  color: rgba(226, 232, 240, 0.84);
+}
+
+html.dark .password-setup .password-setup-alert .el-alert__icon {
+  color: rgba(0, 242, 254, 0.78);
+}
+
+html.dark .password-setup .platform-unlock-section {
+  background: rgba(15, 23, 42, 0.54);
+  border-color: rgba(0, 242, 254, 0.18);
+}
+
+html.dark .password-setup .platform-unlock-title {
+  color: rgba(241, 245, 249, 0.92);
+}
+
+html.dark .password-setup .platform-unlock-desc {
+  color: rgba(203, 213, 225, 0.70);
+}
+
+html.dark .password-setup .platform-unlock-status {
+  color: rgba(248, 217, 138, 0.92);
 }
 </style>

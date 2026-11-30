@@ -284,8 +284,10 @@ export default {
   }
 }
 
-// 深色模式支持
-:global(.dark) .batch-operation-toolbar {
+</style>
+
+<style lang="scss">
+html.dark .batch-operation-toolbar {
   background: rgba(15, 23, 42, 0.85);
   border-color: rgba(0, 242, 254, 0.22);
   color: #e2e8f0;

@@ -1,85 +1,1099 @@
 {
-  "cmbchina": ["招商银行", "China Merchants Bank", "招行"],
-  "icbc": ["中国工商银行", "Industrial & Commercial Bank of China", "Industrial and Commercial Bank of China", "工行"],
-  "abchina": ["中国农业银行", "Agricultural Bank of China", "农行"],
-  "ccb": ["中国建设银行", "China Construction Bank", "建行"],
-  "psbc": ["中国邮政储蓄银行", "邮储银行", "邮政储蓄银行", "Postal Savings Bank of China"],
-  "bankofbeijing": ["北京银行", "Bank of Beijing", "BOB"],
-  "bosc": ["上海银行", "Bank of Shanghai"],
-  "jsbchina": ["江苏银行", "Bank of Jiangsu"],
-  "nbcb": ["宁波银行", "Bank of Ningbo"],
-  "njcb": ["南京银行", "Bank of Nanjing"],
-  "hzbank": ["杭州银行", "Bank of Hangzhou"],
-  "bocd": ["成都银行", "Bank of Chengdu"],
-  "cqbank": ["重庆银行", "Bank of Chongqing"],
-  "hsbank": ["徽商银行", "Huishang Bank"],
-  "czbank": ["浙商银行", "China Zheshang Bank"],
-  "cbhb": ["渤海银行", "China Bohai Bank"],
-  "srcb": ["上海农商银行", "上海农村商业银行", "Shanghai Rural Commercial Bank"],
-  "cqrcb": ["重庆农商银行", "重庆农村商业银行", "Chongqing Rural Commercial Bank"],
-  "webank": ["微众银行", "WeBank"],
-  "mybank": ["网商银行", "MYbank"],
-  "sc": ["渣打银行", "Standard Chartered Bank", "Standard Chartered"],
-  "hsbc": ["HSBC", "汇丰银行", "滙豐銀行"],
-  "hangseng": ["Hang Seng Bank", "恒生银行", "恆生銀行"],
-  "bankofamerica": ["Bank of America", "美国银行", "美國銀行", "BofA"],
-  "citibank": ["Citibank", "Citi", "花旗银行"],
-  "chase": ["Chase", "JPMorgan Chase", "J.P. Morgan Chase", "摩根大通银行", "大通银行"],
-  "capitalone": ["Capital One", "美国第一资本银行", "第一资本银行", "第一資本銀行"],
-  "amex": ["美国运通", "American Express", "American Express National Bank", "AMEX"],
-  "americanexpress": ["American Express", "美国运通"],
-  "wells": ["Wells Fargo", "Wells Fargo Bank", "富国银行"],
-  "dbs": ["DBS Bank", "DBS", "星展银行"],
-  "ocbc": ["OCBC Bank", "OCBC", "华侨银行", "华侨永亨银行", "Oversea-Chinese Banking Corporation"],
-  "uob": ["United Overseas Bank", "UOB", "大华银行"],
-  "bea": ["Bank of East Asia", "东亚银行", "東亞銀行"],
-  "rbcroyalbank": ["Royal Bank of Canada", "RBC", "RBC Royal Bank", "加拿大皇家银行"],
-  "scotia": ["Scotiabank", "加拿大丰业银行", "Scotia"],
-  "td": ["TD Bank", "TD Canada Trust", "道明银行", "Toronto-Dominion Bank"],
-  "bmo": ["Bank of Montreal", "BMO", "蒙特利尔银行"],
-  "cibc": ["CIBC", "Canadian Imperial Bank of Commerce", "加拿大帝国商业银行"],
-  "barclays": ["Barclays", "Barclays Bank", "巴克莱银行"],
-  "natwest": ["NatWest", "NatWest Group", "National Westminster Bank"],
-  "lloydsbank": ["Lloyds Bank", "Lloyds", "劳埃德银行"],
-  "santander": ["Santander", "Santander UK", "Santander Brasil", "Santander México", "桑坦德银行"],
-  "deutsche": ["Deutsche Bank", "德意志银行"],
-  "deutschebank": ["Deutsche Bank", "德意志银行"],
-  "commerzbank": ["Commerzbank", "德国商业银行"],
-  "bnp": ["BNP Paribas", "法国巴黎银行"],
-  "societe_generale": ["Société Générale", "Societe Generale", "法国兴业银行"],
-  "cacib": ["Crédit Agricole CIB", "Credit Agricole", "Crédit Agricole", "法国农业信贷银行"],
-  "ubs": ["UBS", "瑞银", "瑞銀", "瑞士银行"],
-  "abnamro": ["ABN AMRO", "荷兰银行"],
-  "rabobank": ["Rabobank", "荷兰合作银行"],
-  "ing": ["ING", "ING Bank", "ING Germany"],
-  "mufg": ["MUFG Bank", "MUFG", "三菱日联银行", "东京三菱银行"],
-  "mizuho": ["Mizuho Corporate Bank", "Mizuho Bank", "瑞穗银行"],
-  "smbc": ["Sumitomo Mitsui Banking Corporation", "SMBC", "三井住友银行"],
-  "kookmin": ["Kookmin Bank", "KB Kookmin Bank", "KB国民银行"],
-  "shinhan": ["Shinhan Bank", "新韩银行"],
-  "hana": ["KEB Hana Bank", "Hana Bank", "韩亚银行"],
-  "woori": ["Woori Bank", "友利银行"],
-  "anz": ["ANZ Banking Group", "Australia & New Zealand Banking Group", "ANZ", "澳新银行"],
-  "commonwealth": ["Commonwealth Bank", "Commonwealth Bank of Australia", "澳大利亚联邦银行"],
-  "nab": ["National Australia Bank", "NAB", "澳大利亚国民银行"],
-  "westpac": ["Westpac", "西太平洋银行"],
-  "maybank": ["Maybank", "Bank Maybank Indonesia", "马来亚银行"],
-  "rhb": ["RHB Bank", "RHB", "兴业银行（马来西亚）"],
-  "revolut": ["Revolut", "Revolut Bank"],
-  "wise": ["Wise", "TransferWise"],
-  "monzo": ["Monzo", "Monzo Bank"],
-  "starlingbank": ["Starling Bank", "Starling"],
-  "n26": ["N26", "N26 Bank"],
-  "sofi": ["SoFi", "SoFi Bank"],
-  "fidelityinvestments": ["Fidelity Investments", "Fidelity", "富达", "富達"],
-  "charlesschwab": ["Charles Schwab", "Schwab", "嘉信理财", "嘉信"],
-  "paypal": ["PayPal"],
-  "nubank": ["Nubank", "Nu Bank"],
-  "bunq": ["bunq"],
-  "bbva": ["BBVA", "BBVA México", "BBVA Argentina", "西班牙对外银行"],
-  "nordea": ["Nordea"],
-  "raiffeisenbank": ["Raiffeisen Bank", "Raiffeisen Switzerland"],
-  "xmbankonline": ["厦门银行", "Bank of Xiamen"],
-  "bankoftianjin": ["天津银行", "Bank of Tianjin"],
-  "ccabchina": ["长安银行", "Bank of Changan"]
+  "cmbchina": [
+    "招商银行",
+    "China Merchants Bank",
+    "招行"
+  ],
+  "icbc": [
+    "中国工商银行",
+    "Industrial & Commercial Bank of China",
+    "Industrial and Commercial Bank of China",
+    "工行",
+    "工银亚洲",
+    "工银澳门",
+    "ICBC Asia",
+    "ICBC Macau"
+  ],
+  "abchina": [
+    "中国农业银行",
+    "Agricultural Bank of China",
+    "农行"
+  ],
+  "ccb": [
+    "中国建设银行",
+    "China Construction Bank",
+    "建行",
+    "建行亚洲",
+    "CCB Asia"
+  ],
+  "psbc": [
+    "中国邮政储蓄银行",
+    "邮储银行",
+    "邮政储蓄银行",
+    "Postal Savings Bank of China"
+  ],
+  "bankofbeijing": [
+    "北京银行",
+    "Bank of Beijing",
+    "BOB"
+  ],
+  "bosc": [
+    "上海银行",
+    "Bank of Shanghai"
+  ],
+  "jsbchina": [
+    "江苏银行",
+    "Bank of Jiangsu"
+  ],
+  "nbcb": [
+    "宁波银行",
+    "Bank of Ningbo"
+  ],
+  "njcb": [
+    "南京银行",
+    "Bank of Nanjing"
+  ],
+  "hzbank": [
+    "杭州银行",
+    "Bank of Hangzhou"
+  ],
+  "bocd": [
+    "成都银行",
+    "Bank of Chengdu"
+  ],
+  "cqbank": [
+    "重庆银行",
+    "Bank of Chongqing"
+  ],
+  "hsbank": [
+    "徽商银行",
+    "Huishang Bank"
+  ],
+  "czbank": [
+    "浙商银行",
+    "China Zheshang Bank"
+  ],
+  "cbhb": [
+    "渤海银行",
+    "China Bohai Bank"
+  ],
+  "srcb": [
+    "上海农商银行",
+    "上海农村商业银行",
+    "Shanghai Rural Commercial Bank"
+  ],
+  "cqrcb": [
+    "重庆农商银行",
+    "重庆农村商业银行",
+    "Chongqing Rural Commercial Bank"
+  ],
+  "webank": [
+    "微众银行",
+    "WeBank"
+  ],
+  "mybank": [
+    "网商银行",
+    "MYbank"
+  ],
+  "sc": [
+    "渣打银行",
+    "Standard Chartered Bank",
+    "Standard Chartered",
+    "SC First Bank"
+  ],
+  "hsbc": [
+    "HSBC",
+    "汇丰银行",
+    "滙豐銀行",
+    "HSBC México"
+  ],
+  "hangseng": [
+    "Hang Seng Bank",
+    "恒生银行",
+    "恆生銀行"
+  ],
+  "bankofamerica": [
+    "Bank of America",
+    "美国银行",
+    "美國銀行",
+    "BofA"
+  ],
+  "citibank": [
+    "Citibank",
+    "Citi",
+    "花旗银行"
+  ],
+  "chase": [
+    "Chase",
+    "JPMorgan Chase",
+    "J.P. Morgan Chase",
+    "摩根大通银行",
+    "大通银行",
+    "Chase UK"
+  ],
+  "capitalone": [
+    "Capital One",
+    "美国第一资本银行",
+    "第一资本银行",
+    "第一資本銀行"
+  ],
+  "amex": [
+    "美国运通",
+    "American Express",
+    "American Express National Bank",
+    "AMEX"
+  ],
+  "americanexpress": [
+    "American Express",
+    "美国运通"
+  ],
+  "wells": [
+    "Wells Fargo",
+    "Wells Fargo Bank",
+    "富国银行"
+  ],
+  "dbs": [
+    "DBS Bank",
+    "DBS",
+    "星展银行"
+  ],
+  "ocbc": [
+    "OCBC Bank",
+    "OCBC",
+    "华侨银行",
+    "华侨永亨银行",
+    "Oversea-Chinese Banking Corporation"
+  ],
+  "uob": [
+    "United Overseas Bank",
+    "UOB",
+    "大华银行"
+  ],
+  "bea": [
+    "Bank of East Asia",
+    "东亚银行",
+    "東亞銀行"
+  ],
+  "rbcroyalbank": [
+    "Royal Bank of Canada",
+    "RBC",
+    "RBC Royal Bank",
+    "加拿大皇家银行"
+  ],
+  "scotia": [
+    "Scotiabank",
+    "加拿大丰业银行",
+    "Scotia",
+    "Scotiabank México"
+  ],
+  "td": [
+    "TD Bank",
+    "TD Canada Trust",
+    "道明银行",
+    "Toronto-Dominion Bank",
+    "TD Bank US"
+  ],
+  "bmo": [
+    "Bank of Montreal",
+    "BMO",
+    "蒙特利尔银行",
+    "BMO Bank",
+    "BMO Bank US"
+  ],
+  "cibc": [
+    "CIBC",
+    "Canadian Imperial Bank of Commerce",
+    "加拿大帝国商业银行"
+  ],
+  "barclays": [
+    "Barclays",
+    "Barclays Bank",
+    "巴克莱银行"
+  ],
+  "natwest": [
+    "NatWest",
+    "NatWest Group",
+    "National Westminster Bank"
+  ],
+  "lloydsbank": [
+    "Lloyds Bank",
+    "Lloyds",
+    "劳埃德银行"
+  ],
+  "santander": [
+    "Santander",
+    "Santander UK",
+    "Santander Brasil",
+    "Santander México",
+    "桑坦德银行",
+    "Santander Argentina",
+    "Banco Santander"
+  ],
+  "deutsche": [
+    "Deutsche Bank",
+    "德意志银行"
+  ],
+  "deutschebank": [
+    "Deutsche Bank",
+    "德意志银行"
+  ],
+  "commerzbank": [
+    "Commerzbank",
+    "德国商业银行"
+  ],
+  "bnp": [
+    "BNP Paribas",
+    "法国巴黎银行"
+  ],
+  "societe_generale": [
+    "Société Générale",
+    "Societe Generale",
+    "法国兴业银行",
+    "法兴银行"
+  ],
+  "cacib": [
+    "Crédit Agricole CIB",
+    "Credit Agricole",
+    "Crédit Agricole",
+    "法国农业信贷银行"
+  ],
+  "ubs": [
+    "UBS",
+    "瑞银",
+    "瑞銀",
+    "瑞士银行"
+  ],
+  "abnamro": [
+    "ABN AMRO",
+    "荷兰银行"
+  ],
+  "rabobank": [
+    "Rabobank",
+    "荷兰合作银行"
+  ],
+  "ing": [
+    "ING",
+    "ING Bank",
+    "ING Germany",
+    "ING Australia"
+  ],
+  "mufg": [
+    "MUFG Bank",
+    "MUFG",
+    "三菱日联银行",
+    "东京三菱银行"
+  ],
+  "mizuho": [
+    "Mizuho Corporate Bank",
+    "Mizuho Bank",
+    "瑞穗银行"
+  ],
+  "smbc": [
+    "Sumitomo Mitsui Banking Corporation",
+    "SMBC",
+    "三井住友银行"
+  ],
+  "kookmin": [
+    "Kookmin Bank",
+    "KB Kookmin Bank",
+    "KB国民银行",
+    "韩国国民银行"
+  ],
+  "shinhan": [
+    "Shinhan Bank",
+    "新韩银行"
+  ],
+  "hana": [
+    "KEB Hana Bank",
+    "Hana Bank",
+    "韩亚银行"
+  ],
+  "woori": [
+    "Woori Bank",
+    "友利银行",
+    "韩国友利银行"
+  ],
+  "anz": [
+    "ANZ Banking Group",
+    "Australia & New Zealand Banking Group",
+    "ANZ",
+    "澳新银行"
+  ],
+  "commonwealth": [
+    "Commonwealth Bank",
+    "Commonwealth Bank of Australia",
+    "澳大利亚联邦银行"
+  ],
+  "nab": [
+    "National Australia Bank",
+    "NAB",
+    "澳大利亚国民银行"
+  ],
+  "westpac": [
+    "Westpac",
+    "西太平洋银行"
+  ],
+  "maybank": [
+    "Maybank",
+    "Bank Maybank Indonesia",
+    "马来亚银行"
+  ],
+  "rhb": [
+    "RHB Bank",
+    "RHB",
+    "兴业银行（马来西亚）"
+  ],
+  "revolut": [
+    "Revolut",
+    "Revolut Bank"
+  ],
+  "wise": [
+    "Wise",
+    "TransferWise"
+  ],
+  "monzo": [
+    "Monzo",
+    "Monzo Bank"
+  ],
+  "starlingbank": [
+    "Starling Bank",
+    "Starling"
+  ],
+  "n26": [
+    "N26",
+    "N26 Bank"
+  ],
+  "sofi": [
+    "SoFi",
+    "SoFi Bank"
+  ],
+  "fidelityinvestments": [
+    "Fidelity Investments",
+    "Fidelity",
+    "富达",
+    "富達"
+  ],
+  "charlesschwab": [
+    "Charles Schwab",
+    "Schwab",
+    "嘉信理财",
+    "嘉信"
+  ],
+  "paypal": [
+    "PayPal"
+  ],
+  "nubank": [
+    "Nubank",
+    "Nu Bank"
+  ],
+  "bunq": [
+    "bunq"
+  ],
+  "bbva": [
+    "BBVA",
+    "BBVA México",
+    "BBVA Argentina",
+    "西班牙对外银行"
+  ],
+  "nordea": [
+    "Nordea",
+    "Nordea Bank"
+  ],
+  "raiffeisenbank": [
+    "Raiffeisen Bank",
+    "Raiffeisen Switzerland"
+  ],
+  "xmbankonline": [
+    "厦门银行",
+    "Bank of Xiamen"
+  ],
+  "bankoftianjin": [
+    "天津银行",
+    "Bank of Tianjin"
+  ],
+  "ccabchina": [
+    "长安银行",
+    "Bank of Changan"
+  ],
+  "discover": [
+    "Discover Bank",
+    "Discover",
+    "发现银行",
+    "發現銀行"
+  ],
+  "sparkasse": [
+    "Sparkasse"
+  ],
+  "rakuten": [
+    "Rakuten Bank",
+    "Rakuten",
+    "乐天银行",
+    "樂天銀行",
+    "乐天国际银行"
+  ],
+  "brex": [
+    "Brex"
+  ],
+  "fineco": [
+    "Fineco Bank",
+    "Fineco"
+  ],
+  "klarna": [
+    "Klarna"
+  ],
+  "payoneer": [
+    "Payoneer",
+    "派安盈"
+  ],
+  "robinhood": [
+    "Robinhood"
+  ],
+  "cashapp": [
+    "Cash App"
+  ],
+  "venmo": [
+    "Venmo"
+  ],
+  "mercadopago": [
+    "Mercado Pago"
+  ],
+  "picpay": [
+    "PicPay"
+  ],
+  "usbank": [
+    "U.S. Bank",
+    "US Bank",
+    "U.S. Bancorp",
+    "美国合众银行"
+  ],
+  "truist": [
+    "Truist Bank",
+    "Truist",
+    "Truist Financial"
+  ],
+  "ally": [
+    "Ally Bank",
+    "Ally",
+    "Ally Financial"
+  ],
+  "chime": [
+    "Chime",
+    "Chime Bank"
+  ],
+  "desjardins": [
+    "Desjardins",
+    "Desjardins Group"
+  ],
+  "unicredit": [
+    "UniCredit",
+    "裕信银行",
+    "裕信銀行"
+  ],
+  "kbcbank": [
+    "KBC Bank",
+    "KBC"
+  ],
+  "bnz": [
+    "Bank of New Zealand",
+    "BNZ"
+  ],
+  "asbbank": [
+    "ASB Bank",
+    "ASB"
+  ],
+  "bdo": [
+    "BDO Unibank",
+    "BDO"
+  ],
+  "itau": [
+    "Itaú Unibanco",
+    "Itau Unibanco",
+    "Itaú"
+  ],
+  "bradesco": [
+    "Bradesco",
+    "Banco Bradesco"
+  ],
+  "ziraat": [
+    "Ziraat Bank",
+    "Ziraat Bankası"
+  ],
+  "alrajhi": [
+    "Al Rajhi Bank",
+    "Al Rajhi"
+  ],
+  "cn_0b0e76ff3e7c": [
+    "台湾玉山银行",
+    "玉山银行",
+    "玉山銀行",
+    "E.SUN Bank"
+  ],
+  "cn_a542e0f25594": [
+    "菲律宾首都银行",
+    "Metrobank",
+    "Metropolitan Bank and Trust Company"
+  ],
+  "global_hdfc": [
+    "HDFC Bank Ltd",
+    "HDFC Bank",
+    "HDFC"
+  ],
+  "global_icici": [
+    "ICICI Bank Ltd",
+    "ICICI Bank",
+    "ICICI"
+  ],
+  "global_axis": [
+    "Axis Bank Ltd",
+    "Axis Bank"
+  ],
+  "global_kotak": [
+    "Kotak Mahindra Bank Ltd",
+    "Kotak Mahindra Bank"
+  ],
+  "ibk": [
+    "韩国企业银行",
+    "Industrial Bank of Korea",
+    "IBK Industrial Bank of Korea",
+    "IBK"
+  ],
+  "global_qnb": [
+    "Qatar National Bank",
+    "QNB",
+    "QNB Alahli",
+    "卡塔尔国民银行"
+  ],
+  "global_indus": [
+    "IndusInd Bank Ltd",
+    "IndusInd Bank"
+  ],
+  "global_yes": [
+    "YES Bank Ltd",
+    "YES Bank"
+  ],
+  "global_idfc": [
+    "IDFC FIRST Bank Limited",
+    "IDFC FIRST Bank"
+  ],
+  "global_federal": [
+    "Federal Bank Ltd",
+    "Federal Bank"
+  ],
+  "global_paytm": [
+    "Paytm Payments Bank Ltd",
+    "Paytm Payments Bank",
+    "Paytm"
+  ],
+  "global_credit-suisse": [
+    "Credit Suisse",
+    "瑞士信贷",
+    "瑞士信貸"
+  ],
+  "global_handelsbanken": [
+    "Handelsbanken",
+    "瑞典商业银行"
+  ],
+  "global_saxo": [
+    "Saxo Bank",
+    "盛宝银行"
+  ],
+  "eastwestbank": [
+    "华美银行",
+    "華美銀行",
+    "East West Bank"
+  ],
+  "dahsing": [
+    "大新银行",
+    "大新銀行",
+    "Dah Sing Bank"
+  ],
+  "ncbchina": [
+    "南洋商业银行",
+    "南洋商業銀行",
+    "Nanyang Commercial Bank"
+  ],
+  "sinopac": [
+    "永丰银行",
+    "永豐銀行",
+    "Bank SinoPac"
+  ],
+  "o-bank": [
+    "王道银行",
+    "王道銀行",
+    "O-Bank"
+  ],
+  "cn_f0d0b10ec5f5": [
+    "台湾土地银行",
+    "台灣土地銀行",
+    "Land Bank of Taiwan"
+  ],
+  "cn_96d8d823ccd9": [
+    "台湾中小企业银行",
+    "臺灣中小企業銀行",
+    "Taiwan Business Bank"
+  ],
+  "boy": [
+    "横滨银行",
+    "橫濱銀行",
+    "Bank of Yokohama"
+  ],
+  "meigin": [
+    "名古屋银行",
+    "Bank of Nagoya"
+  ],
+  "yamaguchibank": [
+    "山口银行",
+    "Yamaguchi Bank"
+  ],
+  "hfbank": [
+    "恒丰银行",
+    "Hengfeng Bank"
+  ],
+  "suzhoubank": [
+    "苏州银行",
+    "Bank of Suzhou"
+  ],
+  "gzcb": [
+    "广州银行",
+    "Bank of Guangzhou"
+  ],
+  "qdccb": [
+    "青岛银行",
+    "Bank of Qingdao"
+  ],
+  "cscb": [
+    "长沙银行",
+    "Bank of Changsha"
+  ],
+  "xacbank": [
+    "西安银行",
+    "Bank of Xi'an"
+  ],
+  "zzbank": [
+    "郑州银行",
+    "Bank of Zhengzhou"
+  ],
+  "zybank": [
+    "中原银行",
+    "Zhongyuan Bank"
+  ],
+  "shengjingbank": [
+    "盛京银行",
+    "Shengjing Bank"
+  ],
+  "bankofdl": [
+    "大连银行",
+    "Bank of Dalian"
+  ],
+  "hrbb": [
+    "哈尔滨银行",
+    "Harbin Bank"
+  ],
+  "jlbank": [
+    "吉林银行",
+    "Bank of Jilin"
+  ],
+  "bankgy": [
+    "贵阳银行",
+    "Bank of Guiyang"
+  ],
+  "bgzchina": [
+    "贵州银行",
+    "Bank of Guizhou"
+  ],
+  "lzbank": [
+    "兰州银行",
+    "Bank of Lanzhou"
+  ],
+  "bjrcb": [
+    "北京农商银行",
+    "北京农村商业银行",
+    "Beijing Rural Commercial Bank"
+  ],
+  "cn_7b047165711c": [
+    "深圳农商",
+    "深圳农商银行",
+    "深圳农村商业银行",
+    "Shenzhen Rural Commercial Bank"
+  ],
+  "grcbank": [
+    "广东农商",
+    "广东农商银行",
+    "广东农村商业银行",
+    "Guangdong Rural Commercial Bank"
+  ],
+  "trcbank": [
+    "天津农商",
+    "天津农商银行",
+    "天津农村商业银行",
+    "Tianjin Rural Commercial Bank"
+  ],
+  "whrcbank": [
+    "武汉农商",
+    "武汉农商银行",
+    "武汉农村商业银行",
+    "Wuhan Rural Commercial Bank"
+  ],
+  "qlbchina": [
+    "齐鲁银行",
+    "Qilu Bank"
+  ],
+  "wzcb": [
+    "温州银行",
+    "Bank of Wenzhou"
+  ],
+  "cn_f6820954c9e5": [
+    "台州银行",
+    "Bank of Taizhou"
+  ],
+  "zjtlcb": [
+    "泰隆银行",
+    "Zhejiang Tailong Commercial Bank"
+  ],
+  "jx-bank": [
+    "江西银行",
+    "Jiangxi Bank"
+  ],
+  "hubeibank": [
+    "湖北银行",
+    "Hubei Bank"
+  ],
+  "hkbchina": [
+    "汉口银行",
+    "Hankou Bank"
+  ],
+  "hebbank": [
+    "河北银行",
+    "Bank of Hebei"
+  ],
+  "dongguanbank": [
+    "东莞银行",
+    "Bank of Dongguan"
+  ],
+  "crbank": [
+    "华润银行",
+    "China Resources Bank"
+  ],
+  "xib": [
+    "厦门国际银行",
+    "Xiamen International Bank"
+  ],
+  "fubonchina": [
+    "富邦华一银行",
+    "Fubon Bank China"
+  ],
+  "z-bank": [
+    "武汉众邦银行",
+    "Wuhan Z-Bank"
+  ],
+  "csxbank": [
+    "三湘银行",
+    "Hunan Sanxiang Bank"
+  ],
+  "coinbase": [
+    "Coinbase"
+  ],
+  "zabank": [
+    "ZA Bank",
+    "众安银行",
+    "眾安銀行"
+  ],
+  "moxbank": [
+    "Mox Bank",
+    "Mox"
+  ],
+  "pnc": [
+    "PNC Bank",
+    "PNC",
+    "PNC Financial"
+  ],
+  "citizensbank": [
+    "Citizens Bank",
+    "Citizens"
+  ],
+  "fifththird": [
+    "Fifth Third Bank",
+    "五三银行"
+  ],
+  "navyfederal": [
+    "Navy Federal Credit Union",
+    "Navy Federal",
+    "NFCU"
+  ],
+  "synchrony": [
+    "Synchrony Bank",
+    "Synchrony"
+  ],
+  "tangerine": [
+    "Tangerine Bank",
+    "Tangerine"
+  ],
+  "simplii": [
+    "Simplii Financial",
+    "Simplii"
+  ],
+  "intesasanpaolo": [
+    "Intesa Sanpaolo",
+    "联合圣保罗银行",
+    "聯合聖保羅銀行"
+  ],
+  "caixabank": [
+    "CaixaBank"
+  ],
+  "bankinter": [
+    "Bankinter"
+  ],
+  "danskebank": [
+    "Danske Bank",
+    "丹麦丹斯克银行"
+  ],
+  "dnb": [
+    "DNB",
+    "DNB Bank"
+  ],
+  "erstebank": [
+    "Erste Bank",
+    "Erste Group"
+  ],
+  "belfius": [
+    "Belfius",
+    "Belfius Bank"
+  ],
+  "virginmoney": [
+    "Virgin Money",
+    "Virgin Money UK"
+  ],
+  "tsbuk": [
+    "TSB Bank",
+    "TSB Bank UK",
+    "TSB New Zealand"
+  ],
+  "bankofscotland": [
+    "Bank of Scotland",
+    "苏格兰银行"
+  ],
+  "cic": [
+    "CIC",
+    "Crédit Industriel et Commercial"
+  ],
+  "creditmutuel": [
+    "Crédit Mutuel",
+    "Credit Mutuel"
+  ],
+  "labanquepostale": [
+    "La Banque Postale"
+  ],
+  "dkb": [
+    "Deutsche Kreditbank",
+    "DKB"
+  ],
+  "comdirect": [
+    "Comdirect",
+    "Comdirect Bank"
+  ],
+  "zkb": [
+    "Zürcher Kantonalbank",
+    "Zurcher Kantonalbank",
+    "ZKB"
+  ],
+  "pkobp": [
+    "PKO Bank Polski",
+    "PKO"
+  ],
+  "otpbank": [
+    "OTP Bank"
+  ],
+  "japanpostbank": [
+    "Japan Post Bank",
+    "日本邮政银行",
+    "日本郵政銀行"
+  ],
+  "resonabank": [
+    "Resona Bank",
+    "りそな銀行"
+  ],
+  "sbisumishin": [
+    "SBI Sumishin Net Bank"
+  ],
+  "sonybank": [
+    "Sony Bank",
+    "索尼银行"
+  ],
+  "sevenbank": [
+    "Seven Bank",
+    "セブン銀行"
+  ],
+  "aeonbank": [
+    "AEON Bank",
+    "永旺银行"
+  ],
+  "paypaybank": [
+    "PayPay Bank"
+  ],
+  "kakaobank": [
+    "KakaoBank",
+    "Kakao Bank"
+  ],
+  "kiwibank": [
+    "Kiwibank"
+  ],
+  "cimb": [
+    "CIMB Bank",
+    "CIMB",
+    "联昌国际银行",
+    "聯昌國際銀行"
+  ],
+  "hongleong": [
+    "Hong Leong Bank",
+    "丰隆银行",
+    "豐隆銀行"
+  ],
+  "kasikornbank": [
+    "Kasikornbank",
+    "开泰银行",
+    "開泰銀行",
+    "KBank Thailand"
+  ],
+  "scbth": [
+    "Siam Commercial Bank",
+    "暹罗商业银行"
+  ],
+  "bca": [
+    "Bank Central Asia",
+    "BCA"
+  ],
+  "mandiri": [
+    "Bank Mandiri"
+  ],
+  "bri": [
+    "Bank Rakyat Indonesia",
+    "BRI"
+  ],
+  "bni": [
+    "Bank Negara Indonesia",
+    "BNI"
+  ],
+  "bancodobrasil": [
+    "Banco do Brasil"
+  ],
+  "banorte": [
+    "Banorte"
+  ],
+  "banamex": [
+    "Banamex",
+    "Citibanamex"
+  ],
+  "vtb": [
+    "VTB Bank",
+    "VTB"
+  ],
+  "alfabank": [
+    "Alfa-Bank",
+    "Alfa Bank"
+  ],
+  "absa": [
+    "Absa Bank",
+    "Absa"
+  ],
+  "capitec": [
+    "Capitec Bank",
+    "Capitec"
+  ],
+  "isbank": [
+    "Türkiye İş Bankası",
+    "Isbank"
+  ],
+  "akbank": [
+    "Akbank"
+  ],
+  "halkbank": [
+    "Halkbank"
+  ],
+  "garantibbva": [
+    "Garanti BBVA"
+  ],
+  "snb": [
+    "Saudi National Bank",
+    "SNB"
+  ],
+  "riyadbank": [
+    "Riyad Bank"
+  ],
+  "bankhapoalim": [
+    "Bank Hapoalim"
+  ],
+  "cn_88952e5b892f": [
+    "苏格兰皇家银行",
+    "Royal Bank of Scotland",
+    "RBS"
+  ],
+  "cn_3afe256d07c4": [
+    "瑞典银行",
+    "Swedbank"
+  ],
+  "cn_c7ab0b0172a5": [
+    "北欧斯安银行",
+    "SEB",
+    "Skandinaviska Enskilda Banken"
+  ],
+  "cn_405c21dcbde2": [
+    "摩根士丹利国际银行",
+    "Morgan Stanley",
+    "摩根士丹利"
+  ],
+  "cn_59919b79b5fb": [
+    "法国里昂信贷银行",
+    "LCL"
+  ],
+  "global_doha": [
+    "Doha Bank",
+    "多哈银行"
+  ],
+  "global_bbk": [
+    "Bank of Bahrain and Kuwait",
+    "BBK"
+  ],
+  "global_rbl": [
+    "RBL Bank Ltd",
+    "RBL Bank"
+  ],
+  "global_boi": [
+    "Bank of India"
+  ],
+  "global_ubi": [
+    "Union Bank of India"
+  ],
+  "global_indian": [
+    "Indian Bank"
+  ],
+  "global_idbi": [
+    "IDBI Bank Limited",
+    "IDBI Bank"
+  ],
+  "global_bandhan": [
+    "Bandhan Bank Ltd",
+    "Bandhan Bank"
+  ],
+  "global_ausfb": [
+    "AU Small Finance Bank Ltd",
+    "AU Small Finance Bank"
+  ],
+  "boc": [
+    "中银香港",
+    "中国银行澳门分行",
+    "Bank of China Hong Kong",
+    "Bank of China Macau"
+  ],
+  "bankcomm": [
+    "交银香港",
+    "Bank of Communications Hong Kong"
+  ],
+  "citicbank": [
+    "中信银行（国际）",
+    "China CITIC Bank International"
+  ],
+  "cgbchina": [
+    "广发银行澳门分行",
+    "CGB Macau"
+  ]
 }

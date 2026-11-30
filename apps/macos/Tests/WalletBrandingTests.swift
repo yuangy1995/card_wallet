@@ -6,7 +6,7 @@ import AppKit
 final class WalletBrandingTests: XCTestCase {
     func testCatalogueContainsTheImportedAndroidInstitutions() {
         let entries = WalletLogoCatalog.shared.entries
-        XCTAssertEqual(entries.count, 374)
+        XCTAssertEqual(entries.count, 461)
         XCTAssertEqual(Set(entries.map(\.id)).count, entries.count)
     }
 

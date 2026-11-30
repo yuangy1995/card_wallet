@@ -23,6 +23,60 @@
     "resource": "wallet_issuer_abnamro"
   },
   {
+    "id": "absa",
+    "name": "Absa Bank",
+    "aliases": [
+      "Absa",
+      "Absa Bank"
+    ],
+    "resource": "wallet_issuer_absa"
+  },
+  {
+    "id": "aeonbank",
+    "name": "AEON Bank",
+    "aliases": [
+      "AEON Bank",
+      "永旺银行"
+    ],
+    "resource": "wallet_issuer_aeonbank"
+  },
+  {
+    "id": "akbank",
+    "name": "Akbank",
+    "aliases": [
+      "Akbank"
+    ],
+    "resource": "wallet_issuer_akbank"
+  },
+  {
+    "id": "alfabank",
+    "name": "Alfa-Bank",
+    "aliases": [
+      "Alfa Bank",
+      "Alfa-Bank"
+    ],
+    "resource": "wallet_issuer_alfabank"
+  },
+  {
+    "id": "ally",
+    "name": "Ally Bank",
+    "aliases": [
+      "Ally",
+      "Ally Bank",
+      "Ally Financial"
+    ],
+    "resource": "wallet_issuer_ally"
+  },
+  {
+    "id": "alrajhi",
+    "name": "Al Rajhi Bank",
+    "aliases": [
+      "Al Rajhi",
+      "Al Rajhi Bank"
+    ],
+    "resource": "wallet_issuer_alrajhi"
+  },
+  {
     "id": "amex",
     "name": "American Express",
     "aliases": [
@@ -48,6 +102,32 @@
     "resource": "wallet_issuer_anz"
   },
   {
+    "id": "asbbank",
+    "name": "ASB Bank",
+    "aliases": [
+      "ASB",
+      "ASB Bank"
+    ],
+    "resource": "wallet_issuer_asbbank"
+  },
+  {
+    "id": "banamex",
+    "name": "Banamex",
+    "aliases": [
+      "Banamex",
+      "Citibanamex"
+    ],
+    "resource": "wallet_issuer_banamex"
+  },
+  {
+    "id": "bancodobrasil",
+    "name": "Banco do Brasil",
+    "aliases": [
+      "Banco do Brasil"
+    ],
+    "resource": "wallet_issuer_bancodobrasil"
+  },
+  {
     "id": "bangkokbank",
     "name": "盘谷银行",
     "aliases": [
@@ -59,11 +139,13 @@
     "id": "bankcomm",
     "name": "交通银行",
     "aliases": [
+      "Bank of Communications Hong Kong",
       "bankofcommunications",
       "bcm",
       "bocom",
       "交通銀行",
-      "交通银行"
+      "交通银行",
+      "交银香港"
     ],
     "resource": "wallet_issuer_bankcomm"
   },
@@ -79,9 +161,26 @@
     "id": "bankgy",
     "name": "贵阳银行",
     "aliases": [
+      "Bank of Guiyang",
       "贵阳银行"
     ],
     "resource": "wallet_issuer_bankgy"
+  },
+  {
+    "id": "bankhapoalim",
+    "name": "Bank Hapoalim",
+    "aliases": [
+      "Bank Hapoalim"
+    ],
+    "resource": "wallet_issuer_bankhapoalim"
+  },
+  {
+    "id": "bankinter",
+    "name": "Bankinter",
+    "aliases": [
+      "Bankinter"
+    ],
+    "resource": "wallet_issuer_bankinter"
   },
   {
     "id": "bankofamerica",
@@ -127,6 +226,7 @@
     "id": "bankofdl",
     "name": "大连银行",
     "aliases": [
+      "Bank of Dalian",
       "大连银行"
     ],
     "resource": "wallet_issuer_bankofdl"
@@ -170,6 +270,15 @@
       "日照银行"
     ],
     "resource": "wallet_issuer_bankofrizhao"
+  },
+  {
+    "id": "bankofscotland",
+    "name": "Bank of Scotland",
+    "aliases": [
+      "Bank of Scotland",
+      "苏格兰银行"
+    ],
+    "resource": "wallet_issuer_bankofscotland"
   },
   {
     "id": "bankoftianjin",
@@ -223,6 +332,14 @@
     "resource": "wallet_issuer_bankyellowriver"
   },
   {
+    "id": "banorte",
+    "name": "Banorte",
+    "aliases": [
+      "Banorte"
+    ],
+    "resource": "wallet_issuer_banorte"
+  },
+  {
     "id": "barclays",
     "name": "巴克莱银行",
     "aliases": [
@@ -231,6 +348,26 @@
       "巴克莱银行"
     ],
     "resource": "wallet_issuer_barclays"
+  },
+  {
+    "id": "bbva",
+    "name": "BBVA",
+    "aliases": [
+      "BBVA",
+      "BBVA Argentina",
+      "BBVA México",
+      "西班牙对外银行"
+    ],
+    "resource": "wallet_issuer_bbva"
+  },
+  {
+    "id": "bca",
+    "name": "Bank Central Asia",
+    "aliases": [
+      "BCA",
+      "Bank Central Asia"
+    ],
+    "resource": "wallet_issuer_bca"
   },
   {
     "id": "bcm",
@@ -249,6 +386,15 @@
     "resource": "wallet_issuer_bd_bank"
   },
   {
+    "id": "bdo",
+    "name": "BDO Unibank",
+    "aliases": [
+      "BDO",
+      "BDO Unibank"
+    ],
+    "resource": "wallet_issuer_bdo"
+  },
+  {
     "id": "bea",
     "name": "东亚银行",
     "aliases": [
@@ -259,9 +405,19 @@
     "resource": "wallet_issuer_bea"
   },
   {
+    "id": "belfius",
+    "name": "Belfius",
+    "aliases": [
+      "Belfius",
+      "Belfius Bank"
+    ],
+    "resource": "wallet_issuer_belfius"
+  },
+  {
     "id": "bgzchina",
     "name": "贵州银行",
     "aliases": [
+      "Bank of Guizhou",
       "贵州银行"
     ],
     "resource": "wallet_issuer_bgzchina"
@@ -270,7 +426,10 @@
     "id": "bjrcb",
     "name": "北京农商银行",
     "aliases": [
-      "北京农商银行"
+      "Beijing Rural Commercial Bank",
+      "北京农商",
+      "北京农商银行",
+      "北京农村商业银行"
     ],
     "resource": "wallet_issuer_bjrcb"
   },
@@ -279,10 +438,21 @@
     "name": "蒙特利尔银行",
     "aliases": [
       "BMO",
+      "BMO Bank",
+      "BMO Bank US",
       "Bank of Montreal",
       "蒙特利尔银行"
     ],
     "resource": "wallet_issuer_bmo"
+  },
+  {
+    "id": "bni",
+    "name": "Bank Negara Indonesia",
+    "aliases": [
+      "BNI",
+      "Bank Negara Indonesia"
+    ],
+    "resource": "wallet_issuer_bni"
   },
   {
     "id": "bnp",
@@ -294,14 +464,26 @@
     "resource": "wallet_issuer_bnp"
   },
   {
+    "id": "bnz",
+    "name": "Bank of New Zealand",
+    "aliases": [
+      "BNZ",
+      "Bank of New Zealand"
+    ],
+    "resource": "wallet_issuer_bnz"
+  },
+  {
     "id": "boc",
     "name": "中国银行",
     "aliases": [
       "Bank of China",
+      "Bank of China Hong Kong",
+      "Bank of China Macau",
       "bankofchina",
       "boc",
       "bochk",
       "中国银行",
+      "中国银行澳门分行",
       "中國銀行",
       "中銀香港",
       "中银香港"
@@ -346,9 +528,37 @@
     "id": "boy",
     "name": "横滨银行",
     "aliases": [
-      "横滨银行"
+      "Bank of Yokohama",
+      "横滨银行",
+      "橫濱銀行"
     ],
     "resource": "wallet_issuer_boy"
+  },
+  {
+    "id": "bradesco",
+    "name": "Bradesco",
+    "aliases": [
+      "Banco Bradesco",
+      "Bradesco"
+    ],
+    "resource": "wallet_issuer_bradesco"
+  },
+  {
+    "id": "brex",
+    "name": "Brex",
+    "aliases": [
+      "Brex"
+    ],
+    "resource": "wallet_issuer_brex"
+  },
+  {
+    "id": "bri",
+    "name": "Bank Rakyat Indonesia",
+    "aliases": [
+      "BRI",
+      "Bank Rakyat Indonesia"
+    ],
+    "resource": "wallet_issuer_bri"
   },
   {
     "id": "bunq",
@@ -370,6 +580,14 @@
     "resource": "wallet_issuer_cacib"
   },
   {
+    "id": "caixabank",
+    "name": "CaixaBank",
+    "aliases": [
+      "CaixaBank"
+    ],
+    "resource": "wallet_issuer_caixabank"
+  },
+  {
     "id": "capitalone",
     "name": "Capital One",
     "aliases": [
@@ -379,6 +597,23 @@
       "美国第一资本银行"
     ],
     "resource": "wallet_issuer_capitalone"
+  },
+  {
+    "id": "capitec",
+    "name": "Capitec Bank",
+    "aliases": [
+      "Capitec",
+      "Capitec Bank"
+    ],
+    "resource": "wallet_issuer_capitec"
+  },
+  {
+    "id": "cashapp",
+    "name": "Cash App",
+    "aliases": [
+      "Cash App"
+    ],
+    "resource": "wallet_issuer_cashapp"
   },
   {
     "id": "cathaybk",
@@ -410,11 +645,13 @@
     "id": "ccb",
     "name": "中国建设银行",
     "aliases": [
+      "CCB Asia",
       "China Construction Bank",
       "ccb",
       "chinaconstructionbank",
       "中国建设银行",
       "建行",
+      "建行亚洲",
       "建設銀行",
       "建设银行"
     ],
@@ -452,9 +689,11 @@
     "id": "cgbchina",
     "name": "广发银行",
     "aliases": [
+      "CGB Macau",
       "cgb",
       "chinaguangfa",
       "广发银行",
+      "广发银行澳门分行",
       "廣發銀行"
     ],
     "resource": "wallet_issuer_cgbchina"
@@ -475,6 +714,7 @@
     "name": "摩根大通银行",
     "aliases": [
       "Chase",
+      "Chase UK",
       "J.P. Morgan Chase",
       "JPMorgan Chase",
       "chase",
@@ -493,6 +733,15 @@
     "resource": "wallet_issuer_chengdebank"
   },
   {
+    "id": "chime",
+    "name": "Chime",
+    "aliases": [
+      "Chime",
+      "Chime Bank"
+    ],
+    "resource": "wallet_issuer_chime"
+  },
+  {
     "id": "cib",
     "name": "兴业银行",
     "aliases": [
@@ -502,6 +751,26 @@
       "興業銀行"
     ],
     "resource": "wallet_issuer_cib"
+  },
+  {
+    "id": "cic",
+    "name": "CIC",
+    "aliases": [
+      "CIC",
+      "Crédit Industriel et Commercial"
+    ],
+    "resource": "wallet_issuer_cic"
+  },
+  {
+    "id": "cimb",
+    "name": "CIMB Bank",
+    "aliases": [
+      "CIMB",
+      "CIMB Bank",
+      "联昌国际银行",
+      "聯昌國際銀行"
+    ],
+    "resource": "wallet_issuer_cimb"
   },
   {
     "id": "citibank",
@@ -520,11 +789,22 @@
     "id": "citicbank",
     "name": "中信银行",
     "aliases": [
+      "China CITIC Bank International",
       "citic",
       "中信銀行",
-      "中信银行"
+      "中信银行",
+      "中信银行（国际）"
     ],
     "resource": "wallet_issuer_citicbank"
+  },
+  {
+    "id": "citizensbank",
+    "name": "Citizens Bank",
+    "aliases": [
+      "Citizens",
+      "Citizens Bank"
+    ],
+    "resource": "wallet_issuer_citizensbank"
   },
   {
     "id": "cjccb",
@@ -611,7 +891,10 @@
     "id": "cn_0b0e76ff3e7c",
     "name": "台湾玉山银行",
     "aliases": [
-      "台湾玉山银行"
+      "E.SUN Bank",
+      "台湾玉山银行",
+      "玉山銀行",
+      "玉山银行"
     ],
     "resource": "wallet_issuer_cn_0b0e76ff3e7c"
   },
@@ -703,6 +986,7 @@
     "id": "cn_3afe256d07c4",
     "name": "瑞典银行",
     "aliases": [
+      "Swedbank",
       "瑞典银行"
     ],
     "resource": "wallet_issuer_cn_3afe256d07c4"
@@ -729,6 +1013,8 @@
     "id": "cn_405c21dcbde2",
     "name": "摩根士丹利国际银行",
     "aliases": [
+      "Morgan Stanley",
+      "摩根士丹利",
       "摩根士丹利国际银行"
     ],
     "resource": "wallet_issuer_cn_405c21dcbde2"
@@ -773,6 +1059,7 @@
     "id": "cn_59919b79b5fb",
     "name": "法国里昂信贷银行",
     "aliases": [
+      "LCL",
       "法国里昂信贷银行"
     ],
     "resource": "wallet_issuer_cn_59919b79b5fb"
@@ -887,6 +1174,7 @@
     "id": "cn_7b047165711c",
     "name": "深圳农商",
     "aliases": [
+      "Shenzhen Rural Commercial Bank",
       "深圳农商",
       "深圳农商银行",
       "深圳农村商业银行"
@@ -949,6 +1237,8 @@
     "id": "cn_88952e5b892f",
     "name": "苏格兰皇家银行",
     "aliases": [
+      "RBS",
+      "Royal Bank of Scotland",
       "苏格兰皇家银行"
     ],
     "resource": "wallet_issuer_cn_88952e5b892f"
@@ -993,7 +1283,9 @@
     "id": "cn_96d8d823ccd9",
     "name": "台湾中小企业银行",
     "aliases": [
-      "台湾中小企业银行"
+      "Taiwan Business Bank",
+      "台湾中小企业银行",
+      "臺灣中小企業銀行"
     ],
     "resource": "wallet_issuer_cn_96d8d823ccd9"
   },
@@ -1035,6 +1327,8 @@
     "id": "cn_a542e0f25594",
     "name": "菲律宾首都银行",
     "aliases": [
+      "Metrobank",
+      "Metropolitan Bank and Trust Company",
       "菲律宾首都银行"
     ],
     "resource": "wallet_issuer_cn_a542e0f25594"
@@ -1089,6 +1383,8 @@
     "id": "cn_c7ab0b0172a5",
     "name": "北欧斯安银行",
     "aliases": [
+      "SEB",
+      "Skandinaviska Enskilda Banken",
       "北欧斯安银行"
     ],
     "resource": "wallet_issuer_cn_c7ab0b0172a5"
@@ -1172,14 +1468,6 @@
     "resource": "wallet_issuer_cn_deb0f264dc85"
   },
   {
-    "id": "cn_e82d7b98c10b",
-    "name": "韩国友利银行",
-    "aliases": [
-      "韩国友利银行"
-    ],
-    "resource": "wallet_issuer_cn_e82d7b98c10b"
-  },
-  {
     "id": "cn_e9ecd031a383",
     "name": "晋城银行",
     "aliases": [
@@ -1217,7 +1505,9 @@
     "id": "cn_f0d0b10ec5f5",
     "name": "台湾土地银行",
     "aliases": [
-      "台湾土地银行"
+      "Land Bank of Taiwan",
+      "台湾土地银行",
+      "台灣土地銀行"
     ],
     "resource": "wallet_issuer_cn_f0d0b10ec5f5"
   },
@@ -1241,6 +1531,7 @@
     "id": "cn_f6820954c9e5",
     "name": "台州银行",
     "aliases": [
+      "Bank of Taizhou",
       "台州银行"
     ],
     "resource": "wallet_issuer_cn_f6820954c9e5"
@@ -1276,6 +1567,23 @@
       "哈密市商业银行"
     ],
     "resource": "wallet_issuer_cn_feb73d528440"
+  },
+  {
+    "id": "coinbase",
+    "name": "Coinbase",
+    "aliases": [
+      "Coinbase"
+    ],
+    "resource": "wallet_issuer_coinbase"
+  },
+  {
+    "id": "comdirect",
+    "name": "Comdirect",
+    "aliases": [
+      "Comdirect",
+      "Comdirect Bank"
+    ],
+    "resource": "wallet_issuer_comdirect"
   },
   {
     "id": "commerzbank",
@@ -1320,14 +1628,25 @@
     "id": "crbank",
     "name": "华润银行",
     "aliases": [
+      "China Resources Bank",
       "华润银行"
     ],
     "resource": "wallet_issuer_crbank"
   },
   {
+    "id": "creditmutuel",
+    "name": "Crédit Mutuel",
+    "aliases": [
+      "Credit Mutuel",
+      "Crédit Mutuel"
+    ],
+    "resource": "wallet_issuer_creditmutuel"
+  },
+  {
     "id": "cscb",
     "name": "长沙银行",
     "aliases": [
+      "Bank of Changsha",
       "长沙银行"
     ],
     "resource": "wallet_issuer_cscb"
@@ -1346,6 +1665,7 @@
     "id": "csxbank",
     "name": "三湘银行",
     "aliases": [
+      "Hunan Sanxiang Bank",
       "三湘银行"
     ],
     "resource": "wallet_issuer_csxbank"
@@ -1379,6 +1699,8 @@
     "id": "dahsing",
     "name": "大新银行",
     "aliases": [
+      "Dah Sing Bank",
+      "大新銀行",
       "大新银行"
     ],
     "resource": "wallet_issuer_dahsing"
@@ -1390,6 +1712,15 @@
       "丹东银行"
     ],
     "resource": "wallet_issuer_dandongbank"
+  },
+  {
+    "id": "danskebank",
+    "name": "Danske Bank",
+    "aliases": [
+      "Danske Bank",
+      "丹麦丹斯克银行"
+    ],
+    "resource": "wallet_issuer_danskebank"
   },
   {
     "id": "dbs",
@@ -1404,6 +1735,15 @@
     "resource": "wallet_issuer_dbs"
   },
   {
+    "id": "desjardins",
+    "name": "Desjardins",
+    "aliases": [
+      "Desjardins",
+      "Desjardins Group"
+    ],
+    "resource": "wallet_issuer_desjardins"
+  },
+  {
     "id": "deutsche",
     "name": "德意志银行",
     "aliases": [
@@ -1413,9 +1753,39 @@
     "resource": "wallet_issuer_deutsche"
   },
   {
+    "id": "discover",
+    "name": "Discover Bank",
+    "aliases": [
+      "Discover",
+      "Discover Bank",
+      "发现银行",
+      "發現銀行"
+    ],
+    "resource": "wallet_issuer_discover"
+  },
+  {
+    "id": "dkb",
+    "name": "Deutsche Kreditbank",
+    "aliases": [
+      "DKB",
+      "Deutsche Kreditbank"
+    ],
+    "resource": "wallet_issuer_dkb"
+  },
+  {
+    "id": "dnb",
+    "name": "DNB",
+    "aliases": [
+      "DNB",
+      "DNB Bank"
+    ],
+    "resource": "wallet_issuer_dnb"
+  },
+  {
     "id": "dongguanbank",
     "name": "东莞银行",
     "aliases": [
+      "Bank of Dongguan",
       "东莞银行"
     ],
     "resource": "wallet_issuer_dongguanbank"
@@ -1458,9 +1828,20 @@
     "id": "eastwestbank",
     "name": "华美银行",
     "aliases": [
-      "华美银行"
+      "East West Bank",
+      "华美银行",
+      "華美銀行"
     ],
     "resource": "wallet_issuer_eastwestbank"
+  },
+  {
+    "id": "erstebank",
+    "name": "Erste Bank",
+    "aliases": [
+      "Erste Bank",
+      "Erste Group"
+    ],
+    "resource": "wallet_issuer_erstebank"
   },
   {
     "id": "eximbank",
@@ -1469,6 +1850,24 @@
       "中国进出口银行"
     ],
     "resource": "wallet_issuer_eximbank"
+  },
+  {
+    "id": "fifththird",
+    "name": "Fifth Third Bank",
+    "aliases": [
+      "Fifth Third Bank",
+      "五三银行"
+    ],
+    "resource": "wallet_issuer_fifththird"
+  },
+  {
+    "id": "fineco",
+    "name": "Fineco Bank",
+    "aliases": [
+      "Fineco",
+      "Fineco Bank"
+    ],
+    "resource": "wallet_issuer_fineco"
   },
   {
     "id": "firstbank",
@@ -1500,6 +1899,7 @@
     "id": "fubonchina",
     "name": "富邦华一银行",
     "aliases": [
+      "Fubon Bank China",
       "富邦华一银行"
     ],
     "resource": "wallet_issuer_fubonchina"
@@ -1519,6 +1919,14 @@
       "阜新银行"
     ],
     "resource": "wallet_issuer_fuxinbank"
+  },
+  {
+    "id": "garantibbva",
+    "name": "Garanti BBVA",
+    "aliases": [
+      "Garanti BBVA"
+    ],
+    "resource": "wallet_issuer_garantibbva"
   },
   {
     "id": "gdnybank",
@@ -1556,6 +1964,7 @@
     "id": "global_ausfb",
     "name": "AU Small Finance Bank Ltd",
     "aliases": [
+      "AU Small Finance Bank",
       "AU Small Finance Bank Ltd"
     ],
     "resource": "wallet_issuer_global_ausfb"
@@ -1564,6 +1973,7 @@
     "id": "global_axis",
     "name": "Axis Bank Ltd",
     "aliases": [
+      "Axis Bank",
       "Axis Bank Ltd"
     ],
     "resource": "wallet_issuer_global_axis"
@@ -1572,6 +1982,7 @@
     "id": "global_bandhan",
     "name": "Bandhan Bank Ltd",
     "aliases": [
+      "Bandhan Bank",
       "Bandhan Bank Ltd"
     ],
     "resource": "wallet_issuer_global_bandhan"
@@ -1580,6 +1991,7 @@
     "id": "global_bbk",
     "name": "Bank of Bahrain and Kuwait",
     "aliases": [
+      "BBK",
       "Bank of Bahrain and Kuwait"
     ],
     "resource": "wallet_issuer_global_bbk"
@@ -1636,7 +2048,9 @@
     "id": "global_credit-suisse",
     "name": "Credit Suisse",
     "aliases": [
-      "Credit Suisse"
+      "Credit Suisse",
+      "瑞士信貸",
+      "瑞士信贷"
     ],
     "resource": "wallet_issuer_global_credit_suisse"
   },
@@ -1676,7 +2090,8 @@
     "id": "global_doha",
     "name": "Doha Bank",
     "aliases": [
-      "Doha Bank"
+      "Doha Bank",
+      "多哈银行"
     ],
     "resource": "wallet_issuer_global_doha"
   },
@@ -1708,6 +2123,7 @@
     "id": "global_federal",
     "name": "Federal Bank Ltd",
     "aliases": [
+      "Federal Bank",
       "Federal Bank Ltd"
     ],
     "resource": "wallet_issuer_global_federal"
@@ -1732,7 +2148,8 @@
     "id": "global_handelsbanken",
     "name": "Handelsbanken",
     "aliases": [
-      "Handelsbanken"
+      "Handelsbanken",
+      "瑞典商业银行"
     ],
     "resource": "wallet_issuer_global_handelsbanken"
   },
@@ -1740,6 +2157,8 @@
     "id": "global_hdfc",
     "name": "HDFC Bank Ltd",
     "aliases": [
+      "HDFC",
+      "HDFC Bank",
       "HDFC Bank Ltd"
     ],
     "resource": "wallet_issuer_global_hdfc"
@@ -1748,6 +2167,8 @@
     "id": "global_icici",
     "name": "ICICI Bank Ltd",
     "aliases": [
+      "ICICI",
+      "ICICI Bank",
       "ICICI Bank Ltd"
     ],
     "resource": "wallet_issuer_global_icici"
@@ -1756,6 +2177,7 @@
     "id": "global_idbi",
     "name": "IDBI Bank Limited",
     "aliases": [
+      "IDBI Bank",
       "IDBI Bank Limited"
     ],
     "resource": "wallet_issuer_global_idbi"
@@ -1764,6 +2186,7 @@
     "id": "global_idfc",
     "name": "IDFC FIRST Bank Limited",
     "aliases": [
+      "IDFC FIRST Bank",
       "IDFC FIRST Bank Limited"
     ],
     "resource": "wallet_issuer_global_idfc"
@@ -1788,6 +2211,7 @@
     "id": "global_indus",
     "name": "IndusInd Bank Ltd",
     "aliases": [
+      "IndusInd Bank",
       "IndusInd Bank Ltd"
     ],
     "resource": "wallet_issuer_global_indus"
@@ -1825,17 +2249,10 @@
     "resource": "wallet_issuer_global_karnataka"
   },
   {
-    "id": "global_korea-bank",
-    "name": "Industrial Bank of Korea",
-    "aliases": [
-      "Industrial Bank of Korea"
-    ],
-    "resource": "wallet_issuer_global_korea_bank"
-  },
-  {
     "id": "global_kotak",
     "name": "Kotak Mahindra Bank Ltd",
     "aliases": [
+      "Kotak Mahindra Bank",
       "Kotak Mahindra Bank Ltd"
     ],
     "resource": "wallet_issuer_global_kotak"
@@ -1868,6 +2285,8 @@
     "id": "global_paytm",
     "name": "Paytm Payments Bank Ltd",
     "aliases": [
+      "Paytm",
+      "Paytm Payments Bank",
       "Paytm Payments Bank Ltd"
     ],
     "resource": "wallet_issuer_global_paytm"
@@ -1892,7 +2311,10 @@
     "id": "global_qnb",
     "name": "Qatar National Bank",
     "aliases": [
-      "Qatar National Bank"
+      "QNB",
+      "QNB Alahli",
+      "Qatar National Bank",
+      "卡塔尔国民银行"
     ],
     "resource": "wallet_issuer_global_qnb"
   },
@@ -1900,6 +2322,7 @@
     "id": "global_rbl",
     "name": "RBL Bank Ltd",
     "aliases": [
+      "RBL Bank",
       "RBL Bank Ltd"
     ],
     "resource": "wallet_issuer_global_rbl"
@@ -1908,7 +2331,8 @@
     "id": "global_saxo",
     "name": "Saxo Bank",
     "aliases": [
-      "Saxo Bank"
+      "Saxo Bank",
+      "盛宝银行"
     ],
     "resource": "wallet_issuer_global_saxo"
   },
@@ -1980,6 +2404,7 @@
     "id": "global_yes",
     "name": "YES Bank Ltd",
     "aliases": [
+      "YES Bank",
       "YES Bank Ltd"
     ],
     "resource": "wallet_issuer_global_yes"
@@ -1988,6 +2413,7 @@
     "id": "grcbank",
     "name": "广东农商",
     "aliases": [
+      "Guangdong Rural Commercial Bank",
       "广东农商",
       "广东农商银行",
       "广东农村商业银行"
@@ -2022,6 +2448,7 @@
     "id": "gzcb",
     "name": "广州银行",
     "aliases": [
+      "Bank of Guangzhou",
       "广州银行"
     ],
     "resource": "wallet_issuer_gzcb"
@@ -2033,6 +2460,14 @@
       "赣州银行"
     ],
     "resource": "wallet_issuer_gzccb"
+  },
+  {
+    "id": "halkbank",
+    "name": "Halkbank",
+    "aliases": [
+      "Halkbank"
+    ],
+    "resource": "wallet_issuer_halkbank"
   },
   {
     "id": "hana",
@@ -2069,6 +2504,7 @@
     "id": "hebbank",
     "name": "河北银行",
     "aliases": [
+      "Bank of Hebei",
       "河北银行"
     ],
     "resource": "wallet_issuer_hebbank"
@@ -2077,6 +2513,7 @@
     "id": "hfbank",
     "name": "恒丰银行",
     "aliases": [
+      "Hengfeng Bank",
       "恒丰银行"
     ],
     "resource": "wallet_issuer_hfbank"
@@ -2095,6 +2532,7 @@
     "id": "hkbchina",
     "name": "汉口银行",
     "aliases": [
+      "Hankou Bank",
       "汉口银行"
     ],
     "resource": "wallet_issuer_hkbchina"
@@ -2108,9 +2546,20 @@
     "resource": "wallet_issuer_hnnxs"
   },
   {
+    "id": "hongleong",
+    "name": "Hong Leong Bank",
+    "aliases": [
+      "Hong Leong Bank",
+      "丰隆银行",
+      "豐隆銀行"
+    ],
+    "resource": "wallet_issuer_hongleong"
+  },
+  {
     "id": "hrbb",
     "name": "哈尔滨银行",
     "aliases": [
+      "Harbin Bank",
       "哈尔滨银行"
     ],
     "resource": "wallet_issuer_hrbb"
@@ -2137,6 +2586,7 @@
     "name": "汇丰银行",
     "aliases": [
       "HSBC",
+      "HSBC México",
       "hsbc",
       "匯豐",
       "汇丰",
@@ -2150,6 +2600,7 @@
     "id": "hubeibank",
     "name": "湖北银行",
     "aliases": [
+      "Hubei Bank",
       "湖北银行"
     ],
     "resource": "wallet_issuer_hubeibank"
@@ -2196,6 +2647,9 @@
     "id": "ibk",
     "name": "韩国企业银行",
     "aliases": [
+      "IBK",
+      "IBK Industrial Bank of Korea",
+      "Industrial Bank of Korea",
       "韩国企业银行"
     ],
     "resource": "wallet_issuer_ibk"
@@ -2204,6 +2658,8 @@
     "id": "icbc",
     "name": "中国工商银行",
     "aliases": [
+      "ICBC Asia",
+      "ICBC Macau",
       "Industrial & Commercial Bank of China",
       "Industrial and Commercial Bank of China",
       "icbc",
@@ -2211,9 +2667,61 @@
       "中国工商银行",
       "工商銀行",
       "工商银行",
-      "工行"
+      "工行",
+      "工银亚洲",
+      "工银澳门"
     ],
     "resource": "wallet_issuer_icbc"
+  },
+  {
+    "id": "ing",
+    "name": "ING Bank",
+    "aliases": [
+      "ING",
+      "ING Australia",
+      "ING Bank",
+      "ING Germany"
+    ],
+    "resource": "wallet_issuer_ing"
+  },
+  {
+    "id": "intesasanpaolo",
+    "name": "Intesa Sanpaolo",
+    "aliases": [
+      "Intesa Sanpaolo",
+      "联合圣保罗银行",
+      "聯合聖保羅銀行"
+    ],
+    "resource": "wallet_issuer_intesasanpaolo"
+  },
+  {
+    "id": "isbank",
+    "name": "Türkiye İş Bankası",
+    "aliases": [
+      "Isbank",
+      "Türkiye İş Bankası"
+    ],
+    "resource": "wallet_issuer_isbank"
+  },
+  {
+    "id": "itau",
+    "name": "Itaú Unibanco",
+    "aliases": [
+      "Itau Unibanco",
+      "Itaú",
+      "Itaú Unibanco"
+    ],
+    "resource": "wallet_issuer_itau"
+  },
+  {
+    "id": "japanpostbank",
+    "name": "Japan Post Bank",
+    "aliases": [
+      "Japan Post Bank",
+      "日本邮政银行",
+      "日本郵政銀行"
+    ],
+    "resource": "wallet_issuer_japanpostbank"
   },
   {
     "id": "jhccb",
@@ -2263,6 +2771,7 @@
     "id": "jlbank",
     "name": "吉林银行",
     "aliases": [
+      "Bank of Jilin",
       "吉林银行"
     ],
     "resource": "wallet_issuer_jlbank"
@@ -2336,6 +2845,7 @@
     "id": "jx-bank",
     "name": "江西银行",
     "aliases": [
+      "Jiangxi Bank",
       "江西银行"
     ],
     "resource": "wallet_issuer_jx_bank"
@@ -2351,12 +2861,49 @@
     "resource": "wallet_issuer_jybank"
   },
   {
-    "id": "kbstarchina",
-    "name": "韩国国民银行",
+    "id": "kakaobank",
+    "name": "KakaoBank",
     "aliases": [
-      "韩国国民银行"
+      "Kakao Bank",
+      "KakaoBank"
     ],
-    "resource": "wallet_issuer_kbstarchina"
+    "resource": "wallet_issuer_kakaobank"
+  },
+  {
+    "id": "kasikornbank",
+    "name": "Kasikornbank",
+    "aliases": [
+      "KBank Thailand",
+      "Kasikornbank",
+      "开泰银行",
+      "開泰銀行"
+    ],
+    "resource": "wallet_issuer_kasikornbank"
+  },
+  {
+    "id": "kbcbank",
+    "name": "KBC Bank",
+    "aliases": [
+      "KBC",
+      "KBC Bank"
+    ],
+    "resource": "wallet_issuer_kbcbank"
+  },
+  {
+    "id": "kiwibank",
+    "name": "Kiwibank",
+    "aliases": [
+      "Kiwibank"
+    ],
+    "resource": "wallet_issuer_kiwibank"
+  },
+  {
+    "id": "klarna",
+    "name": "Klarna",
+    "aliases": [
+      "Klarna"
+    ],
+    "resource": "wallet_issuer_klarna"
   },
   {
     "id": "klb",
@@ -2368,11 +2915,12 @@
   },
   {
     "id": "kookmin",
-    "name": "Kookmin Bank",
+    "name": "韩国国民银行",
     "aliases": [
       "KB Kookmin Bank",
       "KB国民银行",
-      "Kookmin Bank"
+      "Kookmin Bank",
+      "韩国国民银行"
     ],
     "resource": "wallet_issuer_kookmin"
   },
@@ -2385,6 +2933,14 @@
       "昆山农村商业银行"
     ],
     "resource": "wallet_issuer_ksrcb"
+  },
+  {
+    "id": "labanquepostale",
+    "name": "La Banque Postale",
+    "aliases": [
+      "La Banque Postale"
+    ],
+    "resource": "wallet_issuer_labanquepostale"
   },
   {
     "id": "lccb",
@@ -2401,6 +2957,16 @@
       "龙江银行"
     ],
     "resource": "wallet_issuer_lj_bank"
+  },
+  {
+    "id": "lloydsbank",
+    "name": "Lloyds Bank",
+    "aliases": [
+      "Lloyds",
+      "Lloyds Bank",
+      "劳埃德银行"
+    ],
+    "resource": "wallet_issuer_lloydsbank"
   },
   {
     "id": "lqrcb",
@@ -2456,6 +3022,7 @@
     "id": "lzbank",
     "name": "兰州银行",
     "aliases": [
+      "Bank of Lanzhou",
       "兰州银行"
     ],
     "resource": "wallet_issuer_lzbank"
@@ -2467,6 +3034,14 @@
       "泸州银行"
     ],
     "resource": "wallet_issuer_lzccb"
+  },
+  {
+    "id": "mandiri",
+    "name": "Bank Mandiri",
+    "aliases": [
+      "Bank Mandiri"
+    ],
+    "resource": "wallet_issuer_mandiri"
   },
   {
     "id": "masrcb",
@@ -2500,9 +3075,18 @@
     "id": "meigin",
     "name": "名古屋银行",
     "aliases": [
+      "Bank of Nagoya",
       "名古屋银行"
     ],
     "resource": "wallet_issuer_meigin"
+  },
+  {
+    "id": "mercadopago",
+    "name": "Mercado Pago",
+    "aliases": [
+      "Mercado Pago"
+    ],
+    "resource": "wallet_issuer_mercadopago"
   },
   {
     "id": "mintaibank",
@@ -2530,6 +3114,15 @@
       "Monzo Bank"
     ],
     "resource": "wallet_issuer_monzo"
+  },
+  {
+    "id": "moxbank",
+    "name": "Mox Bank",
+    "aliases": [
+      "Mox",
+      "Mox Bank"
+    ],
+    "resource": "wallet_issuer_moxbank"
   },
   {
     "id": "mufg",
@@ -2590,6 +3183,16 @@
     "resource": "wallet_issuer_natwest"
   },
   {
+    "id": "navyfederal",
+    "name": "Navy Federal Credit Union",
+    "aliases": [
+      "NFCU",
+      "Navy Federal",
+      "Navy Federal Credit Union"
+    ],
+    "resource": "wallet_issuer_navyfederal"
+  },
+  {
     "id": "nbcb",
     "name": "宁波银行",
     "aliases": [
@@ -2610,7 +3213,9 @@
     "id": "ncbchina",
     "name": "南洋商业银行",
     "aliases": [
-      "南洋商业银行"
+      "Nanyang Commercial Bank",
+      "南洋商业银行",
+      "南洋商業銀行"
     ],
     "resource": "wallet_issuer_ncbchina"
   },
@@ -2622,6 +3227,15 @@
       "南京银行"
     ],
     "resource": "wallet_issuer_njcb"
+  },
+  {
+    "id": "nordea",
+    "name": "Nordea",
+    "aliases": [
+      "Nordea",
+      "Nordea Bank"
+    ],
+    "resource": "wallet_issuer_nordea"
   },
   {
     "id": "nubank",
@@ -2636,6 +3250,8 @@
     "id": "o-bank",
     "name": "王道银行",
     "aliases": [
+      "O-Bank",
+      "王道銀行",
       "王道银行"
     ],
     "resource": "wallet_issuer_o_bank"
@@ -2661,12 +3277,45 @@
     "resource": "wallet_issuer_ordosbank"
   },
   {
+    "id": "otpbank",
+    "name": "OTP Bank",
+    "aliases": [
+      "OTP Bank"
+    ],
+    "resource": "wallet_issuer_otpbank"
+  },
+  {
+    "id": "payoneer",
+    "name": "Payoneer",
+    "aliases": [
+      "Payoneer",
+      "派安盈"
+    ],
+    "resource": "wallet_issuer_payoneer"
+  },
+  {
     "id": "paypal",
     "name": "PayPal",
     "aliases": [
       "PayPal"
     ],
     "resource": "wallet_issuer_paypal"
+  },
+  {
+    "id": "paypaybank",
+    "name": "PayPay Bank",
+    "aliases": [
+      "PayPay Bank"
+    ],
+    "resource": "wallet_issuer_paypaybank"
+  },
+  {
+    "id": "picpay",
+    "name": "PicPay",
+    "aliases": [
+      "PicPay"
+    ],
+    "resource": "wallet_issuer_picpay"
   },
   {
     "id": "pingan",
@@ -2677,6 +3326,25 @@
       "平安银行"
     ],
     "resource": "wallet_issuer_pingan"
+  },
+  {
+    "id": "pkobp",
+    "name": "PKO Bank Polski",
+    "aliases": [
+      "PKO",
+      "PKO Bank Polski"
+    ],
+    "resource": "wallet_issuer_pkobp"
+  },
+  {
+    "id": "pnc",
+    "name": "PNC Bank",
+    "aliases": [
+      "PNC",
+      "PNC Bank",
+      "PNC Financial"
+    ],
+    "resource": "wallet_issuer_pnc"
   },
   {
     "id": "psbc",
@@ -2697,6 +3365,7 @@
     "id": "qdccb",
     "name": "青岛银行",
     "aliases": [
+      "Bank of Qingdao",
       "青岛银行"
     ],
     "resource": "wallet_issuer_qdccb"
@@ -2731,6 +3400,7 @@
     "id": "qlbchina",
     "name": "齐鲁银行",
     "aliases": [
+      "Qilu Bank",
       "齐鲁银行"
     ],
     "resource": "wallet_issuer_qlbchina"
@@ -2761,6 +3431,18 @@
     "resource": "wallet_issuer_rabobank"
   },
   {
+    "id": "rakuten",
+    "name": "Rakuten Bank",
+    "aliases": [
+      "Rakuten",
+      "Rakuten Bank",
+      "乐天国际银行",
+      "乐天银行",
+      "樂天銀行"
+    ],
+    "resource": "wallet_issuer_rakuten"
+  },
+  {
     "id": "rbcroyalbank",
     "name": "加拿大皇家银行",
     "aliases": [
@@ -2772,6 +3454,15 @@
     "resource": "wallet_issuer_rbcroyalbank"
   },
   {
+    "id": "resonabank",
+    "name": "Resona Bank",
+    "aliases": [
+      "Resona Bank",
+      "りそな銀行"
+    ],
+    "resource": "wallet_issuer_resonabank"
+  },
+  {
     "id": "revolut",
     "name": "Revolut",
     "aliases": [
@@ -2781,9 +3472,58 @@
     "resource": "wallet_issuer_revolut"
   },
   {
+    "id": "rhb",
+    "name": "RHB Bank",
+    "aliases": [
+      "RHB",
+      "RHB Bank",
+      "兴业银行（马来西亚）"
+    ],
+    "resource": "wallet_issuer_rhb"
+  },
+  {
+    "id": "riyadbank",
+    "name": "Riyad Bank",
+    "aliases": [
+      "Riyad Bank"
+    ],
+    "resource": "wallet_issuer_riyadbank"
+  },
+  {
+    "id": "robinhood",
+    "name": "Robinhood",
+    "aliases": [
+      "Robinhood"
+    ],
+    "resource": "wallet_issuer_robinhood"
+  },
+  {
+    "id": "santander",
+    "name": "Santander",
+    "aliases": [
+      "Banco Santander",
+      "Santander",
+      "Santander Argentina",
+      "Santander Brasil",
+      "Santander México",
+      "Santander UK",
+      "桑坦德银行"
+    ],
+    "resource": "wallet_issuer_santander"
+  },
+  {
+    "id": "sbisumishin",
+    "name": "SBI Sumishin Net Bank",
+    "aliases": [
+      "SBI Sumishin Net Bank"
+    ],
+    "resource": "wallet_issuer_sbisumishin"
+  },
+  {
     "id": "sc",
     "name": "渣打银行",
     "aliases": [
+      "SC First Bank",
       "Standard Chartered",
       "Standard Chartered Bank",
       "standardchartered",
@@ -2791,6 +3531,15 @@
       "渣打银行"
     ],
     "resource": "wallet_issuer_sc"
+  },
+  {
+    "id": "scbth",
+    "name": "Siam Commercial Bank",
+    "aliases": [
+      "Siam Commercial Bank",
+      "暹罗商业银行"
+    ],
+    "resource": "wallet_issuer_scbth"
   },
   {
     "id": "scnhh",
@@ -2808,6 +3557,7 @@
     "aliases": [
       "Scotia",
       "Scotiabank",
+      "Scotiabank México",
       "加拿大丰业银行"
     ],
     "resource": "wallet_issuer_scotia"
@@ -2831,6 +3581,15 @@
     "resource": "wallet_issuer_sdnxs"
   },
   {
+    "id": "sevenbank",
+    "name": "Seven Bank",
+    "aliases": [
+      "Seven Bank",
+      "セブン銀行"
+    ],
+    "resource": "wallet_issuer_sevenbank"
+  },
+  {
     "id": "sgb",
     "name": "中德住房储蓄银行",
     "aliases": [
@@ -2842,6 +3601,7 @@
     "id": "shengjingbank",
     "name": "盛京银行",
     "aliases": [
+      "Shengjing Bank",
       "盛京银行"
     ],
     "resource": "wallet_issuer_shengjingbank"
@@ -2856,10 +3616,21 @@
     "resource": "wallet_issuer_shinhan"
   },
   {
+    "id": "simplii",
+    "name": "Simplii Financial",
+    "aliases": [
+      "Simplii",
+      "Simplii Financial"
+    ],
+    "resource": "wallet_issuer_simplii"
+  },
+  {
     "id": "sinopac",
     "name": "永丰银行",
     "aliases": [
-      "永丰银行"
+      "Bank SinoPac",
+      "永丰银行",
+      "永豐銀行"
     ],
     "resource": "wallet_issuer_sinopac"
   },
@@ -2874,6 +3645,15 @@
     "resource": "wallet_issuer_smbc"
   },
   {
+    "id": "snb",
+    "name": "Saudi National Bank",
+    "aliases": [
+      "SNB",
+      "Saudi National Bank"
+    ],
+    "resource": "wallet_issuer_snb"
+  },
+  {
     "id": "snccb",
     "name": "遂宁银行",
     "aliases": [
@@ -2883,21 +3663,14 @@
   },
   {
     "id": "societe_generale",
-    "name": "Société Générale",
+    "name": "法兴银行",
     "aliases": [
       "Societe Generale",
       "Société Générale",
+      "法兴银行",
       "法国兴业银行"
     ],
     "resource": "wallet_issuer_societe_generale"
-  },
-  {
-    "id": "societegenerale",
-    "name": "法兴银行",
-    "aliases": [
-      "法兴银行"
-    ],
-    "resource": "wallet_issuer_societegenerale"
   },
   {
     "id": "sofi",
@@ -2907,6 +3680,23 @@
       "SoFi Bank"
     ],
     "resource": "wallet_issuer_sofi"
+  },
+  {
+    "id": "sonybank",
+    "name": "Sony Bank",
+    "aliases": [
+      "Sony Bank",
+      "索尼银行"
+    ],
+    "resource": "wallet_issuer_sonybank"
+  },
+  {
+    "id": "sparkasse",
+    "name": "Sparkasse",
+    "aliases": [
+      "Sparkasse"
+    ],
+    "resource": "wallet_issuer_sparkasse"
   },
   {
     "id": "spdb",
@@ -2951,6 +3741,7 @@
     "id": "suzhoubank",
     "name": "苏州银行",
     "aliases": [
+      "Bank of Suzhou",
       "苏州银行"
     ],
     "resource": "wallet_issuer_suzhoubank"
@@ -2962,6 +3753,15 @@
       "绍兴银行"
     ],
     "resource": "wallet_issuer_sxccb"
+  },
+  {
+    "id": "synchrony",
+    "name": "Synchrony Bank",
+    "aliases": [
+      "Synchrony",
+      "Synchrony Bank"
+    ],
+    "resource": "wallet_issuer_synchrony"
   },
   {
     "id": "syrcb",
@@ -2988,6 +3788,15 @@
     "resource": "wallet_issuer_taccb"
   },
   {
+    "id": "tangerine",
+    "name": "Tangerine Bank",
+    "aliases": [
+      "Tangerine",
+      "Tangerine Bank"
+    ],
+    "resource": "wallet_issuer_tangerine"
+  },
+  {
     "id": "tcb-bank",
     "name": "合作金库银行",
     "aliases": [
@@ -3000,6 +3809,7 @@
     "name": "TD Bank",
     "aliases": [
       "TD Bank",
+      "TD Bank US",
       "TD Canada Trust",
       "Toronto-Dominion Bank",
       "道明银行"
@@ -3028,11 +3838,22 @@
     "id": "trcbank",
     "name": "天津农商",
     "aliases": [
+      "Tianjin Rural Commercial Bank",
       "天津农商",
       "天津农商银行",
       "天津农村商业银行"
     ],
     "resource": "wallet_issuer_trcbank"
+  },
+  {
+    "id": "truist",
+    "name": "Truist Bank",
+    "aliases": [
+      "Truist",
+      "Truist Bank",
+      "Truist Financial"
+    ],
+    "resource": "wallet_issuer_truist"
   },
   {
     "id": "ts-bank",
@@ -3041,6 +3862,16 @@
       "唐山银行"
     ],
     "resource": "wallet_issuer_ts_bank"
+  },
+  {
+    "id": "tsbuk",
+    "name": "TSB Bank",
+    "aliases": [
+      "TSB Bank",
+      "TSB Bank UK",
+      "TSB New Zealand"
+    ],
+    "resource": "wallet_issuer_tsbuk"
   },
   {
     "id": "ubs",
@@ -3062,6 +3893,16 @@
     "resource": "wallet_issuer_uccb"
   },
   {
+    "id": "unicredit",
+    "name": "UniCredit",
+    "aliases": [
+      "UniCredit",
+      "裕信銀行",
+      "裕信银行"
+    ],
+    "resource": "wallet_issuer_unicredit"
+  },
+  {
     "id": "uob",
     "name": "大华银行",
     "aliases": [
@@ -3078,6 +3919,43 @@
       "杭州联合银行"
     ],
     "resource": "wallet_issuer_urcb"
+  },
+  {
+    "id": "usbank",
+    "name": "U.S. Bank",
+    "aliases": [
+      "U.S. Bancorp",
+      "U.S. Bank",
+      "US Bank",
+      "美国合众银行"
+    ],
+    "resource": "wallet_issuer_usbank"
+  },
+  {
+    "id": "venmo",
+    "name": "Venmo",
+    "aliases": [
+      "Venmo"
+    ],
+    "resource": "wallet_issuer_venmo"
+  },
+  {
+    "id": "virginmoney",
+    "name": "Virgin Money",
+    "aliases": [
+      "Virgin Money",
+      "Virgin Money UK"
+    ],
+    "resource": "wallet_issuer_virginmoney"
+  },
+  {
+    "id": "vtb",
+    "name": "VTB Bank",
+    "aliases": [
+      "VTB",
+      "VTB Bank"
+    ],
+    "resource": "wallet_issuer_vtb"
   },
   {
     "id": "wells",
@@ -3102,6 +3980,7 @@
     "id": "whrcbank",
     "name": "武汉农商",
     "aliases": [
+      "Wuhan Rural Commercial Bank",
       "武汉农商",
       "武汉农商银行",
       "武汉农村商业银行"
@@ -3119,10 +3998,11 @@
   },
   {
     "id": "woori",
-    "name": "Woori Bank",
+    "name": "韩国友利银行",
     "aliases": [
       "Woori Bank",
-      "友利银行"
+      "友利银行",
+      "韩国友利银行"
     ],
     "resource": "wallet_issuer_woori"
   },
@@ -3148,6 +4028,7 @@
     "id": "wzcb",
     "name": "温州银行",
     "aliases": [
+      "Bank of Wenzhou",
       "温州银行"
     ],
     "resource": "wallet_issuer_wzcb"
@@ -3156,6 +4037,7 @@
     "id": "xacbank",
     "name": "西安银行",
     "aliases": [
+      "Bank of Xi'an",
       "西安银行"
     ],
     "resource": "wallet_issuer_xacbank"
@@ -3164,6 +4046,7 @@
     "id": "xib",
     "name": "厦门国际银行",
     "aliases": [
+      "Xiamen International Bank",
       "厦门国际银行"
     ],
     "resource": "wallet_issuer_xib"
@@ -3199,6 +4082,7 @@
     "id": "yamaguchibank",
     "name": "山口银行",
     "aliases": [
+      "Yamaguchi Bank",
       "山口银行"
     ],
     "resource": "wallet_issuer_yamaguchibank"
@@ -3215,9 +4099,20 @@
     "id": "z-bank",
     "name": "武汉众邦银行",
     "aliases": [
+      "Wuhan Z-Bank",
       "武汉众邦银行"
     ],
     "resource": "wallet_issuer_z_bank"
+  },
+  {
+    "id": "zabank",
+    "name": "ZA Bank",
+    "aliases": [
+      "ZA Bank",
+      "众安银行",
+      "眾安銀行"
+    ],
+    "resource": "wallet_issuer_zabank"
   },
   {
     "id": "zaozhuangbank",
@@ -3244,6 +4139,15 @@
     "resource": "wallet_issuer_zhnsb"
   },
   {
+    "id": "ziraat",
+    "name": "Ziraat Bank",
+    "aliases": [
+      "Ziraat Bank",
+      "Ziraat Bankası"
+    ],
+    "resource": "wallet_issuer_ziraat"
+  },
+  {
     "id": "zj96596",
     "name": "浙江农村信用社联合社",
     "aliases": [
@@ -3255,9 +4159,20 @@
     "id": "zjtlcb",
     "name": "泰隆银行",
     "aliases": [
+      "Zhejiang Tailong Commercial Bank",
       "泰隆银行"
     ],
     "resource": "wallet_issuer_zjtlcb"
+  },
+  {
+    "id": "zkb",
+    "name": "Zürcher Kantonalbank",
+    "aliases": [
+      "ZKB",
+      "Zurcher Kantonalbank",
+      "Zürcher Kantonalbank"
+    ],
+    "resource": "wallet_issuer_zkb"
   },
   {
     "id": "zsebank",
@@ -3281,6 +4196,7 @@
     "id": "zybank",
     "name": "中原银行",
     "aliases": [
+      "Zhongyuan Bank",
       "中原银行"
     ],
     "resource": "wallet_issuer_zybank"
@@ -3289,6 +4205,7 @@
     "id": "zzbank",
     "name": "郑州银行",
     "aliases": [
+      "Bank of Zhengzhou",
       "郑州银行"
     ],
     "resource": "wallet_issuer_zzbank"

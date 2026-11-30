@@ -14,9 +14,11 @@ export function useTheme() {
   }
 
   const applyTheme = () => {
+    const mode = isDarkMode.value ? 'dark' : 'light'
+    document.documentElement.style.colorScheme = mode
     for (const element of [document.documentElement, document.body]) {
       element.classList.toggle('dark', isDarkMode.value)
-      element.setAttribute('data-theme', isDarkMode.value ? 'dark' : 'light')
+      element.setAttribute('data-theme', mode)
       element.style.backgroundColor = ''
       element.style.color = ''
     }

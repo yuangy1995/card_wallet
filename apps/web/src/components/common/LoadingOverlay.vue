@@ -116,16 +116,6 @@ defineProps({
   }
 }
 
-:global(html.dark) .loading-overlay {
-  background: var(--app-loading-mask-bg, rgba(3, 7, 18, 0.78));
-
-  .loading-content {
-    background: var(--app-loading-card-bg, rgba(15, 23, 42, 0.96));
-    border-color: var(--app-loading-card-border, rgba(0, 242, 254, 0.22));
-    box-shadow: var(--app-loading-card-shadow, 0 20px 54px rgba(0, 0, 0, 0.55));
-  }
-}
-
 @keyframes spin {
   from {
     transform: rotate(0deg);
@@ -143,5 +133,17 @@ defineProps({
 .loading-fade-enter-from,
 .loading-fade-leave-to {
   opacity: 0;
+}
+</style>
+
+<style lang="scss">
+html.dark .loading-overlay {
+  background: var(--app-loading-mask-bg, rgba(3, 7, 18, 0.78));
+
+  .loading-content {
+    background: var(--app-loading-card-bg, rgba(15, 23, 42, 0.96));
+    border-color: var(--app-loading-card-border, rgba(0, 242, 254, 0.22));
+    box-shadow: var(--app-loading-card-shadow, 0 20px 54px rgba(0, 0, 0, 0.55));
+  }
 }
 </style>

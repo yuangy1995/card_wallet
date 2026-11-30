@@ -74,48 +74,133 @@ public struct CardEditView: View {
         "兴业银行", "浦发银行", "广发银行", "北京银行", "上海银行", "江苏银行",
         "宁波银行", "南京银行", "杭州银行", "成都银行", "重庆银行", "徽商银行",
         "浙商银行", "渤海银行", "上海农商银行", "重庆农商银行", "微众银行", "网商银行",
-        "汇丰银行", "恒生银行", "中银香港", "渣打银行", "东亚银行", "花旗银行",
-        "星展银行", "华侨银行", "众安银行", "招商永隆银行", "Mox Bank", "大西洋银行",
-        "澳门商业银行", "大丰银行", "澳门国际银行", "中国信托银行", "国泰世华银行", "兆丰国际商业银行",
-        "台北富邦银行", "玉山银行", "台新银行", "台湾银行", "第一银行", "华南银行",
-        "合作金库银行", "摩根大通银行", "美国银行", "富国银行", "U.S. Bank", "Capital One",
-        "PNC Bank", "Truist Bank", "美国运通", "Discover Bank", "加拿大皇家银行", "TD Bank",
-        "加拿大丰业银行", "蒙特利尔银行", "加拿大帝国商业银行", "加拿大国民银行", "Desjardins", "巴克莱银行",
-        "Lloyds Bank", "NatWest", "Santander UK", "Nationwide Building Society", "Halifax", "Monzo Bank",
-        "Starling Bank", "德意志银行", "德国商业银行", "Sparkasse", "ING Germany", "Deutsche Kreditbank",
-        "HypoVereinsbank", "N26 Bank", "法国巴黎银行", "法国农业信贷银行", "法国兴业银行", "Groupe BPCE",
-        "Crédit Mutuel", "La Banque Postale", "裕信银行", "联合圣保罗银行", "Banco BPM", "Banca Monte dei Paschi di Siena",
-        "桑坦德银行", "西班牙对外银行", "CaixaBank", "Banco Sabadell", "Bankinter", "ING Bank",
-        "荷兰合作银行", "荷兰银行", "bunq", "瑞银", "Raiffeisen Switzerland", "Zürcher Kantonalbank",
-        "PostFinance", "瑞士宝盛银行", "三菱日联银行", "三井住友银行", "瑞穗银行", "日本邮政银行",
-        "Resona Bank", "Rakuten Bank", "SBI Sumishin Net Bank", "Sony Bank", "KB国民银行", "新韩银行",
-        "韩亚银行", "友利银行", "NH NongHyup Bank", "IBK Industrial Bank of Korea", "KakaoBank", "Toss Bank",
-        "澳大利亚联邦银行", "西太平洋银行", "澳大利亚国民银行", "澳新银行", "麦格理银行", "Bendigo and Adelaide Bank",
-        "Bank of New Zealand", "Kiwibank", "ASB Bank", "TSB New Zealand", "大华银行", "马来亚银行",
-        "联昌国际银行", "大众银行", "兴业银行（马来西亚）", "丰隆银行", "Alliance Bank Malaysia", "盘谷银行",
-        "开泰银行", "Siam Commercial Bank", "Krungthai Bank", "Krungsri", "ttb bank", "Bank Mandiri",
-        "Bank Rakyat Indonesia", "Bank Central Asia", "Bank Negara Indonesia", "Bank Syariah Indonesia", "Bank Tabungan Negara", "BDO Unibank",
-        "Bank of the Philippine Islands", "Metrobank", "Land Bank of the Philippines", "Philippine National Bank", "UnionBank of the Philippines", "Security Bank",
-        "Vietcombank", "BIDV", "VietinBank", "Agribank", "Techcombank", "MB Bank",
-        "VPBank", "Asia Commercial Bank", "State Bank of India", "HDFC Bank", "ICICI Bank", "Axis Bank",
-        "Kotak Mahindra Bank", "Punjab National Bank", "Bank of Baroda", "Canara Bank", "Itaú Unibanco", "Banco do Brasil",
-        "Bradesco", "Caixa Econômica Federal", "Santander Brasil", "Nubank", "BTG Pactual", "Banco Nación",
-        "Banco Galicia", "Santander Argentina", "BBVA Argentina", "Banco Macro", "BBVA México", "Banorte",
-        "Santander México", "Banamex", "HSBC México", "Scotiabank México", "Banco Inbursa", "Sberbank",
-        "VTB Bank", "Gazprombank", "Alfa-Bank", "Rosselkhozbank", "T-Bank", "Sovcombank",
-        "Standard Bank", "FirstRand Bank", "Absa Bank", "Nedbank", "Capitec Bank", "Investec Bank",
-        "Ziraat Bank", "Türkiye İş Bankası", "Garanti BBVA", "Akbank", "Halkbank", "VakıfBank",
-        "Yapı Kredi", "Saudi National Bank", "Al Rajhi Bank", "Riyad Bank", "Saudi Awwal Bank", "Saudi Investment Bank",
-        "Banque Saudi Fransi", "First Abu Dhabi Bank", "Emirates NBD", "Abu Dhabi Commercial Bank", "Mashreq", "Dubai Islamic Bank",
-        "Abu Dhabi Islamic Bank", "RAKBANK", "Bank Hapoalim", "Bank Leumi", "Mizrahi-Tefahot Bank", "Israel Discount Bank",
-        "First International Bank of Israel", "National Bank of Egypt", "Banque Misr", "Commercial International Bank", "QNB Alahli", "Banque du Caire",
-        "Arab African International Bank"
+        "恒丰银行", "天津银行", "厦门银行", "苏州银行", "广州银行", "盛京银行",
+        "大连银行", "哈尔滨银行", "吉林银行", "龙江银行", "郑州银行", "中原银行",
+        "西安银行", "长安银行", "长沙银行", "青岛银行", "齐鲁银行", "烟台银行",
+        "威海商业银行", "日照银行", "潍坊银行", "齐商银行", "临商银行", "济宁银行",
+        "东营银行", "泰安银行", "贵阳银行", "贵州银行", "兰州银行", "甘肃银行",
+        "宁夏银行", "青海银行", "西藏银行", "温州银行", "台州银行", "泰隆银行",
+        "浙江民泰商行", "浙江稠州商业银行", "金华银行", "绍兴银行", "湖州银行", "宁波通商银行",
+        "江西银行", "九江银行", "赣州银行", "上饶银行", "福建海峡银行", "泉州银行",
+        "厦门国际银行", "汉口银行", "湖北银行", "河北银行", "廊坊银行", "唐山银行",
+        "保定银行", "沧州银行", "邯郸银行", "承德银行", "张家口银行", "邢台银行",
+        "秦皇岛银行", "晋商银行", "桂林银行", "广西北部湾银行", "柳州银行", "富滇银行",
+        "云南红塔银行", "重庆三峡银行", "四川天府银行", "东莞银行", "华润银行", "广东南粤银行",
+        "广东华兴银行", "昆仑银行", "鄂尔多斯银行", "锦州银行", "乌鲁木齐商业银行", "泸州银行",
+        "洛阳银行", "富邦华一银行", "北京农商银行", "深圳农商银行", "广东农商银行", "天津农商银行",
+        "武汉农商银行", "东莞农商银行", "顺德农商银行", "佛山农商银行", "珠海农商银行", "中山农商银行",
+        "南海农商银行", "常熟农商银行", "无锡农商银行", "昆山农商银行", "张家港农商银行", "紫金农商银行",
+        "杭州联合银行", "武汉众邦银行", "三湘银行", "汇丰银行", "恒生银行", "中银香港",
+        "渣打银行", "东亚银行", "花旗银行", "星展银行", "华侨银行", "众安银行",
+        "招商永隆银行", "Mox Bank", "大西洋银行", "澳门商业银行", "大丰银行", "澳门国际银行",
+        "中国信托银行", "国泰世华银行", "兆丰国际商业银行", "台北富邦银行", "玉山银行", "台新银行",
+        "台湾银行", "第一银行", "华南银行", "合作金库银行", "大新银行", "南洋商业银行",
+        "汇立银行", "理慧银行", "天星银行", "蚂蚁银行", "永丰银行", "王道银行",
+        "台湾土地银行", "台湾中小企业银行", "上海商业银行", "创兴银行", "工银亚洲", "建行亚洲",
+        "交银香港", "中信银行（国际）", "富邦银行（香港）", "集友银行", "大众银行（香港）", "富融银行",
+        "平安壹账通银行", "中国银行澳门分行", "工银澳门", "广发银行澳门分行", "华人银行", "立桥银行",
+        "蚂蚁银行（澳门）", "彰化银行", "上海商业储蓄银行", "联邦银行", "凯基银行", "远东国际商业银行",
+        "新光银行", "元大银行", "LINE Bank", "将来银行", "乐天国际银行", "摩根大通银行",
+        "美国银行", "富国银行", "U.S. Bank", "Capital One", "PNC Bank", "Truist Bank",
+        "美国运通", "Discover Bank", "加拿大皇家银行", "TD Bank", "加拿大丰业银行", "蒙特利尔银行",
+        "加拿大帝国商业银行", "加拿大国民银行", "Desjardins", "SoFi", "Charles Schwab", "Fidelity",
+        "PayPal", "华美银行", "Ally Bank", "Chime", "Brex", "Robinhood",
+        "Cash App", "Venmo", "Payoneer", "Goldman Sachs", "Morgan Stanley", "Citizens Bank",
+        "Fifth Third Bank", "KeyBank", "Regions Bank", "Huntington Bank", "M&T Bank", "Synchrony Bank",
+        "Navy Federal Credit Union", "USAA", "BMO Bank", "TD Bank US", "Mercury", "Interactive Brokers",
+        "Wealthfront", "Airwallex", "Coinbase", "Tangerine Bank", "Simplii Financial", "EQ Bank",
+        "Wealthsimple", "巴克莱银行", "Lloyds Bank", "NatWest", "Santander UK", "Nationwide Building Society",
+        "Halifax", "Monzo Bank", "Starling Bank", "德意志银行", "德国商业银行", "Sparkasse",
+        "ING Germany", "Deutsche Kreditbank", "HypoVereinsbank", "N26 Bank", "法国巴黎银行", "法国农业信贷银行",
+        "法国兴业银行", "Groupe BPCE", "Crédit Mutuel", "La Banque Postale", "裕信银行", "联合圣保罗银行",
+        "Banco BPM", "Banca Monte dei Paschi di Siena", "桑坦德银行", "西班牙对外银行", "CaixaBank", "Banco Sabadell",
+        "Bankinter", "ING Bank", "荷兰合作银行", "荷兰银行", "bunq", "瑞银",
+        "Raiffeisen Switzerland", "Zürcher Kantonalbank", "PostFinance", "瑞士宝盛银行", "Revolut", "Wise",
+        "Handelsbanken", "Saxo Bank", "KBC Bank", "Fineco Bank", "Klarna", "Credit Suisse",
+        "Royal Bank of Scotland", "Bank of Scotland", "Virgin Money", "TSB Bank", "Metro Bank", "First Direct",
+        "Chase UK", "Curve", "Tide", "Nordea", "Danske Bank", "Swedbank",
+        "SEB", "DNB", "OP Financial Group", "LCL", "CIC", "BoursoBank",
+        "Fortuneo", "Qonto", "Postbank", "Comdirect", "Trade Republic", "C24 Bank",
+        "Erste Bank", "Belfius", "Openbank", "Millennium bcp", "AIB", "Bank of Ireland",
+        "Swissquote", "Neon", "Yuh", "PKO Bank Polski", "mBank", "OTP Bank",
+        "三菱日联银行", "三井住友银行", "瑞穗银行", "日本邮政银行", "Resona Bank", "Rakuten Bank",
+        "SBI Sumishin Net Bank", "Sony Bank", "KB国民银行", "新韩银行", "韩亚银行", "友利银行",
+        "NH NongHyup Bank", "IBK Industrial Bank of Korea", "KakaoBank", "Toss Bank", "澳大利亚联邦银行", "西太平洋银行",
+        "澳大利亚国民银行", "澳新银行", "麦格理银行", "Bendigo and Adelaide Bank", "Bank of New Zealand", "Kiwibank",
+        "ASB Bank", "TSB New Zealand", "横滨银行", "名古屋银行", "山口银行", "Seven Bank",
+        "AEON Bank", "PayPay Bank", "SBI Shinsei Bank", "au Jibun Bank", "SMBC Trust Bank", "Kbank",
+        "SC First Bank", "ING Australia", "Up Bank", "Bankwest", "Suncorp Bank", "UBank",
+        "大华银行", "马来亚银行", "联昌国际银行", "大众银行", "兴业银行（马来西亚）", "丰隆银行",
+        "Alliance Bank Malaysia", "盘谷银行", "开泰银行", "Siam Commercial Bank", "Krungthai Bank", "Krungsri",
+        "ttb bank", "Bank Mandiri", "Bank Rakyat Indonesia", "Bank Central Asia", "Bank Negara Indonesia", "Bank Syariah Indonesia",
+        "Bank Tabungan Negara", "BDO Unibank", "Bank of the Philippine Islands", "Metrobank", "Land Bank of the Philippines", "Philippine National Bank",
+        "UnionBank of the Philippines", "Security Bank", "Vietcombank", "BIDV", "VietinBank", "Agribank",
+        "Techcombank", "MB Bank", "VPBank", "Asia Commercial Bank", "State Bank of India", "HDFC Bank",
+        "ICICI Bank", "Axis Bank", "Kotak Mahindra Bank", "Punjab National Bank", "Bank of Baroda", "Canara Bank",
+        "IndusInd Bank", "YES Bank", "IDFC FIRST Bank", "Federal Bank", "Paytm Payments Bank", "Trust Bank",
+        "GXS Bank", "MariBank", "RBL Bank", "Bank of India", "Union Bank of India", "Indian Bank",
+        "IDBI Bank", "Bandhan Bank", "AU Small Finance Bank", "Itaú Unibanco", "Banco do Brasil", "Bradesco",
+        "Caixa Econômica Federal", "Santander Brasil", "Nubank", "BTG Pactual", "Banco Nación", "Banco Galicia",
+        "Santander Argentina", "BBVA Argentina", "Banco Macro", "BBVA México", "Banorte", "Santander México",
+        "Banamex", "HSBC México", "Scotiabank México", "Banco Inbursa", "Mercado Pago", "PicPay",
+        "Banco Inter", "C6 Bank", "Ualá", "Bancolombia", "Banco de Chile", "BCP",
+        "Sberbank", "VTB Bank", "Gazprombank", "Alfa-Bank", "Rosselkhozbank", "T-Bank",
+        "Sovcombank", "Standard Bank", "FirstRand Bank", "Absa Bank", "Nedbank", "Capitec Bank",
+        "Investec Bank", "Ziraat Bank", "Türkiye İş Bankası", "Garanti BBVA", "Akbank", "Halkbank",
+        "VakıfBank", "Yapı Kredi", "Saudi National Bank", "Al Rajhi Bank", "Riyad Bank", "Saudi Awwal Bank",
+        "Saudi Investment Bank", "Banque Saudi Fransi", "First Abu Dhabi Bank", "Emirates NBD", "Abu Dhabi Commercial Bank", "Mashreq",
+        "Dubai Islamic Bank", "Abu Dhabi Islamic Bank", "RAKBANK", "Bank Hapoalim", "Bank Leumi", "Mizrahi-Tefahot Bank",
+        "Israel Discount Bank", "First International Bank of Israel", "National Bank of Egypt", "Banque Misr", "Commercial International Bank", "QNB Alahli",
+        "Banque du Caire", "Arab African International Bank", "Qatar National Bank", "Doha Bank", "Bank of Bahrain and Kuwait", "Wio Bank"
     ]
     let currencies = [
         "CNY", "CNH", "USD", "EUR", "GBP", "JPY", "HKD", "MOP", "TWD", "SGD",
         "AUD", "CAD", "CHF", "SEK", "DKK", "NOK", "NZD", "KRW", "THB", "MYR",
         "IDR", "VND", "PHP", "INR"
     ]
+
+    private var countryOptions: [String] {
+        mergedOptions(countries, existingCards.map(\.country))
+    }
+
+    private var bankOptions: [String] {
+        mergedOptions(banks, existingCards.map(\.bank))
+    }
+
+    private var currencyOptions: [String] {
+        mergedOptions(
+            currencies,
+            existingCards.compactMap { $0.type?.trimmingCharacters(in: .whitespacesAndNewlines).uppercased() }
+        )
+    }
+
+    private func mergedOptions(_ primary: [String], _ secondary: [String]) -> [String] {
+        var seen = Set<String>()
+        return (primary + secondary)
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { value in
+                guard !value.isEmpty else { return false }
+                let key = value.lowercased()
+                if seen.contains(key) { return false }
+                seen.insert(key)
+                return true
+            }
+    }
+
+    private func currencyDisplayLabel(_ code: String) -> String {
+        let upper = code.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
+        guard !upper.isEmpty else { return "" }
+        if upper == "CNH" {
+            let isChinese = Locale.current.language.languageCode?.identifier == "zh"
+            return isChinese ? "CNH · 人民币离岸" : "CNH · Chinese Yuan Offshore"
+        }
+        if let localized = Locale.current.localizedString(forCurrencyCode: upper),
+           !localized.isEmpty,
+           localized.caseInsensitiveCompare(upper) != .orderedSame {
+            return "\(upper) · \(localized)"
+        }
+        return upper
+    }
     
     public init(
         mode: String,
@@ -197,9 +282,9 @@ public struct CardEditView: View {
             .onChange(of: cardCategory) { _, _ in checkExistingSharedLimit() }
 
             HStack(alignment: .top, spacing: 18) {
-                EditableOptionField(title: "国家/地区 *", text: $country, options: countries)
+                EditableOptionField(title: "国家/地区 *", text: $country, options: countryOptions)
                     .onChange(of: country) { _, _ in checkExistingSharedLimit() }
-                EditableOptionField(title: "发卡银行 *", text: $bank, options: banks)
+                EditableOptionField(title: "发卡银行 *", text: $bank, options: bankOptions)
                     .onChange(of: bank) { _, _ in checkExistingSharedLimit() }
             }
             if let previous = cardToEdit, bank != previous.bank,
@@ -234,7 +319,13 @@ public struct CardEditView: View {
             }
             CardLevelPickerField(level: $level)
             if isDebitCard {
-                EditableOptionField(title: "币种", text: $type, options: currencies)
+                EditableOptionField(
+                    title: "币种",
+                    text: $type,
+                    options: currencyOptions,
+                    uppercase: true,
+                    displayLabel: currencyDisplayLabel
+                )
             }
         }
     }
@@ -242,7 +333,13 @@ public struct CardEditView: View {
     private var limitFields: some View {
         WalletFormSection(title: "额度与年费", icon: "yensign.circle") {
             HStack(alignment: .top, spacing: 18) {
-                EditableOptionField(title: "币种", text: $type, options: currencies)
+                EditableOptionField(
+                    title: "币种",
+                    text: $type,
+                    options: currencyOptions,
+                    uppercase: true,
+                    displayLabel: currencyDisplayLabel
+                )
                     .onChange(of: type) { _, _ in checkExistingSharedLimit() }
                 WalletFormField(title: "信用额度") {
                     TextField("信用额度", text: $limitText, prompt: Text("选填"))
@@ -557,7 +654,7 @@ public struct CardEditView: View {
             cardNumber: cleanNumber,
             alias: alias.trimmingCharacters(in: .whitespacesAndNewlines),
             level: level.trimmingCharacters(in: .whitespacesAndNewlines),
-            type: type.trimmingCharacters(in: .whitespacesAndNewlines),
+            type: type.trimmingCharacters(in: .whitespacesAndNewlines).uppercased(),
             limit: parsedLimit,
             cvv: cvv.trimmingCharacters(in: .whitespacesAndNewlines),
             valid: valid.trimmingCharacters(in: .whitespacesAndNewlines),
@@ -746,17 +843,27 @@ private struct EditableOptionField: View {
     let title: LocalizedStringKey
     @Binding var text: String
     let options: [String]
+    var uppercase: Bool = false
+    var displayLabel: (String) -> String = { $0 }
 
     private var filteredOptions: [String] {
         let keyword = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !keyword.isEmpty else { return options }
-        return options.filter { $0.localizedCaseInsensitiveContains(keyword) }
+        return options.filter { option in
+            option.localizedCaseInsensitiveContains(keyword) ||
+                displayLabel(option).localizedCaseInsensitiveContains(keyword)
+        }
     }
 
     var body: some View {
         WalletFormField(title: title) {
           HStack(spacing: 8) {
-            TextField(title, text: $text, prompt: Text("可输入或选择"))
+            TextField(title, text: Binding(
+                get: { text },
+                set: { newValue in
+                    text = uppercase ? newValue.uppercased() : newValue
+                }
+            ), prompt: Text("可输入或选择"))
                 .textFieldStyle(.roundedBorder)
                 .labelsHidden()
 
@@ -765,7 +872,7 @@ private struct EditableOptionField: View {
                     Text("没有匹配项，可直接保存当前输入")
                 } else {
                     ForEach(Array(filteredOptions.prefix(30)), id: \.self) { option in
-                        Button(option) {
+                        Button(displayLabel(option)) {
                             text = option
                         }
                     }

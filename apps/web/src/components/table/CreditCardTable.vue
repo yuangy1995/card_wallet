@@ -632,50 +632,16 @@ export default {
   transition: all 0.2s ease;
 
   &.credit {
-    background: rgba(0, 168, 180, 0.06) !important;
-    border: 1px solid rgba(0, 168, 180, 0.18) !important;
-    color: #008892 !important;
+    background: #e4eef0 !important;
+    border: 1px solid #bfd4d8 !important;
+    color: #255d66 !important;
   }
 
   &.debit {
-    background: rgba(217, 119, 6, 0.08) !important;
-    border: 1px solid rgba(217, 119, 6, 0.18) !important;
-    color: #d97706 !important;
+    background: #f4eee2 !important;
+    border: 1px solid #e0cda9 !important;
+    color: #8f5c1e !important;
   }
-
-  :global(html.dark) & {
-    &.credit {
-      background: rgba(0, 242, 254, 0.06) !important;
-      border: 1px solid rgba(0, 242, 254, 0.15) !important;
-      color: #00f2fe !important;
-    }
-
-    &.debit {
-      background: rgba(245, 158, 11, 0.08) !important;
-      border: 1px solid rgba(245, 158, 11, 0.2) !important;
-      color: #fbbf24 !important;
-    }
-  }
-}
-
-
-:global(html.dark),
-:global(body.dark) {
-  --table-fixed-header-bg: linear-gradient(180deg, rgba(18, 28, 57, 0.98) 0%, rgba(11, 16, 33, 0.98) 100%);
-  --table-fixed-header-color: #111b35;
-  --table-fixed-body-bg: #121626;
-  --table-fixed-hover-bg: #121626;
-  --table-fixed-shadow: 10px 0 22px rgba(0, 0, 0, 0.45);
-  --table-fixed-border-color: rgba(0, 242, 254, 0.24);
-}
-
-:global(html:not(.dark)) {
-  --table-fixed-header-bg: linear-gradient(180deg, #f0f4f8 0%, #e2e8f0 100%);
-  --table-fixed-header-color: #f0f4f8;
-  --table-fixed-body-bg: #ffffff;
-  --table-fixed-hover-bg: #ffffff;
-  --table-fixed-shadow: 10px 0 18px rgba(15, 23, 42, 0.08);
-  --table-fixed-border-color: rgba(0, 168, 180, 0.22);
 }
 
 .context-menu {
@@ -716,6 +682,10 @@ export default {
   --el-table-text-color: var(--el-text-color-regular);
   --el-table-header-text-color: var(--el-text-color-secondary);
   --el-table-row-hover-bg-color: var(--el-fill-color-light);
+
+  .el-scrollbar__wrap {
+    overscroll-behavior: contain;
+  }
 
   .el-table__cell {
     overflow: hidden;
@@ -771,4 +741,37 @@ export default {
 .wallet-bank-cell { display:inline-flex; align-items:center; gap:6px; max-width:100%; }
 .wallet-bank-cell .wallet-brand-mark { width:24px; height:24px; }
 .wallet-bank-cell > span:last-child { min-width:0; overflow-wrap:anywhere; }
+</style>
+
+<style lang="scss">
+html.dark .credit-card-table .category-badge.credit {
+  background: rgba(0, 242, 254, 0.08) !important;
+  border: 1px solid rgba(0, 242, 254, 0.22) !important;
+  color: #00f2fe !important;
+}
+
+html.dark .credit-card-table .category-badge.debit {
+  background: rgba(245, 158, 11, 0.1) !important;
+  border: 1px solid rgba(245, 158, 11, 0.25) !important;
+  color: #fbbf24 !important;
+}
+
+html.dark,
+body.dark {
+  --table-fixed-header-bg: linear-gradient(180deg, rgba(18, 28, 57, 0.98) 0%, rgba(11, 16, 33, 0.98) 100%);
+  --table-fixed-header-color: #111b35;
+  --table-fixed-body-bg: #121626;
+  --table-fixed-hover-bg: #121626;
+  --table-fixed-shadow: 10px 0 22px rgba(0, 0, 0, 0.45);
+  --table-fixed-border-color: rgba(0, 242, 254, 0.24);
+}
+
+html:not(.dark) {
+  --table-fixed-header-bg: linear-gradient(180deg, #e7ecf2 0%, #dfe5ed 100%);
+  --table-fixed-header-color: #e4eaf0;
+  --table-fixed-body-bg: #f5f7f9;
+  --table-fixed-hover-bg: #f5f7f9;
+  --table-fixed-shadow: 8px 0 16px rgba(31, 41, 55, 0.07);
+  --table-fixed-border-color: #cfd8e3;
+}
 </style>

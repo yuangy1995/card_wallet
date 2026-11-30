@@ -68,13 +68,13 @@ const formatTime = (seconds) => {
     gap: 6px;
     font-size: 11px;
     font-weight: 700;
-    color: #d97706; /* 统一沿用优雅琥珀黄 */
+    color: #9a6320;
     user-select: none;
     
     .clock-icon {
       font-size: 12px;
       animation: rotateClock 12s linear infinite;
-      color: #00a8b4;
+      color: #2b6e78;
     }
     
     .countdown-time {
@@ -121,10 +121,18 @@ const formatTime = (seconds) => {
   }
 }
 
-/* ==========================================
-   🌌 暗色太空舱安全锁覆写
-   ========================================== */
-:global(.dark) .security-lock-flat-container {
+@keyframes rotateClock {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+</style>
+
+<style lang="scss">
+html.dark .security-lock-flat-container {
   .lock-countdown {
     color: #ffc400 !important;
     
@@ -143,15 +151,6 @@ const formatTime = (seconds) => {
     &:hover {
       color: #ffc400 !important;
     }
-  }
-}
-
-@keyframes rotateClock {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
   }
 }
 </style>

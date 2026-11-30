@@ -95,7 +95,12 @@
               <el-icon class="collapse-arrow" :class="{ 'is-collapsed': isGroupCollapsed(group.key) }">
                 <ArrowDown />
               </el-icon>
-              <el-icon class="group-icon-lead">
+              <WalletBrandMark
+                v-if="groupBy === 'bank'"
+                :bank="group.title"
+                class="group-brand-logo"
+              />
+              <el-icon v-else class="group-icon-lead">
                 <component :is="getGroupIcon(groupBy)" />
               </el-icon>
               <span class="group-title">{{ group.title }}</span>
@@ -197,6 +202,7 @@ import { cardOrganization, cardOrganizationName } from '@/utils/cardBrand'
 import { pageGroups } from '@/utils/cardPagination'
 import { usePagedCards } from '@/composables/usePagedCards'
 import WalletPagination from '../common/WalletPagination.vue'
+import WalletBrandMark from '../common/WalletBrandMark.vue'
 import { StorageManager } from '@/utils/storage'
 import { Edit, Delete, View, Check, Refresh, OfficeBuilding, Location, CreditCard, ArrowDown, ArrowUp, Star, StarFilled, Medal } from '@element-plus/icons-vue'
 import CreditCardPhysicsCard from './CreditCardPhysicsCard.vue'
@@ -484,6 +490,21 @@ defineExpose({
 
 <style lang="scss" scoped>
 .card-list-container {
+  --cl-surface: #f5f7f9;
+  --cl-surface-hover: #eef2f6;
+  --cl-border: #dce3ec;
+  --cl-border-strong: #c5d2e0;
+  --cl-accent: #2b6e78;
+  --cl-accent-soft: rgba(43, 110, 120, 0.1);
+  --cl-accent-border: rgba(43, 110, 120, 0.25);
+  --cl-emerald: #1f8a66;
+  --cl-emerald-soft: rgba(31, 138, 102, 0.1);
+  --cl-emerald-border: rgba(31, 138, 102, 0.24);
+  --cl-text: #1e293b;
+  --cl-text-secondary: #526071;
+  --cl-text-muted: #7c8b9c;
+  --cl-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+
   display: flex;
   flex-direction: column;
   flex: 1;
@@ -497,14 +518,14 @@ defineExpose({
   display: flex;
   justify-content: space-between;
   align-items: center;
-  background: rgba(13, 20, 41, 0.4);
-  border: 1px solid rgba(0, 242, 254, 0.15);
-  border-radius: 8px;
+  background: var(--cl-surface);
+  border: 1px solid var(--cl-border);
+  border-radius: 12px;
   padding: 8px 16px;
-  margin-bottom: 12px;
-  backdrop-filter: blur(10px);
-  gap: 16px;
-  flex-wrap: wrap; /* 自适应折行，防折断 */
+  margin-bottom: 14px;
+  box-shadow: var(--cl-shadow);
+  gap: 14px;
+  flex-wrap: wrap;
 
   .selection-status {
     display: flex;
@@ -514,14 +535,14 @@ defineExpose({
 
     .tech-checkbox {
       :deep(.el-checkbox__label) {
-        color: var(--el-text-color-regular) !important;
-        font-size: 12px;
+        color: var(--cl-text-secondary) !important;
+        font-size: 12.5px;
         font-weight: 500;
       }
 
       :deep(.el-checkbox__input.is-checked .el-checkbox__inner) {
-        background-color: var(--el-color-primary) !important;
-        border-color: var(--el-color-primary) !important;
+        background-color: var(--cl-accent) !important;
+        border-color: var(--cl-accent) !important;
       }
     }
 
@@ -529,18 +550,16 @@ defineExpose({
       display: flex;
       align-items: center;
       gap: 6px;
-      font-size: 11px;
-      color: var(--el-color-primary);
-      text-shadow: 0 0 8px rgba(0, 242, 254, 0.3);
+      font-size: 11.5px;
+      color: var(--cl-accent);
       font-weight: 600;
 
       .pulse-dot {
         width: 6px;
         height: 6px;
-        background: var(--el-color-primary);
+        background: var(--cl-accent);
         border-radius: 50%;
-        box-shadow: 0 0 0 0 rgba(0, 242, 254, 0.7);
-        animation: pulse 1.6s infinite;
+        animation: pulse 1.8s infinite;
       }
     }
   }
@@ -549,55 +568,40 @@ defineExpose({
 /* ================= 分组与排序筛选器样式 ================= */
 .card-group-sort-filters {
   display: flex;
-  gap: 16px;
+  gap: 14px;
   align-items: center;
   margin-left: auto;
   flex-wrap: wrap;
 
-  /* 一键折叠/展开太空舱按钮样式 */
   .group-collapse-actions {
     display: flex;
     align-items: center;
-    gap: 8px;
-    margin-right: 6px;
+    gap: 6px;
 
     .collapse-action-btn {
-      font-size: 11.5px;
+      font-size: 12px;
       font-weight: 600;
-      color: rgba(255, 255, 255, 0.8) !important;
-      background: rgba(13, 20, 41, 0.6) !important;
-      border: 1px solid rgba(0, 242, 254, 0.25) !important;
-      border-radius: 6px;
+      color: var(--cl-text-secondary) !important;
+      background: transparent !important;
+      border: 1px solid var(--cl-border) !important;
+      border-radius: 8px;
       padding: 0 10px;
-      height: 24px;
+      height: 26px;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       gap: 4px;
       cursor: pointer;
-      transition: all 0.25s cubic-bezier(0.25, 0.8, 0.25, 1);
+      transition: all 0.2s ease;
 
       .el-icon {
         font-size: 11px;
       }
 
       &:hover {
-        color: var(--el-color-primary) !important;
-        border-color: var(--el-color-primary) !important;
-        background: rgba(0, 242, 254, 0.08) !important;
-        box-shadow: 0 0 10px rgba(0, 242, 254, 0.35) !important;
-        transform: translateY(-0.5px);
-      }
-
-      &.expand-btn {
-        border-color: rgba(0, 242, 254, 0.3) !important;
-
-        &:hover {
-          color: var(--el-color-primary) !important;
-          border-color: var(--el-color-primary) !important;
-          background: rgba(0, 242, 254, 0.12) !important;
-          box-shadow: 0 0 12px rgba(0, 242, 254, 0.45) !important;
-        }
+        color: var(--cl-accent) !important;
+        border-color: var(--cl-accent-border) !important;
+        background: var(--cl-accent-soft) !important;
       }
     }
   }
@@ -609,150 +613,124 @@ defineExpose({
 
     .filter-label {
       font-size: 12px;
-      color: var(--el-text-color-regular);
+      color: var(--cl-text-secondary);
       font-weight: 500;
     }
 
     .tech-select {
-      width: 130px;
-
-      :deep(.el-input__wrapper) {
-        background-color: rgba(13, 20, 41, 0.75) !important;
-        border: 1px solid rgba(0, 242, 254, 0.2) !important;
-        box-shadow: none !important;
-        border-radius: 6px;
-        padding: 0 8px;
-        transition: all 0.3s ease;
-
-        &:hover,
-        &.is-focus {
-          border-color: var(--el-color-primary) !important;
-          box-shadow: 0 0 8px rgba(0, 242, 254, 0.3) !important;
-        }
-      }
-
-      :deep(.el-input__inner) {
-        color: #fff !important;
-        font-size: 12px;
-      }
-
-      :deep(.el-select__caret) {
-        color: rgba(255, 255, 255, 0.6) !important;
-      }
+      width: 132px;
     }
   }
 }
 
-/* ================= 物理卡片分组容器与头部 (Mac端 1:1 像素级复现) ================= */
+/* ================= 物理卡片分组容器与头部 ================= */
 .card-groups-wrapper {
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: 22px;
 }
 
 .card-group-container {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 10px;
 }
 
 .card-group-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  background: rgba(13, 20, 41, 0.55);
-  border: 1px solid rgba(0, 242, 254, 0.15);
-  border-left: 4px solid var(--el-color-primary);
-  border-radius: 8px;
-  padding: 10px 18px;
-  backdrop-filter: blur(15px);
-  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.25);
-  transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+  background: var(--cl-surface);
+  border: 1px solid var(--cl-border);
+  border-left: 3px solid var(--cl-accent);
+  border-radius: 12px;
+  padding: 10px 16px;
+  box-shadow: var(--cl-shadow);
+  transition: border-color 0.2s ease, background-color 0.2s ease;
   user-select: none;
 
   &:hover {
-    border-color: rgba(0, 242, 254, 0.35);
-    background: rgba(13, 20, 41, 0.65);
-    box-shadow: 0 4px 20px rgba(0, 242, 254, 0.15);
+    border-color: var(--cl-border-strong);
+    background: var(--cl-surface-hover);
 
     .collapse-arrow {
-      color: var(--el-color-primary);
+      color: var(--cl-accent);
     }
   }
 
   &.is-collapsed {
-    border-left: 1px solid rgba(0, 242, 254, 0.15) !important;
-    opacity: 0.85;
+    border-left-color: var(--cl-border-strong);
+    opacity: 0.86;
 
     &:hover {
       opacity: 1;
-      border-left-color: rgba(0, 242, 254, 0.35) !important;
     }
   }
 
   .collapse-arrow {
-    font-size: 11px;
-    color: rgba(255, 255, 255, 0.4);
-    transition: transform 0.3s cubic-bezier(0.25, 0.8, 0.25, 1), color 0.3s ease;
-    margin-right: 2px;
+    font-size: 12px;
+    color: var(--cl-text-muted);
+    transition: transform 0.25s ease, color 0.2s ease;
 
     &.is-collapsed {
-      transform: rotate(-90deg); /* 折叠时优雅指向右侧 */
+      transform: rotate(-90deg);
     }
   }
 
   .group-title-wrapper {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 9px;
+    min-width: 0;
+
+    .group-brand-logo {
+      width: 26px;
+      height: 20px;
+    }
 
     .group-icon-lead {
-      color: var(--el-color-primary);
+      color: var(--cl-accent);
       font-size: 15px;
       display: flex;
       align-items: center;
-      filter: drop-shadow(0 0 5px rgba(0, 242, 254, 0.5));
     }
 
     .group-title {
-      font-size: 13.5px;
+      font-size: 14px;
       font-weight: 700;
-      color: #fff;
-      letter-spacing: 0.5px;
-      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+      color: var(--cl-text);
+      letter-spacing: 0.01em;
     }
 
     .group-badge {
-      font-size: 10px;
-      background: rgba(0, 242, 254, 0.15);
-      color: var(--el-color-primary);
-      border: 1px solid rgba(0, 242, 254, 0.3);
-      padding: 1px 6px;
-      border-radius: 10px;
+      font-size: 11px;
+      background: var(--cl-accent-soft);
+      color: var(--cl-accent);
+      border: 1px solid var(--cl-accent-border);
+      padding: 1px 8px;
+      border-radius: 999px;
       font-weight: 600;
+      font-variant-numeric: tabular-nums;
     }
   }
 
   .group-limit-pill {
-    font-size: 10.5px;
-    color: var(--el-text-color-regular);
-    background: rgba(16, 185, 129, 0.1);
-    border: 1.5px solid rgba(16, 185, 129, 0.25);
-    color: #10b981;
+    font-size: 11.5px;
+    background: var(--cl-emerald-soft);
+    border: 1px solid var(--cl-emerald-border);
+    color: var(--cl-emerald);
     padding: 3px 12px;
-    border-radius: 20px;
+    border-radius: 999px;
     font-weight: 500;
-    box-shadow: 0 2px 8px rgba(16, 185, 129, 0.15);
     display: flex;
     align-items: center;
-    gap: 4px;
+    gap: 6px;
     flex-wrap: wrap;
-    letter-spacing: 0.5px;
 
     .limit-value {
       font-weight: 700;
-      font-size: 11.5px;
-      text-shadow: 0 0 5px rgba(16, 185, 129, 0.4);
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
     }
   }
 }
@@ -761,49 +739,43 @@ defineExpose({
 .card-grid-scroll-wrapper {
   flex: 1;
   overflow-y: auto;
+  overscroll-behavior: contain;
   padding-right: 4px;
-
-  /* 科技风个性化滚动条，仅在大屏下显示 */
-  &::-webkit-scrollbar {
-    width: 6px;
-  }
-  &::-webkit-scrollbar-track {
-    background: rgba(10, 15, 32, 0.2);
-  }
-  &::-webkit-scrollbar-thumb {
-    background: rgba(0, 242, 254, 0.2);
-    border-radius: 4px;
-    &:hover {
-      background: var(--el-color-primary);
-    }
-  }
 }
 
 .card-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-  gap: 20px;
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  gap: 18px;
   width: 100%;
-  padding: 12px 12px 24px 12px; /* 四周预留间距，彻底消除悬浮多选框被边缘裁剪遮挡的问题 */
+  padding: 10px 8px 20px 8px;
+  box-sizing: border-box;
+}
+
+@media (max-width: 768px) {
+  .card-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+    padding: 8px 4px 18px 4px;
+  }
 }
 
 /* ================= 单个卡片外部容器 (含多选框覆层) ================= */
 .card-item-wrapper {
   position: relative;
-  border-radius: 16px;
+  border-radius: 18px;
   overflow: visible;
-  transition: all 0.3s ease;
+  transition: transform 0.25s ease;
 
-  /* 悬浮多选 Checkbox */
   .card-selector-overlay {
     position: absolute;
     top: -8px;
     left: -8px;
-    z-index: 10;
+    z-index: 12;
     opacity: 0;
-    transform: scale(0.8);
+    transform: scale(0.85);
     pointer-events: none;
-    transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+    transition: opacity 0.2s ease, transform 0.2s ease;
 
     .card-checkbox {
       margin-right: 0;
@@ -811,10 +783,10 @@ defineExpose({
       :deep(.el-checkbox__inner) {
         width: 22px;
         height: 22px;
-        background-color: rgba(13, 20, 41, 0.9) !important;
-        border: 1.5px solid rgba(0, 242, 254, 0.4) !important;
-        border-radius: 50% !important; /* 变成精美的圆形选择框 */
-        box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5);
+        background-color: var(--cl-surface) !important;
+        border: 1.5px solid var(--cl-accent-border) !important;
+        border-radius: 50% !important;
+        box-shadow: 0 3px 10px rgba(15, 23, 42, 0.24);
         transition: all 0.2s ease;
 
         &::after {
@@ -822,25 +794,18 @@ defineExpose({
           width: 5px;
           left: 7px;
           top: 3px;
-          border-color: #0b0f19 !important; /* 勾选后为深色调，清晰易读 */
-          border-width: 2.5px !important;
+          border-color: #ffffff !important;
+          border-width: 2.2px !important;
         }
       }
 
       :deep(.el-checkbox__input.is-checked .el-checkbox__inner) {
-        background-color: var(--el-color-primary) !important;
-        border-color: var(--el-color-primary) !important;
-        box-shadow: 0 0 10px rgba(0, 242, 254, 0.6);
-      }
-
-      &:hover :deep(.el-checkbox__inner) {
-        border-color: var(--el-color-primary) !important;
-        transform: scale(1.05);
+        background-color: var(--cl-accent) !important;
+        border-color: var(--cl-accent) !important;
       }
     }
   }
 
-  /* 悬停与选中样式 */
   &:hover {
     .card-selector-overlay {
       opacity: 1;
@@ -859,46 +824,45 @@ defineExpose({
     &::after {
       content: '';
       position: absolute;
-      inset: -2px;
-      border-radius: 18px;
-      border: 2px dashed var(--el-color-primary);
+      inset: -3px;
+      border-radius: 21px;
+      border: 2px solid var(--cl-accent);
+      box-shadow: 0 0 0 3px var(--cl-accent-soft);
       pointer-events: none;
-      animation: selectBorderRotate 4s linear infinite;
       z-index: 1;
     }
   }
 }
 
-/* ================= 缺省空状态 (粒子雷达扫描) ================= */
+/* ================= 缺省空状态 ================= */
 .empty-state {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  min-height: 350px;
+  min-height: 320px;
   text-align: center;
-  background: rgba(13, 20, 41, 0.2);
-  border: 1px dashed rgba(0, 242, 254, 0.2);
+  background: var(--cl-surface);
+  border: 1px dashed var(--cl-border-strong);
   border-radius: 16px;
-  backdrop-filter: blur(5px);
   padding: 40px;
 
   .radar-scan {
-    width: 80px;
-    height: 80px;
+    width: 68px;
+    height: 68px;
     border-radius: 50%;
-    border: 1px solid rgba(0, 242, 254, 0.3);
+    border: 1px solid var(--cl-accent-border);
     position: relative;
-    background: radial-gradient(circle, rgba(0, 242, 254, 0.05) 0%, transparent 70%);
-    margin-bottom: 24px;
+    background: var(--cl-accent-soft);
+    margin-bottom: 20px;
     overflow: hidden;
 
     &::before {
       content: '';
       position: absolute;
-      inset: 15px;
+      inset: 14px;
       border-radius: 50%;
-      border: 1px dashed rgba(0, 242, 254, 0.2);
+      border: 1px dashed var(--cl-accent-border);
     }
 
     .radar-line {
@@ -907,7 +871,7 @@ defineExpose({
       left: 50%;
       width: 50%;
       height: 2px;
-      background: linear-gradient(to right, var(--el-color-primary), transparent);
+      background: linear-gradient(to right, var(--cl-accent), transparent);
       transform-origin: left center;
       animation: radarRotate 3s linear infinite;
     }
@@ -916,75 +880,57 @@ defineExpose({
   .empty-text {
     font-size: 15px;
     font-weight: 700;
-    color: var(--el-color-primary);
-    text-shadow: 0 0 8px rgba(0, 242, 254, 0.3);
-    margin-bottom: 8px;
+    color: var(--cl-text);
+    margin-bottom: 6px;
   }
 
   .empty-sub {
-    font-size: 12px;
-    color: var(--el-text-color-secondary);
+    font-size: 12.5px;
+    color: var(--cl-text-secondary);
   }
 }
 
 /* ================= 动画特效定义 ================= */
 @keyframes pulse {
-  0% {
-    box-shadow: 0 0 0 0 rgba(0, 242, 254, 0.7);
-  }
-  70% {
-    box-shadow: 0 0 0 6px rgba(0, 242, 254, 0);
-  }
-  100% {
-    box-shadow: 0 0 0 0 rgba(0, 242, 254, 0);
-  }
+  0% { box-shadow: 0 0 0 0 rgba(43, 110, 120, 0.45); }
+  70% { box-shadow: 0 0 0 6px rgba(43, 110, 120, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(43, 110, 120, 0); }
 }
 
 @keyframes radarRotate {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
-  }
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
 }
 
-@keyframes selectBorderRotate {
-  100% {
-    border-color: rgba(218, 34, 255, 0.8);
-  }
-}
-
-/* FLIP 布局重排与删除、添加动画 (Vue 3 TransitionGroup) */
 .card-flip-list-enter-active,
 .card-flip-list-leave-active {
-  transition: all 0.5s cubic-bezier(0.25, 0.8, 0.25, 1);
+  transition: all 0.35s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .card-flip-list-enter-from {
   opacity: 0;
-  transform: scale(0.8) translateY(30px);
+  transform: scale(0.95) translateY(14px);
 }
 
 .card-flip-list-leave-to {
   opacity: 0;
-  transform: scale(0.8) translateY(-30px);
-  position: absolute; /* 必须设置 absolute 才能让其他兄弟元素流畅地重排 (Flip) */
+  transform: scale(0.95) translateY(-14px);
+  position: absolute;
 }
 
 .card-flip-list-move {
-  transition: transform 0.5s cubic-bezier(0.25, 0.8, 0.25, 1);
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* 右键悬浮菜单 - 科技感半透明圆角 */
+/* 右键快捷菜单 */
 .context-menu {
   position: fixed;
   z-index: 1000;
-  background: rgba(10, 15, 32, 0.94) !important;
-  backdrop-filter: blur(15px);
-  border: 1px solid var(--el-color-primary) !important;
-  border-radius: 8px !important;
-  box-shadow: 0 10px 30px rgba(0, 242, 254, 0.3) !important;
+  background: var(--cl-surface) !important;
+  backdrop-filter: blur(14px);
+  border: 1px solid var(--cl-border-strong) !important;
+  border-radius: 10px !important;
+  box-shadow: 0 12px 30px rgba(15, 23, 42, 0.18) !important;
   overflow: hidden;
 
   :deep(.el-menu) {
@@ -993,168 +939,59 @@ defineExpose({
   }
 
   :deep(.el-menu-item) {
-    color: var(--el-text-color-regular) !important;
-    height: 38px !important;
-    line-height: 38px !important;
+    color: var(--cl-text) !important;
+    height: 36px !important;
+    line-height: 36px !important;
     font-size: 13px !important;
-    transition: background-color 0.2s ease, color 0.2s ease !important;
     display: flex;
     align-items: center;
     gap: 8px;
-    padding: 0 16px !important;
+    padding: 0 14px !important;
+    transition: background-color 0.18s ease, color 0.18s ease !important;
 
     &:hover {
-      background: rgba(0, 242, 254, 0.15) !important;
-      color: var(--el-color-primary) !important;
+      background: var(--cl-accent-soft) !important;
+      color: var(--cl-accent) !important;
 
       .el-icon {
-        color: var(--el-color-primary) !important;
-        transform: scale(1.15);
+        color: var(--cl-accent) !important;
       }
     }
 
     .el-icon {
-      color: var(--el-text-color-secondary) !important;
-      transition: transform 0.2s ease, color 0.2s ease !important;
+      color: var(--cl-text-secondary) !important;
       margin-right: 0 !important;
       font-size: 14px;
     }
   }
 }
+</style>
 
-/* ==========================================================================
-   ☀️ 亮色模式（白色主题）卡片列表组件高拟真极简视觉重塑
-   ========================================================================== */
-:global(html:not(.dark)) {
-  .card-list-actions {
-    background: rgba(255, 255, 255, 0.72) !important;
-    border: 1px solid rgba(86, 114, 190, 0.16) !important;
-    box-shadow: 0 4px 12px rgba(86, 114, 190, 0.04) !important;
-    backdrop-filter: blur(10px) !important;
+<!-- 独立非 scoped 深色主题变量适配 -->
+<style lang="scss">
+html.dark .card-list-container {
+  --cl-surface: rgba(15, 25, 48, 0.68);
+  --cl-surface-hover: rgba(20, 33, 62, 0.8);
+  --cl-border: rgba(148, 163, 184, 0.14);
+  --cl-border-strong: rgba(34, 211, 238, 0.28);
+  --cl-accent: #22d3ee;
+  --cl-accent-soft: rgba(34, 211, 238, 0.12);
+  --cl-accent-border: rgba(34, 211, 238, 0.28);
+  --cl-emerald: #34d399;
+  --cl-emerald-soft: rgba(52, 211, 153, 0.12);
+  --cl-emerald-border: rgba(52, 211, 153, 0.26);
+  --cl-text: #eef4fb;
+  --cl-text-secondary: #9fb0c7;
+  --cl-text-muted: #70849f;
+  --cl-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
 
-    .selection-status {
-      .tech-checkbox {
-        :deep(.el-checkbox__label) {
-          color: #334155 !important;
-        }
-      }
-
-      .actions-tips {
-        text-shadow: none !important;
-        color: #008fa0 !important;
-
-        .pulse-dot {
-          background: #008fa0 !important;
-          box-shadow: 0 0 0 0 rgba(0, 143, 160, 0.4) !important;
-        }
-      }
-    }
+  .card-item-wrapper .card-checkbox .el-checkbox__input.is-checked .el-checkbox__inner::after {
+    border-color: #0b1120 !important;
   }
 
-  /* 一键折叠/展开亮色实体按钮重塑 */
-  .group-collapse-actions {
-    .collapse-action-btn {
-      color: #334155 !important;
-      background: rgba(255, 255, 255, 0.95) !important;
-      border: 1px solid rgba(86, 114, 190, 0.24) !important;
-      box-shadow: 0 1px 3px rgba(86, 114, 190, 0.06) !important;
-
-      &:hover {
-        color: #008fa0 !important;
-        border-color: #008fa0 !important;
-        background: rgba(0, 143, 160, 0.06) !important;
-        box-shadow: 0 0 10px rgba(0, 143, 160, 0.15) !important;
-      }
-
-      &.expand-btn {
-        border-color: rgba(86, 114, 190, 0.28) !important;
-
-        &:hover {
-          color: #008fa0 !important;
-          border-color: #008fa0 !important;
-          background: rgba(0, 143, 160, 0.08) !important;
-          box-shadow: 0 0 12px rgba(0, 143, 160, 0.2) !important;
-        }
-      }
-    }
-  }
-
-  /* 下拉筛选选择框亮色重塑 */
-  .card-group-sort-filters {
-    .filter-item {
-      .filter-label {
-        color: #334155 !important;
-      }
-    }
-
-    .tech-select {
-      :deep(.el-input__wrapper) {
-        background-color: rgba(255, 255, 255, 0.9) !important;
-        border: 1px solid rgba(86, 114, 190, 0.22) !important;
-        box-shadow: none !important;
-
-        &:hover,
-        &.is-focus {
-          border-color: #008fa0 !important;
-          box-shadow: 0 0 8px rgba(0, 143, 160, 0.12) !important;
-        }
-      }
-
-      :deep(.el-input__inner) {
-        color: #334155 !important;
-      }
-
-      :deep(.el-select__caret) {
-        color: rgba(51, 65, 85, 0.6) !important;
-      }
-    }
-  }
-
-  /* 分组头部晶莹白卡片重塑 */
-  .card-group-header {
-    background: rgba(255, 255, 255, 0.8) !important;
-    border: 1px solid rgba(86, 114, 190, 0.15) !important;
-    border-left: 4px solid #008fa0 !important;
-    box-shadow: 0 4px 15px rgba(86, 114, 190, 0.04) !important;
-
-    &:hover {
-      border-color: rgba(86, 114, 190, 0.3) !important;
-      background: rgba(255, 255, 255, 0.95) !important;
-      box-shadow: 0 6px 20px rgba(86, 114, 190, 0.08) !important;
-    }
-
-    &.is-collapsed {
-      border-left-color: #94a3b8 !important;
-    }
-
-    .collapse-arrow {
-      color: rgba(100, 116, 139, 0.6) !important;
-    }
-
-    .group-title-wrapper {
-      .group-icon-lead {
-        color: #008fa0 !important;
-        filter: drop-shadow(0 1px 2px rgba(0, 143, 160, 0.15)) !important;
-      }
-
-      .group-title {
-        color: #1e293b !important;
-        text-shadow: none !important;
-      }
-
-      .group-badge {
-        background: rgba(0, 143, 160, 0.08) !important;
-        color: #008fa0 !important;
-        border: 1px solid rgba(0, 143, 160, 0.2) !important;
-      }
-    }
-
-    .group-limit-pill {
-      background: rgba(16, 185, 129, 0.06) !important;
-      border: 1px solid rgba(16, 185, 129, 0.2) !important;
-      color: #10b981 !important;
-      box-shadow: 0 1px 4px rgba(16, 185, 129, 0.03) !important;
-    }
+  .context-menu {
+    background: rgba(12, 20, 39, 0.96) !important;
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.5) !important;
   }
 }
 </style>

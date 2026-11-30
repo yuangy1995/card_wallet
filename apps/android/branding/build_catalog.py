@@ -4,7 +4,7 @@ Requires CairoSVG 2.8.2 and Pillow 11.3.0. Writes only Android branding and logo
 """
 from pathlib import Path
 from html.parser import HTMLParser
-import hashlib, io, json, re, urllib.request, zipfile
+import hashlib, io, json, re, time, urllib.error, urllib.request, zipfile
 import xml.etree.ElementTree as ET
 import cairosvg
 from PIL import Image, ImageDraw
@@ -93,9 +93,25 @@ if 'amex' not in records: add('amex','美国运通','networks','logo/amex.svg')
 # Supplemental assets are explicitly reviewed public logos, not runtime downloads.
 manual=json.loads((BRAND/'supplemental_assets.json').read_text())
 archives['supplement']={}
-for key,item in manual.items():
-    request=urllib.request.Request(item['url'], headers={'User-Agent':'CardWallet-logo-maintenance/1.0 (offline assets)'})
-    with urllib.request.urlopen(request, timeout=40) as response: data=response.read(200001)
+for idx, (key, item) in enumerate(manual.items()):
+    cached = SOURCES / f'wallet_issuer_{safe_id(key)}.svg'
+    data = None
+    if cached.is_file() and item.get('sha1'):
+        raw_cached = cached.read_bytes()
+        if hashlib.sha1(raw_cached).hexdigest() == item['sha1']:
+            data = raw_cached
+    if data is None:
+        if idx > 0: time.sleep(1.2)
+        request=urllib.request.Request(item['url'], headers={'User-Agent':'CardWallet-logo-maintenance/1.0 (offline assets)'})
+        for attempt in range(3):
+            try:
+                with urllib.request.urlopen(request, timeout=40) as response: data=response.read(200001)
+                break
+            except urllib.error.HTTPError as err:
+                if err.code == 429 and attempt < 2:
+                    time.sleep(5 * (attempt + 1))
+                    continue
+                raise
     if len(data)>200000: raise ValueError('Supplemental SVG too large')
     if item.get('sha1') and hashlib.sha1(data).hexdigest()!=item['sha1']: raise ValueError('Upstream artwork changed: '+key)
     archives['supplement'][key+'.svg']=data

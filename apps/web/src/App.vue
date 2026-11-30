@@ -270,6 +270,14 @@
         :initial-data="creditCardData.data" :existing-cards="cardData" @submit="confirmAdd" @cancel="handleDialogCancel" class="mobile-dialog mobile-form" />
 
       <DeleteConfirmDialog v-if="deleteDialogVisible" v-model:visible="deleteDialogVisible" :card-info="cardToDelete" @confirm="confirmDelete" class="mobile-dialog" />
+      <AnnualFeeConfirmDialog
+        v-if="annualFeeConfirmVisible"
+        v-model:visible="annualFeeConfirmVisible"
+        :cards="annualFeeConfirmCards"
+        :warning-days="BACKUP_CONSTANTS.ANNUAL_FEE_CHECK_DAYS"
+        @confirm="handleAnnualFeeConfirmSubmit"
+        @cancel="handleAnnualFeeConfirmCancel"
+      />
 
       <!-- 表格自定义框 -->
       <TableCustomDialog v-if="showTableCustomDialog" v-model:visible="showTableCustomDialog" :columns="tableCustomColumns"
@@ -277,11 +285,28 @@
       <!-- 查看详情弹窗 -->
       <CardDetailsDialog v-if="detailsVisible" v-model:visible="detailsVisible" :card-info="currentCard" class="mobile-dialog" />
       <!-- 统计分析弹窗 -->
-      <el-dialog v-model="statisticsVisible" top="5vh" title="银行卡统计分析" width="80%" :destroy-on-close="true" class="mobile-dialog">
-        <el-scrollbar height="80vh">
+      <el-dialog
+        v-model="statisticsVisible"
+        align-center
+        width="min(1180px, 92vw)"
+        :destroy-on-close="true"
+        modal-class="stats-dashboard-modal"
+        class="mobile-dialog stats-dashboard-dialog"
+      >
+        <template #header>
+          <div class="stats-dialog-header">
+            <span class="stats-dialog-badge">
+              <el-icon><TrendCharts /></el-icon>
+            </span>
+            <div class="stats-dialog-titles">
+              <h3 class="stats-dialog-title">银行卡统计分析</h3>
+              <p class="stats-dialog-subtitle">额度汇总、发卡分布与年费有效期全景看板</p>
+            </div>
+          </div>
+        </template>
+        <el-scrollbar class="stats-dialog-scroll">
           <Statistics v-if="statisticsVisible" :card-data="cardData" />
         </el-scrollbar>
-
       </el-dialog>
       <HelpPage v-if="helpRequested" ref="helpPage" />
       <BestUsageDialog v-if="bestUsageVisible"
@@ -476,6 +501,7 @@ import BatchOperationToolbar from '@/components/toolbar/BatchOperationToolbar.vu
 const CreditCardCardList = defineAsyncComponent(() => import('@/components/card/CreditCardCardList.vue'))
 const CreditCardDialog = defineAsyncComponent(() => import('@/components/dialog/CreditCardDialog.vue'))
 const DeleteConfirmDialog = defineAsyncComponent(() => import('@/components/dialog/DeleteConfirmDialog.vue'))
+const AnnualFeeConfirmDialog = defineAsyncComponent(() => import('@/components/dialog/AnnualFeeConfirmDialog.vue'))
 const TableCustomDialog = defineAsyncComponent(() => import('@/components/dialog/TableCustomDialog.vue'))
 const CardDetailsDialog = defineAsyncComponent(() => import('@/components/dialog/CardDetailsDialog.vue'))
 const Statistics = defineAsyncComponent(() => import('@/components/Statistics.vue'))
@@ -510,7 +536,6 @@ import {
   analyzeCardDataIssues,
   CardExpiryStatus,
   getAnnualFeeDetection,
-  getAnnualFeeRemainingDays,
   timestampByAddingOneYear,
   settingAnnualStatus,
   getAnnualFeeReminderGroups,
@@ -1136,6 +1161,28 @@ onMounted(async () => {
   }
 })
 
+// 年费周期达标确认弹窗状态
+const annualFeeConfirmVisible = ref(false)
+const annualFeeConfirmCards = ref([])
+let annualFeeConfirmResolver = null
+
+const settleAnnualFeeConfirm = (selectedIds = null) => {
+  const resolver = annualFeeConfirmResolver
+  annualFeeConfirmResolver = null
+  annualFeeConfirmVisible.value = false
+  if (resolver) {
+    resolver(selectedIds)
+  }
+}
+
+const handleAnnualFeeConfirmSubmit = (selectedIds) => {
+  settleAnnualFeeConfirm(selectedIds)
+}
+
+const handleAnnualFeeConfirmCancel = () => {
+  settleAnnualFeeConfirm(null)
+}
+
 // 检查年费达标状态
 const checkAnnualFeeQualified = async () => {
   if (disposed || !localDataStore.isUnlocked) return
@@ -1146,67 +1193,31 @@ const checkAnnualFeeQualified = async () => {
       reminder?.kind === AnnualFeeReminderKind.UNQUALIFIED
   })
 
-  if (warningCards.length > 0) {
-    try {
-      const message = `
-        <div style="display: flex; min-height: 200px; max-height: 500px;">
-          <div style="flex: 1; padding: 16px; display: flex; flex-direction: column; justify-content: center;">
-            <h3 style="margin: 0 0 16px 0; color: #E6A23C;">年费周期达标确认</h3>
-            <p style="margin: 0 0 12px 0; line-height: 1.6;">检测到以下卡片临近年费收取时间不足${BACKUP_CONSTANTS.ANNUAL_FEE_CHECK_DAYS}天。</p>
-            <p style="margin: 0 0 12px 0; line-height: 1.6;">如果这些卡片本周期已经达标，可一次确认并将各自的年费日期顺延一年。</p>
-            <p class="annual-fee-desc" style="margin: 0; line-height: 1.6;">
-              尚未达标的卡片请暂不确认，系统会继续按照当前年费日期提醒。
-            </p>
-          </div>
-          <div class="annual-fee-divider" style="width: 1px; margin: 16px 0;"></div>
-          <div style="flex: 1; padding: 16px;">
-            <h3 style="margin: 0 0 16px 0; color: #E6A23C;">待处理卡片列表</h3>
-            <div style="max-height: 400px; overflow-y: auto;">
-              <ul style="list-style-type: none; padding: 0; margin: 0;">
-                ${warningCards.map(card => `
-                  <li class="annual-fee-card-item">
-                    <div class="annual-fee-card-title">
-                      ${escapeHTML(card.bank || '')} - ${escapeHTML(card.alias)}
-                    </div>
-                    <div class="annual-fee-card-time">
-                      下次年费收取时间：${formatCardTimestamp(card.nextAnnualFeeCollectionTime)}
-                    </div>
-                    <div class="annual-fee-card-countdown">
-                      距离收取年费：${getAnnualFeeRemainingDays(card.nextAnnualFeeCollectionTime, now) ?? 0} 天
-                    </div>
-                  </li>
-                `).join('')}
-              </ul>
-            </div>
-          </div>
-        </div>`
+  if (warningCards.length === 0) return
 
-      const result = await ElMessageBox.confirm(
-        message,
-        '',
-        {
-          confirmButtonText: '全部确认本周期已达标',
-          cancelButtonText: '稍后处理',
-          dangerouslyUseHTMLString: true,
-          customClass: 'annual-fee-check-dialog',
-          center: false
-        }
-      )
+  annualFeeConfirmCards.value = warningCards
+  annualFeeConfirmVisible.value = true
 
-      if (result === 'confirm') {
-        // 批量完成当前周期，并以每张卡片保存的年费日期为基准顺延一年。
-        warningCards.forEach(card => {
-          const index = cardData.value.findIndex(c => c.id === card.id)
-          if (index !== -1) {
-            confirmAnnualFeeQualifiedForCard(cardData.value[index])
-          }
-        })
-        await persistSyncedMutation()
-        ElMessage.success('已确认本周期达标，并将下次年费日期顺延一年')
-      }
-    } catch (e) {
-      // 用户点击取消，不做任何操作
+  const selectedIds = await new Promise(resolve => {
+    annualFeeConfirmResolver = resolve
+  })
+
+  if (!Array.isArray(selectedIds) || selectedIds.length === 0 || disposed) return
+
+  const selectedIdSet = new Set(selectedIds)
+  let updatedCount = 0
+  warningCards.forEach(card => {
+    if (!selectedIdSet.has(card.id)) return
+    const index = cardData.value.findIndex(c => c.id === card.id)
+    if (index !== -1) {
+      confirmAnnualFeeQualifiedForCard(cardData.value[index])
+      updatedCount += 1
     }
+  })
+
+  if (updatedCount > 0) {
+    await persistSyncedMutation()
+    ElMessage.success(`已确认 ${updatedCount} 张卡片本周期达标，并将下次年费日期顺延一年`)
   }
 }
 
@@ -2187,6 +2198,7 @@ const handlePasswordSet = () => {
 const closeAllDialogsForLock = () => {
   creditCardData.value.dialogFormVisible = false
   deleteDialogVisible.value = false
+  settleAnnualFeeConfirm(null)
   showTableCustomDialog.value = false
   detailsVisible.value = false
   statisticsVisible.value = false
@@ -2287,9 +2299,15 @@ const exportDesensitizedData = async () => {
 @use './styles/responsive.scss';
 
 // 全局弹窗样式
-.annual-fee-dialog{
+.el-message-box.annual-fee-dialog {
+  --el-messagebox-width: 720px;
   width: 720px !important;
   max-width: 95vw !important;
+
+  .el-message-box__message {
+    flex: 1;
+    width: 100%;
+  }
 }
 
 // 删除确认框特殊样式
@@ -2326,26 +2344,6 @@ const exportDesensitizedData = async () => {
         border-color: #f78989 !important;
       }
     }
-  }
-}
-
-.annual-fee-check-dialog {
-  .el-message-box {
-    width: 800px;
-    max-width: 95vw;
-  }
-
-  .el-message-box__header {
-    padding-bottom: 0;
-  }
-
-  .el-message-box__content {
-    padding: 0;
-  }
-
-  .el-message-box__btns {
-    padding: 12px 16px;
-    border-top: 1px solid #DCDFE6;
   }
 }
 

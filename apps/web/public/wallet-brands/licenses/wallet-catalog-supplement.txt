@@ -21,5 +21,629 @@
     "sha1": "19a5e3967700eef776957d32f45fa765cbf0301e",
     "license": "PD-textlogo; trademark belongs to Charles Schwab & Co., Inc.",
     "accent": "226285"
+  },
+  "usbank": {
+    "name": "U.S. Bank",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/c/c5/U.S._Bancorp_logo.svg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:U.S._Bancorp_logo.svg",
+    "sha1": "f5d85be9820e2193e3b0c25af98d60a645db85b2",
+    "license": "PD-textlogo; trademark belongs to U.S. Bank",
+    "accent": "1B4378"
+  },
+  "truist": {
+    "name": "Truist Bank",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/8/8b/Truist_Financial_logo.svg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Truist_Financial_logo.svg",
+    "sha1": "01db3af2fa699651f88c3f3cebbaffc7dc2e806e",
+    "license": "PD-textlogo; trademark belongs to Truist Bank",
+    "accent": "2E1A47"
+  },
+  "ally": {
+    "name": "Ally Bank",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/0/00/Ally_Financial.svg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Ally_Financial.svg",
+    "sha1": "8e0e69b1a926daeb785e20ff43ff086ba4f6dbfd",
+    "license": "PD-textlogo; trademark belongs to Ally Bank",
+    "accent": "650360"
+  },
+  "chime": {
+    "name": "Chime",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/c/c8/Chime_logo.svg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Chime_logo.svg",
+    "sha1": "890035b0f5cb6af88116cf22fa0194636fb7f4d3",
+    "license": "PD-textlogo; trademark belongs to Chime",
+    "accent": "1EC677"
+  },
+  "desjardins": {
+    "name": "Desjardins",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/9/9d/Desjardins_Group_logo.svg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Desjardins_Group_logo.svg",
+    "sha1": "34ee9e8ffbdafd4bc9cfc9b210b527f9e99482fa",
+    "license": "PD-textlogo; trademark belongs to Desjardins",
+    "accent": "00874E"
+  },
+  "santander": {
+    "name": "Santander",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/b/b8/Banco_Santander_Logotipo.svg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Banco_Santander_Logotipo.svg",
+    "sha1": "410bf222809a1f0db4054386c834e26c55004650",
+    "license": "PD-textlogo; trademark belongs to Santander",
+    "accent": "B81D24"
+  },
+  "unicredit": {
+    "name": "UniCredit",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/2/2a/UniCredit.svg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:UniCredit.svg",
+    "sha1": "03ffc803e6bef78430f09a95009e958e4ec6cf80",
+    "license": "PD-textlogo; trademark belongs to UniCredit",
+    "accent": "B51D26"
+  },
+  "kbcbank": {
+    "name": "KBC Bank",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/b/b9/KBC_logo.svg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:KBC_logo.svg",
+    "sha1": "56433b1dc493b2f3fc03fa84095559c7effea7b8",
+    "license": "PD-textlogo; trademark belongs to KBC Bank",
+    "accent": "006699"
+  },
+  "bnz": {
+    "name": "Bank of New Zealand",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/6/62/Bank_of_New_Zealand_logo.svg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Bank_of_New_Zealand_logo.svg",
+    "sha1": "0635c6ade80663a53f6337dabf412e6559403136",
+    "license": "PD-textlogo; trademark belongs to Bank of New Zealand",
+    "accent": "003B73"
+  },
+  "asbbank": {
+    "name": "ASB Bank",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/b/bd/ASB_Bank_Logo.svg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:ASB_Bank_Logo.svg",
+    "sha1": "600b5f4ff8a328c572398b15e0d9ca9d4703ee40",
+    "license": "PD-textlogo; trademark belongs to ASB Bank",
+    "accent": "8A6D00"
+  },
+  "bdo": {
+    "name": "BDO Unibank",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/4/49/BDO_Unibank_%28logo%29.svg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:BDO_Unibank_(logo).svg",
+    "sha1": "32ea96b2f02f2e5626c61ee6c4259fdc195a8585",
+    "license": "PD-textlogo; trademark belongs to BDO Unibank",
+    "accent": "003A8F"
+  },
+  "itau": {
+    "name": "Itaú Unibanco",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/8/8a/Banco_Ita%C3%BA_logo.svg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Banco_Ita%C3%BA_logo.svg",
+    "sha1": "e3374d7f7efd328a83355aab34e9bb2c6b37925d",
+    "license": "PD-textlogo; trademark belongs to Itaú Unibanco",
+    "accent": "003399"
+  },
+  "bradesco": {
+    "name": "Bradesco",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/8/8a/Banco_Bradesco_logo.svg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Banco_Bradesco_logo.svg",
+    "sha1": "f34008f34e6b99b64d749f9915a01d11839a13bf",
+    "license": "PD-textlogo; trademark belongs to Bradesco",
+    "accent": "B81D24"
+  },
+  "ziraat": {
+    "name": "Ziraat Bank",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/f/ff/Ziraat_Bankas%C4%B1_logo.svg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Ziraat_Bankas%C4%B1_logo.svg",
+    "sha1": "9a12e9a3fc247971d59165099df940604648336c",
+    "license": "PD-textlogo; trademark belongs to Ziraat Bank",
+    "accent": "B81D24"
+  },
+  "alrajhi": {
+    "name": "Al Rajhi Bank",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/f/f1/Al_Rajhi_Bank_Logo.svg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Al_Rajhi_Bank_Logo.svg",
+    "sha1": "22c631423b8ade09a1947bb7e0f8ef7ab54bedf6",
+    "license": "PD-textlogo; trademark belongs to Al Rajhi Bank",
+    "accent": "1B3F8B"
+  },
+  "zabank": {
+    "name": "ZA Bank",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/e/e5/ZA_Bank_logo.svg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:ZA_Bank_logo.svg",
+    "sha1": "8bcb3bf7a4c1ce792b87ad06a98ce5f3ae211301",
+    "license": "PD-textlogo; trademark belongs to ZA Bank",
+    "accent": "0F766E"
+  },
+  "moxbank": {
+    "name": "Mox Bank",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/3/3a/Mox_logo.svg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Mox_logo.svg",
+    "sha1": "5e11ad3e49be77292596f7c479697ce950164f78",
+    "license": "PD-textlogo; trademark belongs to Mox Bank",
+    "accent": "1E3A8A"
+  },
+  "pnc": {
+    "name": "PNC Bank",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/7/7d/PNC_logo.svg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:PNC_logo.svg",
+    "sha1": "3808d883d9353144385a6cb88526559b9496f6ff",
+    "license": "PD-textlogo; trademark belongs to PNC Bank",
+    "accent": "D96A1B"
+  },
+  "citizensbank": {
+    "name": "Citizens Bank",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/9/9c/Citizens_Financial_Group_logo.svg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Citizens_Financial_Group_logo.svg",
+    "sha1": "e8110860b926809b31ee1faf1213bb24bfc24ca2",
+    "license": "PD-textlogo; trademark belongs to Citizens Bank",
+    "accent": "00855A"
+  },
+  "fifththird": {
+    "name": "Fifth Third Bank",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/b/b9/Fifth_Third_Bank_logo_%282007%2C_horizontal%29.svg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Fifth_Third_Bank_logo_(2007,_horizontal).svg",
+    "sha1": "79269ad1fcbe4e562062b0a2b3436d96f17d0dae",
+    "license": "PD-textlogo; trademark belongs to Fifth Third Bank",
+    "accent": "1D428A"
+  },
+  "navyfederal": {
+    "name": "Navy Federal Credit Union",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/3/3c/Navy_Federal_Credit_Union_Logo.svg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Navy_Federal_Credit_Union_Logo.svg",
+    "sha1": "86b75c761dc92aefbdbaf634448ea3d64d08eaaa",
+    "license": "PD-textlogo; trademark belongs to Navy Federal Credit Union",
+    "accent": "003B71"
+  },
+  "synchrony": {
+    "name": "Synchrony Bank",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/2/22/Synchrony_Financial_logo.svg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Synchrony_Financial_logo.svg",
+    "sha1": "a2c8a4ba5097b5422b10fda1487c106d412895fa",
+    "license": "PD-textlogo; trademark belongs to Synchrony Bank",
+    "accent": "A36D00"
+  },
+  "tangerine": {
+    "name": "Tangerine Bank",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/9/9b/Tangerine_Bank_logo.svg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Tangerine_Bank_logo.svg",
+    "sha1": "f067c3ea99ecfa2e4a0520bc45fb0f90ae3b4e2b",
+    "license": "PD-textlogo; trademark belongs to Tangerine Bank",
+    "accent": "D95800"
+  },
+  "simplii": {
+    "name": "Simplii Financial",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/b/bb/Simplii_Financial_logo.svg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Simplii_Financial_logo.svg",
+    "sha1": "8fcf428aa570ca6baf2aa5f6726c8018efb5498d",
+    "license": "PD-textlogo; trademark belongs to Simplii Financial",
+    "accent": "C8102E"
+  },
+  "lloydsbank": {
+    "name": "Lloyds Bank",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/6/65/Lloyds_2024_wordmark.svg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Lloyds_2024_wordmark.svg",
+    "sha1": "0c0669e2a3a5544aeac6d15b056a7f07febf87a1",
+    "license": "PD-textlogo; trademark belongs to Lloyds Bank",
+    "accent": "006A4D"
+  },
+  "bbva": {
+    "name": "BBVA",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/0/05/BBVA_2019.svg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:BBVA_2019.svg",
+    "sha1": "661bb55bc7d3f3a4ea7d12499973b80c762cf7fa",
+    "license": "PD-textlogo; trademark belongs to BBVA",
+    "accent": "004481"
+  },
+  "ing": {
+    "name": "ING Bank",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/4/4e/ING_Group_%28wordmark%29.svg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:ING_Group_(wordmark).svg",
+    "sha1": "2e24616cf6a7a660c13684b69b1377bc25e01be3",
+    "license": "PD-textlogo; trademark belongs to ING Bank",
+    "accent": "D96200"
+  },
+  "intesasanpaolo": {
+    "name": "Intesa Sanpaolo",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/5/51/Intesa_Sanpaolo_logo.svg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Intesa_Sanpaolo_logo.svg",
+    "sha1": "96feec6d53f72979c67ac125cbe458ac1d72c68b",
+    "license": "PD-textlogo; trademark belongs to Intesa Sanpaolo",
+    "accent": "1C6B3C"
+  },
+  "caixabank": {
+    "name": "CaixaBank",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/2/2f/Logo_CaixaBank.svg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Logo_CaixaBank.svg",
+    "sha1": "206aff749c473bd2817a5d972fcd6ee9fcb4b74b",
+    "license": "PD-textlogo; trademark belongs to CaixaBank",
+    "accent": "007EAE"
+  },
+  "bankinter": {
+    "name": "Bankinter",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/a/a5/Bankinter.svg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Bankinter.svg",
+    "sha1": "d6a6c3e7744e3059ac7c6e9ce1f7925485c13b2f",
+    "license": "PD-textlogo; trademark belongs to Bankinter",
+    "accent": "D96200"
+  },
+  "nordea": {
+    "name": "Nordea",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/a/a3/Nordea_logo.svg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Nordea_logo.svg",
+    "sha1": "6472798bc2429bc2d23f44eabe013409fe82fbe2",
+    "license": "PD-textlogo; trademark belongs to Nordea",
+    "accent": "00297B"
+  },
+  "danskebank": {
+    "name": "Danske Bank",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/9/9f/Danske_Bank_logo.svg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Danske_Bank_logo.svg",
+    "sha1": "732117508d562cb8731bc548026ceaad2b374283",
+    "license": "PD-textlogo; trademark belongs to Danske Bank",
+    "accent": "003755"
+  },
+  "dnb": {
+    "name": "DNB",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/f/f5/DNB_ASA_logo.svg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:DNB_ASA_logo.svg",
+    "sha1": "e8407c471b21f415315e0d84e882c4b08499dae3",
+    "license": "PD-textlogo; trademark belongs to DNB",
+    "accent": "007272"
+  },
+  "erstebank": {
+    "name": "Erste Bank",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/c/c9/Erste_Group_logo.svg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Erste_Group_logo.svg",
+    "sha1": "8346969eabddf34776e1e77690cdcade7df95668",
+    "license": "PD-textlogo; trademark belongs to Erste Bank",
+    "accent": "004B93"
+  },
+  "belfius": {
+    "name": "Belfius",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/7/75/Belfius.svg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Belfius.svg",
+    "sha1": "2d91a8725c23067ee4442357b2210b5a9e9d5060",
+    "license": "PD-textlogo; trademark belongs to Belfius",
+    "accent": "B81D3A"
+  },
+  "virginmoney": {
+    "name": "Virgin Money",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/7/7f/Virgin_Money_logo.svg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Virgin_Money_logo.svg",
+    "sha1": "b4fb94eab1d2ff7bdedddd0736889fd5656713ab",
+    "license": "PD-textlogo; trademark belongs to Virgin Money",
+    "accent": "C8102E"
+  },
+  "tsbuk": {
+    "name": "TSB Bank",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/9/9e/TSB_logo.svg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:TSB_logo.svg",
+    "sha1": "7db25d41c42333ff29562d65101bcc5b17de14bd",
+    "license": "PD-textlogo; trademark belongs to TSB Bank",
+    "accent": "005EB8"
+  },
+  "bankofscotland": {
+    "name": "Bank of Scotland",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/b/bf/Bank_of_Scotland_logo.svg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Bank_of_Scotland_logo.svg",
+    "sha1": "23ff089fd3d1ceb11169344af399970a0d56ae41",
+    "license": "PD-textlogo; trademark belongs to Bank of Scotland",
+    "accent": "002B5C"
+  },
+  "cic": {
+    "name": "CIC",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/f/f0/CIC_logo.svg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:CIC_logo.svg",
+    "sha1": "49fa6a0a85d9f702115a9ed85083c8d150fea00c",
+    "license": "PD-textlogo; trademark belongs to CIC",
+    "accent": "00537C"
+  },
+  "creditmutuel": {
+    "name": "Crédit Mutuel",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/3/37/Logo_Cr%C3%A9dit_Mutuel.svg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Logo_Cr%C3%A9dit_Mutuel.svg",
+    "sha1": "bac7dd0f631a54d6b468e94cc9da8b069eb85549",
+    "license": "PD-textlogo; trademark belongs to Crédit Mutuel",
+    "accent": "004C97"
+  },
+  "labanquepostale": {
+    "name": "La Banque Postale",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/d/d4/Logo_La_Banque_postale_2022.svg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Logo_La_Banque_postale_2022.svg",
+    "sha1": "59d3ead908e06a9a8c2acf6b923aff12acbaaa59",
+    "license": "PD-textlogo; trademark belongs to La Banque Postale",
+    "accent": "1E4A82"
+  },
+  "dkb": {
+    "name": "Deutsche Kreditbank",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/7/79/DKB_Logo.svg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:DKB_Logo.svg",
+    "sha1": "565afbe734a11095a7989fa4452257d0341dfa42",
+    "license": "PD-textlogo; trademark belongs to Deutsche Kreditbank",
+    "accent": "0060A9"
+  },
+  "comdirect": {
+    "name": "Comdirect",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/b/b6/Comdirect_Bank_AG_Logo.svg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Comdirect_Bank_AG_Logo.svg",
+    "sha1": "663077baf12a2fd00283854d5ed249825133277f",
+    "license": "PD-textlogo; trademark belongs to Comdirect",
+    "accent": "8C6D00"
+  },
+  "zkb": {
+    "name": "Zürcher Kantonalbank",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/6/60/Z%C3%BCrcher_Kantonalbank_logo.svg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Z%C3%BCrcher_Kantonalbank_logo.svg",
+    "sha1": "5eb6d022f8eba391792fe1d433be78f280b14663",
+    "license": "PD-textlogo; trademark belongs to Zürcher Kantonalbank",
+    "accent": "004B93"
+  },
+  "pkobp": {
+    "name": "PKO Bank Polski",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/2/23/PKO_Bank_Polski_logo.svg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:PKO_Bank_Polski_logo.svg",
+    "sha1": "cf62e5070d038fd1afbe95fe3ef090894c4bec62",
+    "license": "PD-textlogo; trademark belongs to PKO Bank Polski",
+    "accent": "003574"
+  },
+  "otpbank": {
+    "name": "OTP Bank",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/0/0d/OTP_Bank_logo.svg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:OTP_Bank_logo.svg",
+    "sha1": "7e2401d1f754f5ae8cd010b52d0a60f2e7da7743",
+    "license": "PD-textlogo; trademark belongs to OTP Bank",
+    "accent": "3D7A1F"
+  },
+  "japanpostbank": {
+    "name": "Japan Post Bank",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/3/32/Japan_Post_Bank_Logo.svg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Japan_Post_Bank_Logo.svg",
+    "sha1": "d6c218bd1478bece13652ba9bf4a7bf431c99079",
+    "license": "PD-textlogo; trademark belongs to Japan Post Bank",
+    "accent": "1B7A4B"
+  },
+  "resonabank": {
+    "name": "Resona Bank",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/d/d3/Resona_Bank_logo.svg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Resona_Bank_logo.svg",
+    "sha1": "d3b4d0c3ff3679bb7679e92a8611251c4c648105",
+    "license": "PD-textlogo; trademark belongs to Resona Bank",
+    "accent": "1B7A4B"
+  },
+  "sbisumishin": {
+    "name": "SBI Sumishin Net Bank",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/2/2a/SBI_Sumishin_Net_Bank_logo.svg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:SBI_Sumishin_Net_Bank_logo.svg",
+    "sha1": "6d09915be94f19b26580500bb5940dd906602a47",
+    "license": "PD-textlogo; trademark belongs to SBI Sumishin Net Bank",
+    "accent": "004B8D"
+  },
+  "sonybank": {
+    "name": "Sony Bank",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/c/cc/Sony_Bank_logo.svg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Sony_Bank_logo.svg",
+    "sha1": "b2db57c8aa889108ce9be84a292eef127655a10d",
+    "license": "PD-textlogo; trademark belongs to Sony Bank",
+    "accent": "1E3A5F"
+  },
+  "sevenbank": {
+    "name": "Seven Bank",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/9/94/Seven_Bank_logo.svg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Seven_Bank_logo.svg",
+    "sha1": "cbaa1479c7301d40f96c45af789b2b7f869cda50",
+    "license": "PD-textlogo; trademark belongs to Seven Bank",
+    "accent": "D96200"
+  },
+  "aeonbank": {
+    "name": "AEON Bank",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/f/f1/Aeon_Bank_logo.svg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Aeon_Bank_logo.svg",
+    "sha1": "713c3a7a25d1a7eaedea722d1f97f2e90cc03004",
+    "license": "PD-textlogo; trademark belongs to AEON Bank",
+    "accent": "8E1B6E"
+  },
+  "paypaybank": {
+    "name": "PayPay Bank",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/1/1c/PayPay_Bank_logo.svg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:PayPay_Bank_logo.svg",
+    "sha1": "d3d0200e47d07f65d2af98f9b29f7be7baee6ab0",
+    "license": "PD-textlogo; trademark belongs to PayPay Bank",
+    "accent": "C8102E"
+  },
+  "kakaobank": {
+    "name": "KakaoBank",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/4/48/KakaoBank_logo.svg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:KakaoBank_logo.svg",
+    "sha1": "38bdc406a0b306309488373d664f8ff45868fb02",
+    "license": "PD-textlogo; trademark belongs to KakaoBank",
+    "accent": "6B5B00"
+  },
+  "kiwibank": {
+    "name": "Kiwibank",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/e/ea/Kiwibank_Logo.svg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Kiwibank_Logo.svg",
+    "sha1": "5a9d62cba89eaee8ba9c076c1e67b94f6c90b95c",
+    "license": "PD-textlogo; trademark belongs to Kiwibank",
+    "accent": "3D7A1F"
+  },
+  "rhb": {
+    "name": "RHB Bank",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/a/a3/RHB_Logo.svg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:RHB_Logo.svg",
+    "sha1": "8e48e79281cac9dcf587ec474d3e625293a262ed",
+    "license": "PD-textlogo; trademark belongs to RHB Bank",
+    "accent": "005A8D"
+  },
+  "cimb": {
+    "name": "CIMB Bank",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/8/8f/CIMB_Group_Logo.svg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:CIMB_Group_Logo.svg",
+    "sha1": "741aefe62d69a67917def100831f4713aa92a51a",
+    "license": "PD-textlogo; trademark belongs to CIMB Bank",
+    "accent": "B81D24"
+  },
+  "hongleong": {
+    "name": "Hong Leong Bank",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/5/5f/Hong_Leong_Bank.svg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Hong_Leong_Bank.svg",
+    "sha1": "af78c8fe146da86e3db3e4e69a9311d0f28b1a8c",
+    "license": "PD-textlogo; trademark belongs to Hong Leong Bank",
+    "accent": "003B73"
+  },
+  "kasikornbank": {
+    "name": "Kasikornbank",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/9/97/Kasikornbank_Logo.svg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Kasikornbank_Logo.svg",
+    "sha1": "aae589449d23ea675872b60e5902e568bdb61458",
+    "license": "PD-textlogo; trademark belongs to Kasikornbank",
+    "accent": "138F2D"
+  },
+  "scbth": {
+    "name": "Siam Commercial Bank",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/f/f5/Siam_Commercial_Bank_Logo.svg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Siam_Commercial_Bank_Logo.svg",
+    "sha1": "9ed353688f59ea1952b55f984b030d7ca927039b",
+    "license": "PD-textlogo; trademark belongs to Siam Commercial Bank",
+    "accent": "4E2A84"
+  },
+  "bca": {
+    "name": "Bank Central Asia",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/5/5c/Bank_Central_Asia.svg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Bank_Central_Asia.svg",
+    "sha1": "c9a90fe605a9f0afdb4d6658a278ea01a5570f0a",
+    "license": "PD-textlogo; trademark belongs to Bank Central Asia",
+    "accent": "004B91"
+  },
+  "mandiri": {
+    "name": "Bank Mandiri",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/a/ad/Bank_Mandiri_logo_2016.svg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Bank_Mandiri_logo_2016.svg",
+    "sha1": "6ade1b9998f55d91a6cd7ab07d2ac751ad0929ed",
+    "license": "PD-textlogo; trademark belongs to Bank Mandiri",
+    "accent": "003D79"
+  },
+  "bri": {
+    "name": "Bank Rakyat Indonesia",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/6/68/BANK_BRI_logo.svg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:BANK_BRI_logo.svg",
+    "sha1": "472fa2d64eef70e7be96b861428fe578a20638a9",
+    "license": "PD-textlogo; trademark belongs to Bank Rakyat Indonesia",
+    "accent": "00529C"
+  },
+  "bni": {
+    "name": "Bank Negara Indonesia",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/f/f0/Bank_Negara_Indonesia_logo_%282004%29.svg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Bank_Negara_Indonesia_logo_(2004).svg",
+    "sha1": "7440501e1db45422589d5b9f970c7689b190f101",
+    "license": "PD-textlogo; trademark belongs to Bank Negara Indonesia",
+    "accent": "006677"
+  },
+  "bancodobrasil": {
+    "name": "Banco do Brasil",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/f/fb/Banco_do_Brasil_logo.svg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Banco_do_Brasil_logo.svg",
+    "sha1": "2ff3fe53b6d053204b5bb231714053c1fe98b0d0",
+    "license": "PD-textlogo; trademark belongs to Banco do Brasil",
+    "accent": "0038A8"
+  },
+  "banorte": {
+    "name": "Banorte",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/a/ad/Banorte_logo.svg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Banorte_logo.svg",
+    "sha1": "0ee59aa04ae3a3ffec87ab82f50c1a3ec936b163",
+    "license": "PD-textlogo; trademark belongs to Banorte",
+    "accent": "B81D24"
+  },
+  "banamex": {
+    "name": "Banamex",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/9/92/Citibanamex_logo.svg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Citibanamex_logo.svg",
+    "sha1": "1be4a3d6de897e9c5ea0e9885574c37ea970963c",
+    "license": "PD-textlogo; trademark belongs to Banamex",
+    "accent": "004B8D"
+  },
+  "vtb": {
+    "name": "VTB Bank",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/7/7c/VTB_Logo_2018.svg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:VTB_Logo_2018.svg",
+    "sha1": "e66bc555ac1b7f61a122a8b00387cd9f8c1f55fd",
+    "license": "PD-textlogo; trademark belongs to VTB Bank",
+    "accent": "0047AB"
+  },
+  "alfabank": {
+    "name": "Alfa-Bank",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/7/77/Alfa-Bank.svg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Alfa-Bank.svg",
+    "sha1": "5bd20a4fa24525bc5901444641d4b4216d752b0b",
+    "license": "PD-textlogo; trademark belongs to Alfa-Bank",
+    "accent": "B81D24"
+  },
+  "absa": {
+    "name": "Absa Bank",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/a/ae/Absa_Logo.svg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Absa_Logo.svg",
+    "sha1": "1cbab1d672d834b4da1404e88c02b3fab2595a75",
+    "license": "PD-textlogo; trademark belongs to Absa Bank",
+    "accent": "AF144B"
+  },
+  "capitec": {
+    "name": "Capitec Bank",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/f/f2/Capitec_Bank_logo.svg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Capitec_Bank_logo.svg",
+    "sha1": "91c5a5190d0bb13739dcb193ee2e3ff3544821b2",
+    "license": "PD-textlogo; trademark belongs to Capitec Bank",
+    "accent": "004B8D"
+  },
+  "isbank": {
+    "name": "Türkiye İş Bankası",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/2/24/T%C3%BCrkiye_%C4%B0%C5%9F_Bankas%C4%B1_logo.svg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:T%C3%BCrkiye_%C4%B0%C5%9F_Bankas%C4%B1_logo.svg",
+    "sha1": "1febe4adb2cfbd21ec317fcb601cea38d5c12c01",
+    "license": "PD-textlogo; trademark belongs to Türkiye İş Bankası",
+    "accent": "003B73"
+  },
+  "akbank": {
+    "name": "Akbank",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/7/7b/Akbank_logo.svg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Akbank_logo.svg",
+    "sha1": "a5fa244102d33c05f9d403f666720ed5ee33fa62",
+    "license": "PD-textlogo; trademark belongs to Akbank",
+    "accent": "B81D24"
+  },
+  "halkbank": {
+    "name": "Halkbank",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/3/39/Halkbank_logo.svg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Halkbank_logo.svg",
+    "sha1": "37fcc12d8f0b0705eed7ffc2225ea5b1598dbbb7",
+    "license": "PD-textlogo; trademark belongs to Halkbank",
+    "accent": "005CA9"
+  },
+  "garantibbva": {
+    "name": "Garanti BBVA",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/f/fd/Garanti_BBVA_2019.svg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Garanti_BBVA_2019.svg",
+    "sha1": "2e1786b96917cd2cb042a5ce7687e307c6824f03",
+    "license": "PD-textlogo; trademark belongs to Garanti BBVA",
+    "accent": "007A3D"
+  },
+  "snb": {
+    "name": "Saudi National Bank",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/6/62/Saudi_National_Bank_Logo.svg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Saudi_National_Bank_Logo.svg",
+    "sha1": "885b9b0f3c3446d711721ece32d84c97e8f433c0",
+    "license": "PD-textlogo; trademark belongs to Saudi National Bank",
+    "accent": "006B54"
+  },
+  "riyadbank": {
+    "name": "Riyad Bank",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/b/be/Riyad_Bank_logo.svg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Riyad_Bank_logo.svg",
+    "sha1": "33d56b6716a52be28d190f59e4704c6731209dcf",
+    "license": "PD-textlogo; trademark belongs to Riyad Bank",
+    "accent": "20538C"
+  },
+  "bankhapoalim": {
+    "name": "Bank Hapoalim",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/2/2a/Bank_Hapoalim_logo.svg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Bank_Hapoalim_logo.svg",
+    "sha1": "59547c92bacdd39d9e140fc2d662bfc30ba7bf88",
+    "license": "PD-textlogo; trademark belongs to Bank Hapoalim",
+    "accent": "B81D24"
   }
 }

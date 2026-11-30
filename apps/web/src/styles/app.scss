@@ -17,12 +17,12 @@
 }
 
 :root {
-  --app-loading-mask-bg: rgba(248, 250, 252, 0.72);
-  --app-loading-card-bg: rgba(255, 255, 255, 0.94);
-  --app-loading-card-border: rgba(148, 163, 184, 0.24);
-  --app-loading-card-shadow: 0 18px 44px rgba(15, 23, 42, 0.16);
-  --app-loading-spinner-color: #2563eb;
-  --app-loading-text-color: #334155;
+  --app-loading-mask-bg: rgba(232, 236, 241, 0.78);
+  --app-loading-card-bg: rgba(245, 247, 249, 0.96);
+  --app-loading-card-border: rgba(148, 163, 184, 0.3);
+  --app-loading-card-shadow: 0 16px 38px rgba(31, 41, 55, 0.14);
+  --app-loading-spinner-color: #2b6e78;
+  --app-loading-text-color: #374151;
 }
 
 html.dark,
@@ -103,13 +103,14 @@ body.dark,
 .main_body {
   width: 100vw;
   height: 100vh;
-  /* 亮色模式下极致通透、温和素雅的浅灰淡蓝渐变，完美承载极简苹果美学 */
-  background: linear-gradient(135deg, #f4f6fa 0%, #e9edf5 100%) !important;
+  /* 亮色模式下温润低眩光的雾灰石色渐变 */
+  background: linear-gradient(150deg, #eceff4 0%, #e3e8ef 100%) !important;
   padding: 20px;
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  overscroll-behavior: none;
   position: fixed;
   left: 0;
   top: 0;
@@ -118,9 +119,9 @@ body.dark,
      🌌 全新一体式控制中心 (Unified Control Center) 极其高端极简自适应重构
      ========================================================================== */
   .control-center-panel {
-    background: var(--cc-bg, #ffffff) !important;
-    border: var(--cc-border, 1px solid #e2e8f0) !important;
-    box-shadow: var(--cc-shadow, 0 4px 18px rgba(15, 23, 42, 0.04)) !important;
+    background: var(--cc-bg, #f4f6f9) !important;
+    border: var(--cc-border, 1px solid #d5dde7) !important;
+    box-shadow: var(--cc-shadow, 0 4px 14px rgba(31, 41, 55, 0.05)) !important;
     padding: 10px 16px;
     border-radius: 14px !important;
     margin-bottom: 12px;
@@ -130,21 +131,21 @@ body.dark,
     flex-direction: column;
     gap: 10px;
 
-    /* 亮色模式配置变量 */
-    --cc-bg: #ffffff;
-    --cc-border: 1px solid #e2e8f0;
-    --cc-shadow: 0 4px 18px rgba(15, 23, 42, 0.04);
-    --cc-title-color: #1e293b;
-    --cc-divider-color: #e2e8f0;
-    --cc-btn-divider: rgba(15, 23, 42, 0.12);
-    --cc-search-bg: #f1f5f9;
-    --cc-search-border: #e2e8f0;
-    --cc-search-bg-focus: #ffffff;
-    --cc-search-border-focus: #2563eb;
-    --cc-search-shadow-focus: rgba(37, 99, 235, 0.12);
+    /* 亮色模式温润护眼变量 */
+    --cc-bg: #f4f6f9;
+    --cc-border: 1px solid #d5dde7;
+    --cc-shadow: 0 4px 14px rgba(31, 41, 55, 0.05);
+    --cc-title-color: #1f2937;
+    --cc-divider-color: #d5dde7;
+    --cc-btn-divider: rgba(31, 41, 55, 0.14);
+    --cc-search-bg: #e9eef4;
+    --cc-search-border: #cfd8e3;
+    --cc-search-bg-focus: #f8fafb;
+    --cc-search-border-focus: #2b6e78;
+    --cc-search-shadow-focus: rgba(43, 110, 120, 0.14);
     --cc-search-icon: #64748b;
-    --cc-search-icon-focus: #2563eb;
-    --cc-search-placeholder: #94a3b8;
+    --cc-search-icon-focus: #2b6e78;
+    --cc-search-placeholder: #7b8794;
 
     .toolbar-row {
       display: flex;
@@ -399,24 +400,24 @@ body.dark,
         }
 
         &.is-success {
-          background-color: rgba(16, 185, 129, 0.08);
-          border-color: rgba(16, 185, 129, 0.25);
-          color: #10b981;
+          background-color: #e7f2ec;
+          border-color: #bcd7c8;
+          color: #27694b;
         }
         &.is-info {
-          background-color: rgba(37, 99, 235, 0.08);
-          border-color: rgba(37, 99, 235, 0.25);
-          color: #2563eb;
+          background-color: #e5eff1;
+          border-color: #bfd4d8;
+          color: #235c65;
         }
         &.is-warning {
-          background-color: rgba(245, 158, 11, 0.08);
-          border-color: rgba(245, 158, 11, 0.25);
-          color: #d97706;
+          background-color: #f5eee2;
+          border-color: #dfcaa5;
+          color: #8a581c;
         }
         &.is-danger {
-          background-color: rgba(239, 68, 68, 0.08);
-          border-color: rgba(239, 68, 68, 0.25);
-          color: #dc2626;
+          background-color: #f4e8e8;
+          border-color: #dfbfbf;
+          color: #9c3b3b;
         }
       }
 
@@ -435,8 +436,8 @@ body.dark,
         display: inline-flex;
         align-items: center;
         gap: 12px; /* 舒展大方的高阶间距 */
-        background: #f1f5f9 !important;
-        border: 1px solid #e2e8f0 !important;
+        background: #e9eef4 !important;
+        border: 1px solid #cfd8e3 !important;
         padding: 4px 14px !important; /* 适当拓宽以显大气 */
         border-radius: 30px !important; /* 经典大胶囊外观 */
         margin-left: 4px;
@@ -537,19 +538,12 @@ body.dark,
 
     .el-table {
       height: 100%;
-      background-color: #ffffff !important;
     }
 
-    .el-table__header {
-      th {
-        background-color: #f5f7fa !important;
-        color: #1e293b !important;
-        font-weight: 700;
-      }
-    }
-
-    .el-table__body-wrapper {
+    .el-table__body-wrapper,
+    .el-scrollbar__wrap {
       overflow-y: auto;
+      overscroll-behavior: contain;
     }
   }
 }
@@ -633,43 +627,9 @@ body.dark,
   }
 }
 
-/* 新增信用卡对话框样式 */
-.el-dialog {
-  border-radius: 8px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-
-  .el-dialog__header {
-    margin: 0;
-    padding: 20px;
-    border-bottom: none;
-
-    .el-dialog__title {
-      font-size: 18px;
-      font-weight: 600;
-      color: var(--el-text-color-primary);
-    }
-  }
-
-  .el-dialog__body {
-    padding: 20px;
-  }
-}
-
 .dialog-footer {
   text-align: center;
   padding-top: 10px;
-}
-
-.warning-row {
-  background-color: #fdf6ec !important;
-}
-
-.reminder-row {
-  background-color: #fefce8 !important;
-}
-
-.danger-row {
-  background-color: #fef0f0 !important;
 }
 
 /* 年费提醒弹窗样式 */
@@ -697,85 +657,20 @@ body.dark,
   }
 }
 
-/* 确保样式应用到表格行 */
-.el-table__row {
-  &.warning-row > td,
-  &.warning-row:hover > td {
-    --el-table-tr-bg-color: #fdf6ec;
-    background-color: #fdf6ec !important;
-  }
-
-  &.reminder-row > td,
-  &.reminder-row:hover > td {
-    --el-table-tr-bg-color: #fefce8;
-    background-color: #fefce8 !important;
-  }
-
-  &.danger-row > td,
-  &.danger-row:hover > td {
-    --el-table-tr-bg-color: #fef0f0;
-    background-color: #fef0f0 !important;
-  }
-}
-
-/* 移除 el-message-box 的固定宽度设置 */
-.el-message-box {
-  max-width: 95vw !important;
-}
-
-/* 年费尚未达标弹窗亮色样式自适应 */
-.annual-fee-divider {
-  background: #dcdfe6 !important;
-}
-.annual-fee-desc {
-  color: #606266 !important;
-}
-.annual-fee-card-item {
-  background: #f5f7fa !important;
-  border: 1px solid #e4e7ed !important;
-  border-radius: 6px;
-  padding: 12px;
-  margin-bottom: 8px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.02);
-  transition: background-color 0.25s ease, border-color 0.25s ease, transform 0.25s ease, box-shadow 0.25s ease;
-
-  &:hover {
-    border-color: #c0c4cc !important;
-    background: #ebedf0 !important;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
-    transform: translateY(-1px);
-  }
-}
-.annual-fee-card-title {
-  color: #303133 !important;
-  font-weight: bold;
-  margin-bottom: 4px;
-}
-.annual-fee-card-time {
-  color: #606266 !important;
-  font-size: 13px;
-}
-.annual-fee-card-countdown {
-  color: #e6a23c !important;
-  font-size: 13px;
-  margin-top: 4px;
-  font-weight: bold;
-}
-
-/* 年费手动检测列表亮色模式自适应样式 */
+/* 年费手动检测列表亮色模式低饱和护眼样式 */
 .manual-check-container {
   .manual-check-section-title {
-    font-size: 16px;
-    font-weight: bold;
+    font-size: 15px;
+    font-weight: 700;
 
     &.unqualified {
-      color: #e6a23c !important;
+      color: #8f5c1e !important;
     }
     &.warning {
-      color: #e6a23c !important;
+      color: #8f5c1e !important;
     }
     &.overdue {
-      color: #f56c6c !important;
+      color: #9e3d3d !important;
     }
   }
 }
@@ -783,51 +678,53 @@ body.dark,
 .manual-check-card-item {
   margin: 0;
   padding: 12px;
-  border-radius: 6px;
+  border-radius: 8px;
   flex: 0 1 calc(33.33% - 12px);
   min-width: 200px;
   box-sizing: border-box;
-  transition: background-color 0.25s ease, border-color 0.25s ease, transform 0.25s ease, box-shadow 0.25s ease;
+  transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
   border: 1px solid transparent;
 
   .manual-check-card-title {
-    font-weight: bold;
-    font-size: 14px;
-    margin-bottom: 4px;
+    font-weight: 600;
+    font-size: 13.5px;
+    line-height: 1.45;
+    margin-bottom: 6px;
   }
 
   .manual-check-card-desc {
-    color: #606266;
+    color: #4b5563;
     margin-top: 4px;
-    font-size: 13px;
+    font-size: 12.5px;
+    line-height: 1.5;
   }
 
   &:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(31, 41, 55, 0.08);
   }
 
   &.unqualified {
-    background: #fdf6ec !important;
-    border-color: #faecde !important;
+    background: #f2ece2 !important;
+    border-color: #dfd0b8 !important;
     .manual-check-card-title {
-      color: #e6a23c !important;
+      color: #87551a !important;
     }
   }
 
   &.warning {
-    background: #fefce8 !important;
-    border-color: #faecc5 !important;
+    background: #f3eee3 !important;
+    border-color: #e0d2ba !important;
     .manual-check-card-title {
-      color: #e6a23c !important;
+      color: #87551a !important;
     }
   }
 
   &.overdue {
-    background: #fef0f0 !important;
-    border-color: #fde2e2 !important;
+    background: #f2e8e8 !important;
+    border-color: #dec8c8 !important;
     .manual-check-card-title {
-      color: #f56c6c !important;
+      color: #963838 !important;
     }
   }
 }
@@ -980,6 +877,63 @@ body.dark,
   border-color: rgba(0, 168, 180, 0.35) !important;
   color: #007780 !important;
   box-shadow: -1px 0 0 0 rgba(0, 168, 180, 0.35) !important;
+}
+
+/* 统计分析弹窗：全设备固定视口居中，外层遮罩永不上下滚动，仅内部看板区域滚动 */
+.stats-dashboard-modal {
+  overflow: hidden !important;
+
+  .el-overlay-dialog {
+    overflow: hidden !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    padding: 16px !important;
+    box-sizing: border-box !important;
+    overscroll-behavior: none !important;
+  }
+}
+
+.el-dialog.stats-dashboard-dialog {
+  margin: 0 !important;
+  top: auto !important;
+  height: min(88dvh, 860px) !important;
+  max-height: calc(100dvh - 32px) !important;
+  max-width: calc(100vw - 24px) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  overflow: hidden !important;
+
+  @media (max-width: 768px) {
+    width: calc(100vw - 24px) !important;
+    height: calc(100dvh - 24px) !important;
+    max-height: calc(100dvh - 24px) !important;
+  }
+
+  .el-dialog__header {
+    flex-shrink: 0 !important;
+  }
+
+  .el-dialog__body {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    overflow: hidden !important;
+    display: flex !important;
+    flex-direction: column !important;
+    padding: 0 !important;
+  }
+
+  .stats-dialog-scroll {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    height: 100% !important;
+
+    .el-scrollbar__wrap {
+      height: 100% !important;
+      max-height: 100% !important;
+      overscroll-behavior: contain;
+    }
+  }
 }
 
 .wallet-pagination {

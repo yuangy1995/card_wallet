@@ -36,13 +36,14 @@
               placeholder="请选择国家"
               filterable
               allow-create
+              default-first-option
               clearable
             >
               <el-option
-                v-for="(item, index) in options.countryData"
-                :key="index"
-                :label="item.chineseName"
-                :value="item.chineseName"
+                v-for="item in countryOptions"
+                :key="item"
+                :label="item"
+                :value="item"
               />
             </el-select>
           </el-form-item>
@@ -55,13 +56,14 @@
               placeholder="请选择银行"
               filterable
               allow-create
+              default-first-option
               clearable
             >
               <el-option
-                v-for="item in options.bankList"
-                :key="item.name"
-                :label="item.name"
-                :value="item.chineseName"
+                v-for="item in bankOptions"
+                :key="item"
+                :label="item"
+                :value="item"
               />
             </el-select>
           </el-form-item>
@@ -122,19 +124,22 @@
           <el-form-item prop="type">
             <el-select
               v-model="formData.type"
-              placeholder="请选择币种"
+              placeholder="请选择或输入币种"
               filterable
+              allow-create
+              default-first-option
               clearable
+              @change="normalizeCurrencyInput"
             >
               <el-option
-                v-for="item in options.currencyList"
-                :key="item.name"
-                :label="item.name"
-                :value="item.chineseName"
+                v-for="item in currencyOptions"
+                :key="item.value"
+                :label="item.label"
+                :value="item.value"
               >
                 <div style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
-                  <span>{{ item.name }}</span>
-                  <span style="color: var(--el-text-color-secondary); font-size: 12px; margin-left: 20px;">{{ item.value }}</span>
+                  <span>{{ item.value }}</span>
+                  <span v-if="item.name" style="color: var(--el-text-color-secondary); font-size: 12px; margin-left: 20px;">{{ item.name }}</span>
                 </div>
               </el-option>
             </el-select>
@@ -749,6 +754,58 @@ export default {
       currencyList: creditCardOptions.currencyList
     }
 
+    const mergeUniqueOptions = (primary, secondary) => {
+      const seen = new Set()
+      const merged = []
+      for (const raw of [...primary, ...secondary]) {
+        const value = String(raw || '').trim()
+        if (!value) continue
+        const key = value.toLowerCase()
+        if (seen.has(key)) continue
+        seen.add(key)
+        merged.push(value)
+      }
+      return merged
+    }
+
+    const countryOptions = computed(() =>
+      mergeUniqueOptions(
+        options.countryData.map(item => item.chineseName),
+        props.existingCards.map(card => card?.country)
+      )
+    )
+
+    const bankOptions = computed(() =>
+      mergeUniqueOptions(
+        options.bankList.map(item => item.chineseName),
+        props.existingCards.map(card => card?.bank)
+      )
+    )
+
+    const currencyOptions = computed(() => {
+      const presetMap = new Map(
+        options.currencyList.map(item => [
+          item.value.toUpperCase(),
+          { value: item.value.toUpperCase(), name: item.name, label: `${item.value.toUpperCase()} · ${item.name}` }
+        ])
+      )
+      const codes = mergeUniqueOptions(
+        options.currencyList.map(item => item.value.toUpperCase()),
+        props.existingCards.map(card => String(card?.type || '').trim().toUpperCase())
+      )
+      return codes.map(code => {
+        const upper = code.toUpperCase()
+        return presetMap.get(upper) || { value: upper, name: '', label: upper }
+      })
+    })
+
+    const normalizeCurrencyInput = (value) => {
+      const normalized = String(value || '').trim().toUpperCase()
+      if (formData.value.type !== normalized) {
+        formData.value.type = normalized
+      }
+    }
+
     // 处理取消
     const handleCancel = () => {
       dialogVisible.value = false
@@ -856,6 +913,9 @@ export default {
         }
         // 处理提交数据
         const submitData = { ...formData.value }
+        submitData.country = String(submitData.country || '').trim()
+        submitData.bank = String(submitData.bank || '').trim()
+        submitData.type = String(submitData.type || '').trim().toUpperCase()
         submitData.cardCategory = submitData.cardCategory === 'debit' ? 'debit' : 'credit'
         if (submitData.cardCategory === 'debit') {
           submitData.limit = null
@@ -887,6 +947,10 @@ export default {
       dialogVisible,
       formData,
       options,
+      countryOptions,
+      bankOptions,
+      currencyOptions,
+      normalizeCurrencyInput,
       rules,
       cardType,
       formatCardNumber,
