@@ -1,6 +1,6 @@
 """Production-browser regression with synthetic fixtures only; no real WebDAV account.
 Run from apps/web after pnpm build: python scripts/browser-regression.py
-Requires playwright==1.57.0 and its Chromium browser (CI installs both).
+Requires playwright>=1.61.0 and its Chromium browser (CI installs both).
 """
 import functools
 import http.server
@@ -110,13 +110,13 @@ with sync_playwright() as pw:
         expect(page.locator('.group-limit-pill').first).to_contain_text('HKD')
         assert '¥' not in page.locator('.group-limit-pill').first.inner_text()
         page.get_by_role('button', name='统计分析', exact=True).click()
-        expect(page.locator('.statistics-container')).to_be_visible(timeout=15000)
+        expect(page.locator('.wallet-stats-dashboard')).to_be_visible(timeout=15000)
         assert any('echarts-' in resource for resource in loaded)
         results['charts_loaded_only_when_opened'] = True
         # Cross-tab locking must destroy chart/dialog DOM and all wallet content.
         page.evaluate("localStorage.setItem('app_lock_state', JSON.stringify({isLocked:true})); window.dispatchEvent(new StorageEvent('storage',{key:'app_lock_state'}))")
         expect(page.get_by_text('应用已锁定', exact=True)).to_be_visible()
-        expect(page.locator('.statistics-container')).to_have_count(0)
+        expect(page.locator('.wallet-stats-dashboard')).to_have_count(0)
         assert 'Regression Bank' not in page.locator('body').inner_text()
         results['lock_destroys_wallet_and_dialogs'] = True
         page.get_by_placeholder('请输入密码', exact=True).fill(PASSWORD)

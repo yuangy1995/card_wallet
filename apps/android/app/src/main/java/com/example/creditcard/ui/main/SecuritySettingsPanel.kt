@@ -17,6 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -39,6 +40,7 @@ fun SettingsSecurityPanel(
     onBack: () -> Unit
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val state by SecurityLockManager.state.collectAsState()
     val biometricAvailable = remember(state.enabled, state.biometricEnabled) {
         BiometricAuthHelper.canAuthenticate(context)
@@ -269,7 +271,7 @@ fun SettingsSecurityPanel(
                                     activity = activity,
                                     title = biometricUnlockLabel,
                                     subtitle = biometricLabel,
-                                    negativeButtonText = context.getString(R.string.wallet_cancel),
+                                    negativeButtonText = resources.getString(R.string.wallet_cancel),
                                     onSuccess = { SecurityLockManager.setBiometricEnabled(context, true) },
                                     onError = { message -> Toast.makeText(context, message, Toast.LENGTH_SHORT).show() }
                                 )

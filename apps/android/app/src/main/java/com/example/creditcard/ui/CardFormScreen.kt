@@ -91,6 +91,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontFamily
@@ -165,6 +166,7 @@ fun CardFormScreen(
     onNavigateToDetail: (String) -> Unit
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val activity = context as? ComponentActivity
     val isDark by ThemeManager.isDarkTheme.collectAsState()
     val appContext = context.applicationContext
@@ -305,7 +307,7 @@ fun CardFormScreen(
         val photoFile = try {
             File.createTempFile("manual_card_", ".jpg", context.cacheDir)
         } catch (e: Exception) {
-            Toast.makeText(context, context.getString(R.string.form_photo_temp_err), Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, resources.getString(R.string.form_photo_temp_err), Toast.LENGTH_SHORT).show()
             return
         }
 
@@ -317,7 +319,7 @@ fun CardFormScreen(
             )
         } catch (e: Exception) {
             try { photoFile.delete() } catch (_: Exception) {}
-            Toast.makeText(context, context.getString(R.string.form_photo_launch_err), Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, resources.getString(R.string.form_photo_launch_err), Toast.LENGTH_SHORT).show()
             return
         }
 
@@ -327,7 +329,7 @@ fun CardFormScreen(
         } catch (e: Exception) {
             pendingCameraPhotoPath = null
             try { photoFile.delete() } catch (_: Exception) {}
-            Toast.makeText(context, context.getString(R.string.form_photo_no_camera), Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, resources.getString(R.string.form_photo_no_camera), Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -390,14 +392,14 @@ fun CardFormScreen(
                 if (CardScanProgressManager.isRejectedFromDetail) {
                     currentStep = if (CardScanProgressManager.scanSource == "NFC") FormStep.SCAN_NFC else FormStep.SCAN_CAMERA
                     CardScanProgressManager.clear()
-                    Toast.makeText(context, context.getString(R.string.form_returned_to_scan), Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, resources.getString(R.string.form_returned_to_scan), Toast.LENGTH_SHORT).show()
                 } else {
                     cardNumber = CardScanProgressManager.pendingScanCardNumber ?: ""
                     valid = CardScanProgressManager.pendingScanValid ?: ""
                     appendScannedImage(CardScanProgressManager.pendingScanImagePath, CardScanProgressManager.scanSource)
                     currentStep = FormStep.MANUAL_FORM
                     CardScanProgressManager.clear()
-                    Toast.makeText(context, context.getString(R.string.form_scan_filled_toast), Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, resources.getString(R.string.form_scan_filled_toast), Toast.LENGTH_SHORT).show()
                 }
             }
         }
@@ -541,35 +543,35 @@ fun CardFormScreen(
                 val parsedAnnualFee = if (isDebitCard) 0.0 else parseAmountOrNull(annualFeeText) ?: 0.0
 
                 if (cleanCountry.isEmpty()) {
-                    Toast.makeText(context, context.getString(R.string.form_err_country), Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, resources.getString(R.string.form_err_country), Toast.LENGTH_SHORT).show()
                     return
                 }
                 if (cleanBank.isEmpty()) {
-                    Toast.makeText(context, context.getString(R.string.form_err_bank), Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, resources.getString(R.string.form_err_bank), Toast.LENGTH_SHORT).show()
                     return
                 }
                 if (cleanCardNumber.isEmpty()) {
-                    Toast.makeText(context, context.getString(R.string.form_err_number), Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, resources.getString(R.string.form_err_number), Toast.LENGTH_SHORT).show()
                     return
                 }
                 if (cleanCardNumber.length !in 13..20) {
-                    Toast.makeText(context, context.getString(R.string.form_err_number_length), Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, resources.getString(R.string.form_err_number_length), Toast.LENGTH_SHORT).show()
                     return
                 }
                 if (!isValidExpiry(cleanValid)) {
-                    Toast.makeText(context, context.getString(R.string.form_err_valid), Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, resources.getString(R.string.form_err_valid), Toast.LENGTH_SHORT).show()
                     return
                 }
                 if (!isDebitCard && limitText.isNotBlank() && parseAmountOrNull(limitText) == null) {
-                    Toast.makeText(context, context.getString(R.string.form_err_limit), Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, resources.getString(R.string.form_err_limit), Toast.LENGTH_SHORT).show()
                     return
                 }
                 if (!isDebitCard && annualFeeText.isNotBlank() && parseAmountOrNull(annualFeeText) == null) {
-                    Toast.makeText(context, context.getString(R.string.form_err_fee), Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, resources.getString(R.string.form_err_fee), Toast.LENGTH_SHORT).show()
                     return
                 }
                 if (!isDebitCard && isQualified.isNotBlank() && isQualified !in listOf("1", "2", "3")) {
-                    Toast.makeText(context, context.getString(R.string.form_err_fee_policy), Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, resources.getString(R.string.form_err_fee_policy), Toast.LENGTH_SHORT).show()
                     return
                 }
 
@@ -596,7 +598,7 @@ fun CardFormScreen(
                     )
                     SyncCoordinator.commitCardChange(context, finalCard)
                     cleanupTempScanImage()
-                    Toast.makeText(context, context.getString(R.string.form_saved_toast), Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, resources.getString(R.string.form_saved_toast), Toast.LENGTH_SHORT).show()
                     onBack()
                 }
             }
@@ -1183,7 +1185,7 @@ fun CardFormScreen(
                         SyncCoordinator.commitCardChanges(context, listOf(finalCard) + updatedOtherCards)
                         cleanupTempScanImage()
 
-                        Toast.makeText(context, context.getString(R.string.form_shared_updated_toast), Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, resources.getString(R.string.form_shared_updated_toast), Toast.LENGTH_SHORT).show()
                         onBack()
                     },
                     colors = ButtonDefaults.textButtonColors(contentColor = if (isDark) NeonCyan else GoldPrimary)
@@ -1229,7 +1231,7 @@ fun CardFormScreen(
                         valid = scannedTempValid
                         appendScannedImage(scannedTempImagePath, scannedTempSource)
                         currentStep = FormStep.MANUAL_FORM
-                        Toast.makeText(context, context.getString(R.string.form_conflict_forced_toast), Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, resources.getString(R.string.form_conflict_forced_toast), Toast.LENGTH_SHORT).show()
                     }
                 ) {
                     Text(stringResource(R.string.form_conflict_add_anyway))

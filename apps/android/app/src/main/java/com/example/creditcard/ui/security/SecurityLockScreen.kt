@@ -18,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -65,6 +66,7 @@ private fun UnlockContent(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     var password by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     var allowLongPinSubmit by remember { mutableStateOf(false) }
@@ -86,8 +88,8 @@ private fun UnlockContent(
         BiometricAuthHelper.authenticate(
             activity = activity,
             title = biometricUnlockLabel,
-            subtitle = context.getString(R.string.security_lock_screen_subtitle_bio),
-            negativeButtonText = context.getString(R.string.wallet_cancel),
+            subtitle = resources.getString(R.string.security_lock_screen_subtitle_bio),
+            negativeButtonText = resources.getString(R.string.wallet_cancel),
             onSuccess = {
                 busy = false
                 SecurityLockManager.unlock(context)

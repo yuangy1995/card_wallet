@@ -44,7 +44,7 @@ jobs:
       - name: Production browser regressions
         working-directory: apps/web
         run: |
-          python3 -m pip install playwright==1.57.0
+          python3 -m pip install playwright==1.65.2
           python3 -m playwright install --with-deps chromium
           python3 scripts/browser-regression.py
           python3 scripts/parity-browser-regression.py

@@ -100,6 +100,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -219,6 +220,7 @@ fun MainScreen(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     var calendarDay by remember { mutableStateOf(LocalDate.now()) }
     DisposableEffect(context) {
         val receiver = object : android.content.BroadcastReceiver() {
@@ -714,7 +716,7 @@ fun MainScreen(
                             onOpenStats = { toolsMode = ToolsMode.STATS },
                             onStartVerify = {
                                 if (android.nfc.NfcAdapter.getDefaultAdapter(context) == null) {
-                                    Toast.makeText(context, context.getString(R.string.verify_nfc_unsupported_toast), Toast.LENGTH_LONG).show()
+                                    Toast.makeText(context, resources.getString(R.string.verify_nfc_unsupported_toast), Toast.LENGTH_LONG).show()
                                 } else {
                                     verifySessionSeed += 1
                                     toolsMode = ToolsMode.VERIFY_PREFETCH
@@ -1325,7 +1327,7 @@ private fun AndroidBatchEditDialog(
     onDismiss: () -> Unit,
     onApply: (AndroidBatchUpdate) -> Unit
 ) {
-    val context = LocalContext.current
+    val resources = LocalResources.current
     var updateCategory by remember { mutableStateOf(false) }
     var category by remember { mutableStateOf("credit") }
     var updateStatus by remember { mutableStateOf(false) }
@@ -1439,7 +1441,7 @@ private fun AndroidBatchEditDialog(
                 onClick = {
                     val annualFee = if (updateAnnualFee) annualFeeText.toDoubleOrNull() else null
                     if (updateAnnualFee && annualFee == null) {
-                        errorText = context.getString(R.string.batch_edit_err_fee)
+                        errorText = resources.getString(R.string.batch_edit_err_fee)
                         return@TextButton
                     }
                     val annualTime = if (updateAnnualDate && !(updateStatus && status == "3")) {
@@ -1448,12 +1450,12 @@ private fun AndroidBatchEditDialog(
                         }.getOrNull()
                     } else null
                     if (updateAnnualDate && !(updateStatus && status == "3") && annualTime == null) {
-                        errorText = context.getString(R.string.batch_edit_err_fee_date)
+                        errorText = resources.getString(R.string.batch_edit_err_fee_date)
                         return@TextButton
                     }
                     val normalizedValid = validText.trim()
                     if (updateValid && !Regex("^(0[1-9]|1[0-2])/\\d{2}$").matches(normalizedValid)) {
-                        errorText = context.getString(R.string.batch_edit_err_valid)
+                        errorText = resources.getString(R.string.batch_edit_err_valid)
                         return@TextButton
                     }
                     onApply(
@@ -2168,6 +2170,7 @@ fun ToolsSyncHistoryPanel(
     onBack: () -> Unit
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val syncStatus by SyncCoordinator.syncStatus.collectAsState()
     val syncProgress by SyncCoordinator.syncProgress.collectAsState()
     val syncHistory by SyncCoordinator.syncHistory.collectAsState()
@@ -2217,7 +2220,7 @@ fun ToolsSyncHistoryPanel(
                 isDark = isDark,
                 onCancel = {
                     SyncCoordinator.cancelCurrentSync(context)
-                    Toast.makeText(context, context.getString(R.string.sync_history_cancel_toast), Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, resources.getString(R.string.sync_history_cancel_toast), Toast.LENGTH_SHORT).show()
                 },
                 onRetry = {
                     SyncCoordinator.requestManualSync(context)
@@ -2266,6 +2269,7 @@ fun VerifyCloudPrefetchPanel(
     onCancel: () -> Unit
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     var attempt by remember(seed) { mutableIntStateOf(0) }
     var failedMessage by remember(seed) { mutableStateOf<String?>(null) }
     val syncProgress by SyncCoordinator.syncProgress.collectAsState()
@@ -2276,7 +2280,7 @@ fun VerifyCloudPrefetchPanel(
             runCatching { SyncCoordinator.loadConfig(context) }
         }
         val config = configResult.getOrElse {
-            failedMessage = context.getString(R.string.verify_prefetch_config_error)
+            failedMessage = resources.getString(R.string.verify_prefetch_config_error)
             return@LaunchedEffect
         }
         if (!config.isReadyForSync) {
@@ -2392,6 +2396,7 @@ fun QuickVerifyPanel(
     onFinish: () -> Unit
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val nfcSupported = remember { android.nfc.NfcAdapter.getDefaultAdapter(context) != null }
     val existingNumbers = remember(cards) { cards.map { cleanCardNumber(it.cardNumber) }.filter { it.isNotBlank() }.toSet() }
 
@@ -2408,7 +2413,7 @@ fun QuickVerifyPanel(
 
     var verifiedRecords by remember { mutableStateOf<List<VerifiedCardRecord>>(emptyList()) }
     var addedDuringVerification by remember { mutableStateOf(setOf<String>()) }
-    var currentMessage by remember { mutableStateOf(context.getString(R.string.verify_msg_waiting)) }
+    var currentMessage by remember { mutableStateOf(resources.getString(R.string.verify_msg_waiting)) }
     var verifyUiState by remember { mutableStateOf(VerifyUiState.WAITING) }
     var currentScannedNumber by remember { mutableStateOf("") }
     var currentScannedValid by remember { mutableStateOf("") }
@@ -2421,7 +2426,7 @@ fun QuickVerifyPanel(
             NfcScannerManager.nfcCardData.collect { (number, valid) ->
                 val cleaned = cleanCardNumber(number)
                 if (cleaned.isBlank()) {
-                    currentMessage = context.getString(R.string.verify_msg_invalid_number)
+                    currentMessage = resources.getString(R.string.verify_msg_invalid_number)
                     verifyUiState = VerifyUiState.WAITING
                     return@collect
                 }
@@ -2429,12 +2434,12 @@ fun QuickVerifyPanel(
                 currentScannedValid = valid
                 
                 verifyUiState = VerifyUiState.PARSING
-                currentMessage = context.getString(R.string.verify_msg_parsing)
+                currentMessage = resources.getString(R.string.verify_msg_parsing)
                 
                 kotlinx.coroutines.delay(1200)
                 
                 if (verifiedRecords.any { it.cardNumber == cleaned }) {
-                    currentMessage = context.getString(R.string.verify_msg_already_checked)
+                    currentMessage = resources.getString(R.string.verify_msg_already_checked)
                     verifyUiState = VerifyUiState.SUCCESS_EXIST
                     return@collect
                 }
@@ -2443,10 +2448,10 @@ fun QuickVerifyPanel(
                 verifiedRecords = verifiedRecords + VerifiedCardRecord(cleaned, valid, exists)
                 
                 if (exists) {
-                    currentMessage = context.getString(R.string.verify_msg_exists)
+                    currentMessage = resources.getString(R.string.verify_msg_exists)
                     verifyUiState = VerifyUiState.SUCCESS_EXIST
                 } else {
-                    currentMessage = context.getString(R.string.verify_msg_missing)
+                    currentMessage = resources.getString(R.string.verify_msg_missing)
                     verifyUiState = VerifyUiState.SUCCESS_MISSING
                     showMissingDialog = true
                 }
@@ -2458,14 +2463,14 @@ fun QuickVerifyPanel(
             NfcScannerManager.nfcReadingState.collect { state ->
                 if (state == "READING") {
                     verifyUiState = VerifyUiState.READING
-                    currentMessage = context.getString(R.string.verify_msg_reading)
+                    currentMessage = resources.getString(R.string.verify_msg_reading)
                 }
             }
         }
         launch {
             NfcScannerManager.nfcUnsupportedCard.collect {
                 verifyUiState = VerifyUiState.ERROR
-                currentMessage = context.getString(R.string.verify_msg_unsupported)
+                currentMessage = resources.getString(R.string.verify_msg_unsupported)
                 
                 VibrationUtils.vibratePattern(context, longArrayOf(0, 80, 80, 80))
             }
@@ -2479,7 +2484,7 @@ fun QuickVerifyPanel(
             .toSet() - addedDuringVerification
         if (newlyAdded.isNotEmpty()) {
             addedDuringVerification = addedDuringVerification + newlyAdded
-            currentMessage = context.getString(R.string.verify_msg_newly_added, newlyAdded.size)
+            currentMessage = resources.getString(R.string.verify_msg_newly_added, newlyAdded.size)
         }
     }
 
@@ -3811,6 +3816,7 @@ fun SettingsStoragePanel(
     onBack: () -> Unit
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val coroutineScope = rememberCoroutineScope()
     var refreshSeed by remember { mutableIntStateOf(0) }
     var snapshot by remember { mutableStateOf<AppStorageSnapshot?>(null) }
@@ -3833,7 +3839,7 @@ fun SettingsStoragePanel(
         }
         val config = configResult.getOrElse {
             cloudUnconfigured = false
-            cloudError = context.getString(R.string.storage_cloud_config_error)
+            cloudError = resources.getString(R.string.storage_cloud_config_error)
             cloudSizes = emptyMap()
             return@LaunchedEffect
         }
@@ -3862,7 +3868,7 @@ fun SettingsStoragePanel(
                 }
                 cloudSizes = sizes
             } catch (e: Exception) {
-                cloudError = e.message ?: context.getString(R.string.storage_cloud_unknown_error)
+                cloudError = e.message ?: resources.getString(R.string.storage_cloud_unknown_error)
                 cloudSizes = emptyMap()
             } finally {
                 isFetchingCloud = false
@@ -4090,15 +4096,15 @@ fun SettingsStoragePanel(
                                             val result = AppStorageManager.cleanupNonEssentialData(context)
                                             refreshSeed += 1
                                             val message = if (result.cleanedBytes > 0L || result.deletedFiles > 0) {
-                                                context.getString(R.string.storage_clean_done, formatStorageBytes(result.cleanedBytes))
+                                                resources.getString(R.string.storage_clean_done, formatStorageBytes(result.cleanedBytes))
                                             } else {
-                                                context.getString(R.string.storage_clean_none)
+                                                resources.getString(R.string.storage_clean_none)
                                             }
                                             Toast.makeText(context, message, Toast.LENGTH_LONG).show()
                                         } catch (e: Exception) {
                                             Toast.makeText(
                                                 context,
-                                                context.getString(R.string.storage_clean_failed, e.message ?: context.getString(R.string.common_unknown)),
+                                                resources.getString(R.string.storage_clean_failed, e.message ?: resources.getString(R.string.common_unknown)),
                                                 Toast.LENGTH_LONG
                                             ).show()
                                         } finally {
@@ -4186,11 +4192,11 @@ fun SettingsStoragePanel(
                                 AppLanguageManager.resetToSystem(context)
                                 SyncCoordinator.initLocalData(context)
                                 refreshSeed += 1
-                                Toast.makeText(context, context.getString(R.string.storage_reset_done), Toast.LENGTH_LONG).show()
+                                Toast.makeText(context, resources.getString(R.string.storage_reset_done), Toast.LENGTH_LONG).show()
                             } catch (e: Exception) {
                                 Toast.makeText(
                                     context,
-                                    context.getString(R.string.storage_reset_failed, e.message ?: context.getString(R.string.common_unknown)),
+                                    resources.getString(R.string.storage_reset_failed, e.message ?: resources.getString(R.string.common_unknown)),
                                     Toast.LENGTH_LONG
                                 ).show()
                             } finally {
@@ -5778,6 +5784,7 @@ fun SettingsPrivacyPanel(
     onBack: () -> Unit
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
 
     var hasCamera by remember { mutableStateOf(isPermissionGranted(context, Manifest.permission.CAMERA)) }
@@ -5805,7 +5812,7 @@ fun SettingsPrivacyPanel(
     ) { isGranted ->
         hasCamera = isGranted
         if (!isGranted) {
-            Toast.makeText(context, context.getString(R.string.privacy_toast_camera_denied), Toast.LENGTH_LONG).show()
+            Toast.makeText(context, resources.getString(R.string.privacy_toast_camera_denied), Toast.LENGTH_LONG).show()
         }
     }
 
@@ -5814,7 +5821,7 @@ fun SettingsPrivacyPanel(
     ) { isGranted ->
         hasNotification = isNotificationPermissionGranted(context) || isGranted
         if (!isGranted) {
-            Toast.makeText(context, context.getString(R.string.privacy_toast_notif_denied), Toast.LENGTH_LONG).show()
+            Toast.makeText(context, resources.getString(R.string.privacy_toast_notif_denied), Toast.LENGTH_LONG).show()
         }
     }
 
