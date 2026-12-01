@@ -24,7 +24,7 @@ jobs:
     permissions:
       contents: write
     if: github.repository == 'yuangy1995/card_wallet' && github.ref == 'refs/heads/main'
-    runs-on: macos-15
+    runs-on: macos-latest
     timeout-minutes: 45
     defaults:
       run:
