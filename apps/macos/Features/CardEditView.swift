@@ -1136,7 +1136,64 @@ private struct CardLevelChipPicker: View {
     }
 }
 
-/// 一体化可搜索下拉选择框：支持全部 498 家银行带 Logo 搜索与自由输入
+/// 下拉输入匹配与新建规则（与 Web 端 el-select filterable allow-create 对齐，供组件与回归测试共用）
+enum WalletSearchablePickerEntry: Hashable {
+    case create(String)
+    case option(String)
+}
+
+enum WalletSearchablePickerLogic {
+    static func normalizedInput(_ text: String, uppercase: Bool) -> String {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        return uppercase ? trimmed.uppercased() : trimmed
+    }
+
+    static func entries(
+        input: String,
+        options: [String],
+        isFiltering: Bool,
+        uppercase: Bool = false,
+        displayLabel: (String) -> String = { $0 }
+    ) -> [WalletSearchablePickerEntry] {
+        let normalized = normalizedInput(input, uppercase: uppercase)
+        let filtered: [String]
+        if isFiltering && !normalized.isEmpty {
+            filtered = options.filter { option in
+                option.localizedCaseInsensitiveContains(normalized)
+                || displayLabel(option).localizedCaseInsensitiveContains(normalized)
+            }
+        } else {
+            filtered = options
+        }
+
+        var result: [WalletSearchablePickerEntry] = []
+        let hasExactMatch = options.contains { $0.caseInsensitiveCompare(normalized) == .orderedSame }
+        if isFiltering && !normalized.isEmpty && !hasExactMatch {
+            result.append(.create(normalized))
+        }
+        result.append(contentsOf: filtered.map(WalletSearchablePickerEntry.option))
+        return result
+    }
+
+    static func committedValue(
+        entries: [WalletSearchablePickerEntry],
+        highlightedIndex: Int,
+        uppercase: Bool = false
+    ) -> String? {
+        guard !entries.isEmpty else { return nil }
+        let index = min(max(0, highlightedIndex), entries.count - 1)
+        let raw: String
+        switch entries[index] {
+        case .create(let customValue):
+            raw = customValue
+        case .option(let option):
+            raw = option
+        }
+        return normalizedInput(raw, uppercase: uppercase)
+    }
+}
+
+/// 一体化可搜索下拉选择框：聚焦即展全部选项，输入实时匹配，无匹配时直接新建（对齐 Web 端逻辑）
 private struct WalletSearchablePickerField: View {
     let title: LocalizedStringKey
     let placeholder: LocalizedStringKey
@@ -1148,140 +1205,523 @@ private struct WalletSearchablePickerField: View {
     var displayLabel: (String) -> String = { $0 }
 
     @Environment(\.walletPalette) private var palette
-    @State private var showingPopover = false
-    @State private var searchKeyword = ""
+    @Environment(\.colorScheme) private var colorScheme
+    @State private var isDropdownOpen = false
+    @State private var isFiltering = false
+    @State private var isSelectingOption = false
+    @State private var highlightedIndex = 0
+    @State private var isHoveringField = false
     @FocusState private var isInputFocused: Bool
 
-    private var filteredOptions: [String] {
-        let keyword = searchKeyword.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !keyword.isEmpty else { return options }
-        return options.filter { option in
-            option.localizedCaseInsensitiveContains(keyword)
-            || displayLabel(option).localizedCaseInsensitiveContains(keyword)
+    private var normalizedInput: String {
+        WalletSearchablePickerLogic.normalizedInput(text, uppercase: uppercase)
+    }
+
+    private var dropdownEntries: [WalletSearchablePickerEntry] {
+        WalletSearchablePickerLogic.entries(
+            input: text,
+            options: options,
+            isFiltering: isFiltering,
+            uppercase: uppercase,
+            displayLabel: displayLabel
+        )
+    }
+
+    private func selectValue(_ value: String) {
+        let normalized = WalletSearchablePickerLogic.normalizedInput(value, uppercase: uppercase)
+        isSelectingOption = true
+        text = normalized
+        isFiltering = false
+        isDropdownOpen = false
+        highlightedIndex = 0
+        DispatchQueue.main.async {
+            isSelectingOption = false
         }
+    }
+
+    private func openDropdown(resetFilter: Bool) {
+        if resetFilter {
+            isFiltering = false
+        }
+        highlightedIndex = 0
+        isDropdownOpen = true
+    }
+
+    private func moveHighlight(by delta: Int) {
+        let entries = dropdownEntries
+        guard !entries.isEmpty else { return }
+        if !isDropdownOpen {
+            openDropdown(resetFilter: false)
+            return
+        }
+        let next = (highlightedIndex + delta + entries.count) % entries.count
+        highlightedIndex = next
+    }
+
+    private func commitHighlightedOrFirst() {
+        guard let selected = WalletSearchablePickerLogic.committedValue(
+            entries: dropdownEntries,
+            highlightedIndex: highlightedIndex,
+            uppercase: uppercase
+        ) else {
+            isDropdownOpen = false
+            return
+        }
+        selectValue(selected)
     }
 
     var body: some View {
         WalletFormField(title: title) {
-            HStack(spacing: 8) {
-                if showBankLogo && !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            HStack(spacing: 6) {
+                if showBankLogo && !normalizedInput.isEmpty {
                     WalletBankLogo(bank: text, country: countryHint, width: 18, height: 18)
                         .accessibilityHidden(true)
                 }
                 TextField(title, text: Binding(
                     get: { text },
                     set: { newValue in
-                        text = uppercase ? newValue.uppercased() : newValue
+                        let formatted = uppercase ? newValue.uppercased() : newValue
+                        guard formatted != text else { return }
+                        text = formatted
+                        if !isSelectingOption {
+                            isFiltering = !formatted.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                            highlightedIndex = 0
+                            if isInputFocused {
+                                isDropdownOpen = true
+                            }
+                        }
                     }
                 ), prompt: Text(placeholder))
                     .textFieldStyle(.plain)
                     .font(.system(size: 13))
                     .focused($isInputFocused)
                     .labelsHidden()
+                    .onSubmit {
+                        if isDropdownOpen {
+                            commitHighlightedOrFirst()
+                        }
+                    }
+                    .onKeyPress(.downArrow) {
+                        moveHighlight(by: 1)
+                        return .handled
+                    }
+                    .onKeyPress(.upArrow) {
+                        moveHighlight(by: -1)
+                        return .handled
+                    }
+                    .onKeyPress(.escape) {
+                        guard isDropdownOpen else { return .ignored }
+                        isDropdownOpen = false
+                        isFiltering = false
+                        return .handled
+                    }
+
+                if !text.isEmpty && (isHoveringField || isInputFocused || isDropdownOpen) {
+                    Button {
+                        isSelectingOption = true
+                        text = ""
+                        isFiltering = false
+                        highlightedIndex = 0
+                        isInputFocused = true
+                        isDropdownOpen = true
+                        DispatchQueue.main.async { isSelectingOption = false }
+                    } label: {
+                        Image(systemName: "xmark.circle.fill")
+                            .font(.system(size: 11.5))
+                            .foregroundStyle(.secondary)
+                    }
+                    .buttonStyle(.plain)
+                    .help("清空")
+                    .accessibilityLabel("清空")
+                }
 
                 Button {
-                    searchKeyword = ""
-                    showingPopover.toggle()
+                    if isDropdownOpen {
+                        isDropdownOpen = false
+                        isFiltering = false
+                    } else {
+                        isInputFocused = true
+                        openDropdown(resetFilter: true)
+                    }
                 } label: {
-                    Image(systemName: "chevron.up.chevron.down")
+                    Image(systemName: "chevron.down")
                         .font(.system(size: 10.5, weight: .semibold))
-                        .foregroundStyle(palette.accent)
-                        .frame(width: 24, height: 24)
-                        .background(palette.selection, in: RoundedRectangle(cornerRadius: 6))
+                        .foregroundStyle(isDropdownOpen ? palette.accent : .secondary)
+                        .rotationEffect(.degrees(isDropdownOpen ? 180 : 0))
+                        .frame(width: 22, height: 22)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .help("从列表中搜索选择")
+                .help("展开或收起选项列表")
                 .accessibilityLabel(title)
             }
             .padding(.leading, 10)
             .padding(.trailing, 5)
             .frame(height: 34)
             .background(palette.background.opacity(0.6), in: RoundedRectangle(cornerRadius: 8))
-            .overlay(RoundedRectangle(cornerRadius: 8).stroke(isInputFocused || showingPopover ? palette.accent : palette.line, lineWidth: 1))
-            .popover(isPresented: $showingPopover, arrowEdge: .bottom) {
-                VStack(spacing: 0) {
-                    HStack(spacing: 7) {
-                        Image(systemName: "magnifyingglass")
-                            .font(.system(size: 12))
-                            .foregroundStyle(.secondary)
-                        TextField("输入关键词快速筛选…", text: $searchKeyword)
-                            .textFieldStyle(.plain)
-                            .font(.system(size: 12.5))
-                        if !searchKeyword.isEmpty {
-                            Button { searchKeyword = "" } label: {
-                                Image(systemName: "xmark.circle.fill")
-                                    .font(.system(size: 11))
-                                    .foregroundStyle(.secondary)
+            .overlay(RoundedRectangle(cornerRadius: 8).stroke(isInputFocused || isDropdownOpen ? palette.accent : palette.line, lineWidth: 1))
+            .contentShape(RoundedRectangle(cornerRadius: 8))
+            .onHover { isHoveringField = $0 }
+            .onChange(of: isInputFocused) { _, focused in
+                if focused {
+                    openDropdown(resetFilter: true)
+                } else {
+                    isDropdownOpen = false
+                    isFiltering = false
+                }
+            }
+            .background(
+                WalletNonActivatingDropdownAnchor(
+                    isPresented: isDropdownOpen,
+                    itemCount: dropdownEntries.count,
+                    palette: palette,
+                    colorScheme: colorScheme,
+                    onAnchorMouseDown: {
+                        // 已聚焦但之前手动收起列表时，再次点击输入框重新展开全部选项
+                        if isInputFocused && !isDropdownOpen {
+                            openDropdown(resetFilter: true)
+                        }
+                    },
+                    onDismiss: {
+                        isDropdownOpen = false
+                        isFiltering = false
+                    },
+                    content: {
+                        dropdownPanelContent
+                    }
+                )
+            )
+        }
+    }
+
+    private var dropdownPanelContent: some View {
+        let entries = dropdownEntries
+        let safeHighlight = entries.isEmpty ? -1 : min(max(0, highlightedIndex), entries.count - 1)
+
+        return ScrollViewReader { proxy in
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 2) {
+                    ForEach(Array(entries.enumerated()), id: \.element) { index, entry in
+                        let isHighlighted = index == safeHighlight
+                        switch entry {
+                        case .create(let customValue):
+                            Button {
+                                selectValue(customValue)
+                            } label: {
+                                HStack(spacing: 8) {
+                                    Image(systemName: "plus.circle.fill")
+                                        .font(.system(size: 13))
+                                        .foregroundStyle(palette.accent)
+                                    Text("新建并使用“\(customValue)”")
+                                        .font(.system(size: 12.5, weight: .semibold))
+                                        .foregroundStyle(palette.accent)
+                                        .lineLimit(1)
+                                    Spacer(minLength: 4)
+                                }
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 7)
+                                .background(
+                                    (isHighlighted ? palette.selection : palette.selection.opacity(0.6)),
+                                    in: RoundedRectangle(cornerRadius: 7)
+                                )
+                                .contentShape(RoundedRectangle(cornerRadius: 7))
                             }
                             .buttonStyle(.plain)
-                        }
-                    }
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 8)
-                    .background(palette.background.opacity(0.6), in: RoundedRectangle(cornerRadius: 8))
-                    .padding(10)
+                            .id(entry)
 
-                    palette.line.frame(height: 1)
-
-                    if filteredOptions.isEmpty {
-                        VStack(spacing: 8) {
-                            Text("没有匹配的预置项")
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                            if !searchKeyword.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                                Button("使用“\(uppercase ? searchKeyword.uppercased() : searchKeyword)”") {
-                                    text = uppercase ? searchKeyword.trimmingCharacters(in: .whitespacesAndNewlines).uppercased() : searchKeyword.trimmingCharacters(in: .whitespacesAndNewlines)
-                                    showingPopover = false
-                                }
-                                .buttonStyle(.borderedProminent)
-                                .controlSize(.small)
-                            }
-                        }
-                        .frame(maxWidth: .infinity, minHeight: 110)
-                        .padding(12)
-                    } else {
-                        ScrollView {
-                            LazyVStack(alignment: .leading, spacing: 2) {
-                                ForEach(filteredOptions, id: \.self) { option in
-                                    let isSelected = text.caseInsensitiveCompare(option) == .orderedSame
-                                    Button {
-                                        text = uppercase ? option.uppercased() : option
-                                        showingPopover = false
-                                    } label: {
-                                        HStack(spacing: 8) {
-                                            if showBankLogo {
-                                                WalletBankLogo(bank: option, country: countryHint, width: 18, height: 18)
-                                                    .accessibilityHidden(true)
-                                            }
-                                            Text(displayLabel(option))
-                                                .font(.system(size: 12.5, weight: isSelected ? .semibold : .regular))
-                                                .foregroundStyle(isSelected ? palette.accent : .primary)
-                                                .lineLimit(1)
-                                            Spacer(minLength: 4)
-                                            if isSelected {
-                                                Image(systemName: "checkmark")
-                                                    .font(.system(size: 11, weight: .semibold))
-                                                    .foregroundStyle(palette.accent)
-                                            }
-                                        }
-                                        .padding(.horizontal, 10)
-                                        .padding(.vertical, 7)
-                                        .background(isSelected ? palette.selection : .clear, in: RoundedRectangle(cornerRadius: 7))
-                                        .contentShape(RoundedRectangle(cornerRadius: 7))
+                        case .option(let option):
+                            let isSelected = text.trimmingCharacters(in: .whitespacesAndNewlines)
+                                .caseInsensitiveCompare(option) == .orderedSame
+                            Button {
+                                selectValue(option)
+                            } label: {
+                                HStack(spacing: 8) {
+                                    if showBankLogo {
+                                        WalletBankLogo(bank: option, country: countryHint, width: 18, height: 18)
+                                            .accessibilityHidden(true)
                                     }
-                                    .buttonStyle(.plain)
+                                    Text(displayLabel(option))
+                                        .font(.system(size: 12.5, weight: isSelected ? .semibold : .regular))
+                                        .foregroundStyle(isSelected ? palette.accent : .primary)
+                                        .lineLimit(1)
+                                    Spacer(minLength: 4)
+                                    if isSelected {
+                                        Image(systemName: "checkmark")
+                                            .font(.system(size: 11, weight: .semibold))
+                                            .foregroundStyle(palette.accent)
+                                    }
                                 }
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 7)
+                                .background(
+                                    (isSelected || isHighlighted) ? palette.selection : .clear,
+                                    in: RoundedRectangle(cornerRadius: 7)
+                                )
+                                .contentShape(RoundedRectangle(cornerRadius: 7))
                             }
-                            .padding(8)
-                            .walletTracklessScroll()
+                            .buttonStyle(.plain)
+                            .id(entry)
                         }
-                        .scrollContentBackground(.hidden)
-                        .frame(height: 240)
                     }
                 }
-                .frame(width: 280)
-                .background(palette.surface)
+                .padding(6)
+                .walletTracklessScroll()
             }
+            .scrollContentBackground(.hidden)
+            .onChange(of: highlightedIndex) { _, newValue in
+                if entries.indices.contains(newValue) {
+                    proxy.scrollTo(entries[newValue], anchor: .center)
+                }
+            }
+        }
+        .background(palette.surface, in: RoundedRectangle(cornerRadius: 10))
+        .overlay(RoundedRectangle(cornerRadius: 10).stroke(palette.line, lineWidth: 1))
+        .environment(\.walletPalette, palette)
+        .environment(\.colorScheme, colorScheme)
+    }
+}
+
+/// 支持非激活面板单次点击即触发 SwiftUI 按钮的 HostingView
+private final class FirstMouseHostingView<Content: View>: NSHostingView<Content> {
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+}
+
+/// 不抢占键盘焦点的悬浮下拉面板（确保主输入框持续输入的同时流畅浏览和点选列表）
+private final class WalletNonActivatingDropdownPanel: NSPanel {
+    override var canBecomeKey: Bool { false }
+    override var canBecomeMain: Bool { false }
+
+    init() {
+        super.init(
+            contentRect: .zero,
+            styleMask: [.borderless, .nonactivatingPanel],
+            backing: .buffered,
+            defer: true
+        )
+        isOpaque = false
+        backgroundColor = .clear
+        hasShadow = true
+        level = .popUpMenu
+        collectionBehavior = [.transient, .ignoresCycle]
+        hidesOnDeactivate = true
+    }
+}
+
+/// 将非抢焦点下拉面板锚定在输入框正下方（底部空间不足时自动翻至上方）
+private struct WalletNonActivatingDropdownAnchor<PanelContent: View>: NSViewRepresentable {
+    let isPresented: Bool
+    let itemCount: Int
+    let palette: WalletPalette
+    let colorScheme: ColorScheme
+    let onAnchorMouseDown: () -> Void
+    let onDismiss: () -> Void
+    @ViewBuilder let content: () -> PanelContent
+
+    func makeCoordinator() -> Coordinator {
+        Coordinator(onAnchorMouseDown: onAnchorMouseDown, onDismiss: onDismiss)
+    }
+
+    func makeNSView(context: Context) -> NSView {
+        let view = NSView(frame: .zero)
+        context.coordinator.anchorView = view
+        return view
+    }
+
+    func updateNSView(_ nsView: NSView, context: Context) {
+        context.coordinator.anchorView = nsView
+        context.coordinator.onAnchorMouseDown = onAnchorMouseDown
+        context.coordinator.onDismiss = onDismiss
+
+        if isPresented && itemCount > 0 {
+            context.coordinator.showOrUpdate(
+                content: content(),
+                itemCount: itemCount,
+                colorScheme: colorScheme
+            )
+        } else {
+            context.coordinator.hide()
+        }
+    }
+
+    static func dismantleNSView(_ nsView: NSView, coordinator: Coordinator) {
+        coordinator.teardown()
+    }
+
+    final class Coordinator {
+        weak var anchorView: NSView?
+        var onAnchorMouseDown: () -> Void
+        var onDismiss: () -> Void
+
+        private var panel: WalletNonActivatingDropdownPanel?
+        private var hostingView: FirstMouseHostingView<PanelContent>?
+        private var localClickMonitor: Any?
+        private var windowObservers: [NSObjectProtocol] = []
+        private var currentItemCount: Int = 0
+
+        init(onAnchorMouseDown: @escaping () -> Void, onDismiss: @escaping () -> Void) {
+            self.onAnchorMouseDown = onAnchorMouseDown
+            self.onDismiss = onDismiss
+        }
+
+        deinit {
+            teardown()
+        }
+
+        func showOrUpdate(content: PanelContent, itemCount: Int, colorScheme: ColorScheme) {
+            guard let anchorView, let parentWindow = anchorView.window else { return }
+            currentItemCount = itemCount
+
+            let panel = self.panel ?? WalletNonActivatingDropdownPanel()
+            self.panel = panel
+            panel.appearance = NSAppearance(named: colorScheme == .dark ? .darkAqua : .aqua)
+
+            if let hostingView {
+                hostingView.rootView = content
+            } else {
+                let hosting = FirstMouseHostingView(rootView: content)
+                hosting.translatesAutoresizingMaskIntoConstraints = true
+                panel.contentView = hosting
+                self.hostingView = hosting
+            }
+
+            repositionPanel(panel, relativeTo: anchorView, in: parentWindow, itemCount: itemCount)
+
+            if panel.parent !== parentWindow {
+                panel.parent?.removeChildWindow(panel)
+                parentWindow.addChildWindow(panel, ordered: .above)
+            }
+            if !panel.isVisible {
+                panel.orderFront(nil)
+            }
+
+            installMonitorsIfNeeded(parentWindow: parentWindow)
+        }
+
+        func hide() {
+            if let panel {
+                panel.parent?.removeChildWindow(panel)
+                panel.orderOut(nil)
+            }
+            removeWindowObservers()
+            installAnchorClickMonitorIfNeeded()
+        }
+
+        func teardown() {
+            hide()
+            if let monitor = localClickMonitor {
+                NSEvent.removeMonitor(monitor)
+                localClickMonitor = nil
+            }
+            hostingView = nil
+            panel = nil
+        }
+
+        private func repositionPanel(
+            _ panel: NSPanel,
+            relativeTo anchorView: NSView,
+            in parentWindow: NSWindow,
+            itemCount: Int
+        ) {
+            let anchorInWindow = anchorView.convert(anchorView.bounds, to: nil)
+            let anchorOnScreen = parentWindow.convertToScreen(anchorInWindow)
+            let panelWidth = max(anchorOnScreen.width, 240)
+            let desiredHeight = min(CGFloat(itemCount) * 32 + 14, 256)
+            let gap: CGFloat = 4
+
+            let visibleFrame = parentWindow.screen?.visibleFrame ?? NSScreen.main?.visibleFrame
+            let availableBelow = visibleFrame.map { anchorOnScreen.minY - gap - $0.minY } ?? desiredHeight
+            let availableAbove = visibleFrame.map { $0.maxY - (anchorOnScreen.maxY + gap) } ?? desiredHeight
+
+            let originY: CGFloat
+            let finalHeight: CGFloat
+            if availableBelow >= desiredHeight || availableBelow >= availableAbove {
+                finalHeight = max(46, min(desiredHeight, availableBelow))
+                originY = anchorOnScreen.minY - gap - finalHeight
+            } else {
+                finalHeight = max(46, min(desiredHeight, availableAbove))
+                originY = anchorOnScreen.maxY + gap
+            }
+
+            var originX = anchorOnScreen.minX
+            if let visibleFrame {
+                originX = min(max(originX, visibleFrame.minX + 8), visibleFrame.maxX - panelWidth - 8)
+            }
+
+            let frame = NSRect(x: originX, y: originY, width: panelWidth, height: finalHeight)
+            panel.setFrame(frame, display: true)
+            hostingView?.frame = NSRect(origin: .zero, size: frame.size)
+        }
+
+        private func installMonitorsIfNeeded(parentWindow: NSWindow) {
+            installAnchorClickMonitorIfNeeded()
+            guard windowObservers.isEmpty else { return }
+            let center = NotificationCenter.default
+            let moveObserver = center.addObserver(
+                forName: NSWindow.didMoveNotification,
+                object: parentWindow,
+                queue: .main
+            ) { [weak self] _ in
+                guard let self, let panel = self.panel, panel.isVisible,
+                      let anchorView = self.anchorView, let parent = anchorView.window else { return }
+                self.repositionPanel(panel, relativeTo: anchorView, in: parent, itemCount: self.currentItemCount)
+            }
+            let resizeObserver = center.addObserver(
+                forName: NSWindow.didResizeNotification,
+                object: parentWindow,
+                queue: .main
+            ) { [weak self] _ in
+                guard let self, let panel = self.panel, panel.isVisible,
+                      let anchorView = self.anchorView, let parent = anchorView.window else { return }
+                self.repositionPanel(panel, relativeTo: anchorView, in: parent, itemCount: self.currentItemCount)
+            }
+            let resignObserver = center.addObserver(
+                forName: NSWindow.didResignKeyNotification,
+                object: parentWindow,
+                queue: .main
+            ) { [weak self] _ in
+                self?.onDismiss()
+            }
+            windowObservers = [moveObserver, resizeObserver, resignObserver]
+        }
+
+        private func installAnchorClickMonitorIfNeeded() {
+            guard localClickMonitor == nil else { return }
+            localClickMonitor = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown, .scrollWheel]) { [weak self] event in
+                guard let self else { return event }
+                if let panel = self.panel, panel.isVisible {
+                    if event.window === panel {
+                        return event
+                    }
+                    if event.type == .scrollWheel {
+                        DispatchQueue.main.async { self.onDismiss() }
+                        return event
+                    }
+                    if let anchorView = self.anchorView,
+                       event.window === anchorView.window {
+                        let localPoint = anchorView.convert(event.locationInWindow, from: nil)
+                        if anchorView.bounds.contains(localPoint) {
+                            return event
+                        }
+                    }
+                    DispatchQueue.main.async { self.onDismiss() }
+                } else if event.type == .leftMouseDown,
+                          let anchorView = self.anchorView,
+                          event.window === anchorView.window {
+                    let localPoint = anchorView.convert(event.locationInWindow, from: nil)
+                    // 仅点击输入框文本区域时重新展开（排除右侧切换按钮区域）
+                    if localPoint.x >= 0 && localPoint.x < anchorView.bounds.width - 30 &&
+                       anchorView.bounds.contains(localPoint) {
+                        DispatchQueue.main.async { self.onAnchorMouseDown() }
+                    }
+                }
+                return event
+            }
+        }
+
+        private func removeWindowObservers() {
+            let center = NotificationCenter.default
+            windowObservers.forEach { center.removeObserver($0) }
+            windowObservers = []
         }
     }
 }

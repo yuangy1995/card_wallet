@@ -169,6 +169,82 @@ class WalletUiTest {
         capture("wallet-large-text")
     }
 
+    @Test fun referenceDropdownShowsAllOnFocusFiltersAndCreatesCustomValue() {
+        var latestCountry = "中国"
+        var latestCurrency = ""
+        compose.setContent {
+            CreditCardTheme(false) {
+                var country by remember { mutableStateOf("中国") }
+                var currency by remember { mutableStateOf("") }
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    ReferenceDropdownField(
+                        value = country,
+                        onValueChange = {
+                            country = it
+                            latestCountry = it
+                        },
+                        label = "国家/地区 *",
+                        options = listOf("中国", "美国", "新加坡"),
+                        isDark = false,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    ReferenceDropdownField(
+                        value = currency,
+                        onValueChange = {
+                            currency = it
+                            latestCurrency = it
+                        },
+                        label = "币种",
+                        options = listOf("CNY", "USD", "HKD"),
+                        isDark = false,
+                        uppercase = true,
+                        optionLabel = { code ->
+                            when (code) {
+                                "CNY" -> "CNY · 人民币"
+                                "HKD" -> "HKD · 港元"
+                                else -> code
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            }
+        }
+
+        // 未聚焦时不展开选项
+        compose.onNodeWithText("新加坡").assertDoesNotExist()
+
+        // 点击已有值的输入框聚焦后，直接展示所有预设选项且不出现新建项
+        val countryField = compose.onAllNodes(hasSetTextAction())[0]
+        countryField.performClick()
+        compose.onNodeWithText("美国").assertIsDisplayed()
+        compose.onNodeWithText("新加坡").assertIsDisplayed()
+        compose.onNodeWithText("新建并使用“中国”").assertDoesNotExist()
+
+        // 输入部分关键词时实时匹配并顶部提示新建
+        countryField.performTextReplacement("新加")
+        compose.onNodeWithText("新建并使用“新加”").assertIsDisplayed()
+        compose.onNodeWithText("新加坡").assertIsDisplayed()
+        compose.onNodeWithText("美国").assertDoesNotExist()
+
+        // 输入不存在的值时显示新建项，点击后直接填入并收起列表
+        countryField.performTextReplacement("火星银行")
+        compose.onNodeWithText("新建并使用“火星银行”").assertIsDisplayed().performClick()
+        compose.runOnIdle { assertEquals("火星银行", latestCountry) }
+        compose.onNodeWithText("新建并使用“火星银行”").assertDoesNotExist()
+
+        // 币种模式：聚焦展示全部，输入小写自动大写并按显示名/代码匹配选中
+        val currencyField = compose.onAllNodes(hasSetTextAction())[1]
+        currencyField.performClick()
+        compose.onNodeWithText("CNY · 人民币").assertIsDisplayed()
+        currencyField.performTextReplacement("hk")
+        compose.onNodeWithText("HKD · 港元").assertIsDisplayed().performClick()
+        compose.runOnIdle { assertEquals("HKD", latestCurrency) }
+    }
+
     private fun capture(name: String) {
         compose.runOnIdle {
             val view = compose.activity.window.decorView

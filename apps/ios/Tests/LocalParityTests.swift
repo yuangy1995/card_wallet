@@ -214,3 +214,40 @@ final class CardFutureFieldsTests: XCTestCase {
         XCTAssertEqual(decoded.card?.cardImages, card.cardImages)
     }
 }
+
+final class EditableOptionLogicTests: XCTestCase {
+    func testShowsFullOptionsOnFocusFiltersOnTypingAndAllowsCreatingNewValues() {
+        let manyBanks = (1...60).map { "示例银行\($0)" } + ["招商银行", "中信银行"]
+        // 聚焦未输入筛选词时直接返回全部选项（不再截断为前 40 项），且不显示新建项
+        let initial = WalletEditableOptionLogic.filteredOptions(input: "招商银行", options: manyBanks, isFiltering: false)
+        XCTAssertEqual(initial.count, manyBanks.count)
+        XCTAssertFalse(WalletEditableOptionLogic.canCreateCustom(input: "招商银行", options: manyBanks, isFiltering: false))
+
+        // 实时输入匹配
+        let matched = WalletEditableOptionLogic.filteredOptions(input: "招商", options: manyBanks, isFiltering: true)
+        XCTAssertEqual(matched, ["招商银行"])
+        XCTAssertTrue(WalletEditableOptionLogic.canCreateCustom(input: "招商", options: manyBanks, isFiltering: true))
+
+        // 输入不存在的值时新建并可直接提交
+        let unknown = WalletEditableOptionLogic.filteredOptions(input: "  新锐银行  ", options: manyBanks, isFiltering: true)
+        XCTAssertTrue(unknown.isEmpty)
+        XCTAssertTrue(WalletEditableOptionLogic.canCreateCustom(input: "  新锐银行  ", options: manyBanks, isFiltering: true))
+        XCTAssertEqual(
+            WalletEditableOptionLogic.committedValue(input: "  新锐银行  ", options: manyBanks, isFiltering: true),
+            "新锐银行"
+        )
+
+        // 币种大小写不敏感精确匹配时不重复新建，并支持按展示名称搜索
+        let currencies = ["CNY", "USD", "HKD"]
+        let labels: (String) -> String = { $0 == "HKD" ? "HKD · 港元" : $0 }
+        XCTAssertFalse(WalletEditableOptionLogic.canCreateCustom(input: "hkd", options: currencies, isFiltering: true, uppercase: true))
+        XCTAssertEqual(
+            WalletEditableOptionLogic.committedValue(input: "hkd", options: currencies, isFiltering: true, uppercase: true, displayLabel: labels),
+            "HKD"
+        )
+        XCTAssertEqual(
+            WalletEditableOptionLogic.filteredOptions(input: "港元", options: currencies, isFiltering: true, uppercase: true, displayLabel: labels),
+            ["HKD"]
+        )
+    }
+}

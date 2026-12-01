@@ -402,7 +402,7 @@
     <string name="form_photo_launch_err">Could not start camera capture</string>
     <string name="form_photo_no_camera">No camera app found</string>
     <string name="form_dropdown_show_options">Show matching options</string>
-    <string name="form_dropdown_use_custom">Use “%1$s”</string>
+    <string name="form_dropdown_use_custom">Create and use “%1$s”</string>
     <string name="form_media_take_photo">Camera</string>
     <string name="form_media_gallery">Gallery</string>
     <string name="form_media_empty">No card photos yet. Card crops captured by camera scanning will also appear here.</string>

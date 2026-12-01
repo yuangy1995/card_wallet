@@ -458,9 +458,10 @@ struct CardEditView: View {
             EditableOptionField(
                 title: "发卡国家",
                 systemImage: "globe",
-                placeholder: "可输入或选择",
+                placeholder: "搜索或输入国家/地区",
                 text: $country,
-                options: countryOptions
+                options: countryOptions,
+                allowClearing: true
             )
             .onChange(of: country) { _, _ in
                 checkExistingSharedLimit()
@@ -469,9 +470,12 @@ struct CardEditView: View {
             EditableOptionField(
                 title: "发卡行",
                 systemImage: "building.columns.fill",
-                placeholder: "可输入或选择",
+                placeholder: "搜索或输入银行名称",
                 text: $bank,
-                options: bankOptions
+                options: bankOptions,
+                allowClearing: true,
+                showBankLogo: true,
+                countryHint: country
             )
             .onChange(of: bank) { _, _ in
                 checkExistingSharedLimit()
@@ -1405,6 +1409,63 @@ private struct CardLevelPickerField: View {
     }
 }
 
+/// 下拉输入匹配与新建规则（与 Web 端 el-select filterable allow-create 对齐，供组件与回归测试共用）
+enum WalletEditableOptionLogic {
+    static func normalizedInput(_ text: String, uppercase: Bool) -> String {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        return uppercase ? trimmed.uppercased() : trimmed
+    }
+
+    static func filteredOptions(
+        input: String,
+        options: [String],
+        isFiltering: Bool,
+        uppercase: Bool = false,
+        displayLabel: (String) -> String = { $0 }
+    ) -> [String] {
+        let normalized = normalizedInput(input, uppercase: uppercase)
+        guard isFiltering, !normalized.isEmpty else { return options }
+        return options.filter { option in
+            option.localizedCaseInsensitiveContains(normalized) ||
+                displayLabel(option).localizedCaseInsensitiveContains(normalized)
+        }
+    }
+
+    static func canCreateCustom(
+        input: String,
+        options: [String],
+        isFiltering: Bool,
+        uppercase: Bool = false
+    ) -> Bool {
+        let normalized = normalizedInput(input, uppercase: uppercase)
+        return isFiltering &&
+            !normalized.isEmpty &&
+            !options.contains { $0.caseInsensitiveCompare(normalized) == .orderedSame }
+    }
+
+    static func committedValue(
+        input: String,
+        options: [String],
+        isFiltering: Bool,
+        uppercase: Bool = false,
+        displayLabel: (String) -> String = { $0 }
+    ) -> String? {
+        let normalized = normalizedInput(input, uppercase: uppercase)
+        if canCreateCustom(input: input, options: options, isFiltering: isFiltering, uppercase: uppercase) {
+            return normalized
+        }
+        let matches = filteredOptions(
+            input: input,
+            options: options,
+            isFiltering: isFiltering,
+            uppercase: uppercase,
+            displayLabel: displayLabel
+        )
+        return matches.first.map { normalizedInput($0, uppercase: uppercase) }
+    }
+}
+
+/// 一体化可搜索选项输入框：点击聚焦即展示全部选项，输入实时匹配，无匹配直接新建（对齐 Web 端逻辑）
 private struct EditableOptionField: View {
     let title: String
     let systemImage: String
@@ -1413,77 +1474,210 @@ private struct EditableOptionField: View {
     let options: [String]
     var uppercase = false
     var allowClearing = false
+    var showBankLogo = false
+    var countryHint = ""
     var displayLabel: (String) -> String = { $0 }
 
+    @State private var isExpanded = false
+    @State private var isFiltering = false
+    @State private var isSelectingOption = false
+    @FocusState private var isFocused: Bool
+
+    private var normalizedInput: String {
+        WalletEditableOptionLogic.normalizedInput(text, uppercase: uppercase)
+    }
+
     private var filteredOptions: [String] {
-        let keyword = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !keyword.isEmpty else { return options }
-        return options.filter { option in
-            option.localizedCaseInsensitiveContains(keyword) ||
-                displayLabel(option).localizedCaseInsensitiveContains(keyword)
+        WalletEditableOptionLogic.filteredOptions(
+            input: text,
+            options: options,
+            isFiltering: isFiltering,
+            uppercase: uppercase,
+            displayLabel: displayLabel
+        )
+    }
+
+    private var canCreateCustom: Bool {
+        WalletEditableOptionLogic.canCreateCustom(
+            input: text,
+            options: options,
+            isFiltering: isFiltering,
+            uppercase: uppercase
+        )
+    }
+
+    private func selectValue(_ value: String) {
+        isSelectingOption = true
+        text = WalletEditableOptionLogic.normalizedInput(value, uppercase: uppercase)
+        isFiltering = false
+        isExpanded = false
+        isFocused = false
+        DispatchQueue.main.async {
+            isSelectingOption = false
         }
     }
 
-    private var visibleSuggestions: [String] {
-        let keyword = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !keyword.isEmpty else { return [] }
-        return Array(filteredOptions.filter { $0 != text }.prefix(8))
+    private func commitFirstOrCustom() {
+        if let value = WalletEditableOptionLogic.committedValue(
+            input: text,
+            options: options,
+            isFiltering: isFiltering,
+            uppercase: uppercase,
+            displayLabel: displayLabel
+        ) {
+            selectValue(value)
+        } else {
+            isExpanded = false
+            isFocused = false
+        }
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 10) {
+            HStack(spacing: 8) {
                 Label(title, systemImage: systemImage)
+                if showBankLogo && !normalizedInput.isEmpty {
+                    WalletBankLogo(bank: text, country: countryHint, width: 18, height: 18)
+                        .accessibilityHidden(true)
+                }
                 TextField(placeholder, text: Binding(
                     get: { text },
                     set: { newValue in
-                        text = uppercase ? newValue.uppercased() : newValue
-                    }
-                ))
-                .autocorrectionDisabled()
-                .textInputAutocapitalization(uppercase ? .characters : .never)
-                .multilineTextAlignment(.trailing)
-
-                Menu {
-                    if allowClearing {
-                        Button("清空") { text = "" }
-                        Divider()
-                    }
-                    if filteredOptions.isEmpty {
-                        Text("没有匹配项，可直接保存当前输入")
-                    } else {
-                        ForEach(Array(filteredOptions.prefix(40)), id: \.self) { option in
-                            Button(displayLabel(option)) {
-                                text = option
+                        let formatted = uppercase ? newValue.uppercased() : newValue
+                        guard formatted != text else { return }
+                        text = formatted
+                        if !isSelectingOption {
+                            isFiltering = !formatted.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                            if isFocused {
+                                isExpanded = true
                             }
                         }
                     }
+                ))
+                .focused($isFocused)
+                .autocorrectionDisabled()
+                .textInputAutocapitalization(uppercase ? .characters : .never)
+                .multilineTextAlignment(.trailing)
+                .submitLabel(.done)
+                .onSubmit {
+                    if isExpanded {
+                        commitFirstOrCustom()
+                    }
+                }
+
+                if allowClearing && !text.isEmpty && (isFocused || isExpanded) {
+                    Button {
+                        isSelectingOption = true
+                        text = ""
+                        isFiltering = false
+                        isFocused = true
+                        isExpanded = true
+                        DispatchQueue.main.async { isSelectingOption = false }
+                    } label: {
+                        Image(systemName: "xmark.circle.fill")
+                            .font(.system(size: 14))
+                            .foregroundStyle(.secondary)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("清空")
+                }
+
+                Button {
+                    withAnimation(.easeInOut(duration: 0.18)) {
+                        if isExpanded {
+                            isExpanded = false
+                            isFiltering = false
+                        } else {
+                            isFiltering = false
+                            isExpanded = true
+                            isFocused = true
+                        }
+                    }
                 } label: {
-                    Image(systemName: "chevron.down.circle")
-                        .foregroundColor(.secondary)
+                    Image(systemName: "chevron.down")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(isExpanded ? Color.blue : .secondary)
+                        .rotationEffect(.degrees(isExpanded ? 180 : 0))
+                        .frame(width: 24, height: 24)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(isExpanded ? "收起选项" : "展开选项")
+            }
+            .onChange(of: isFocused) { _, focused in
+                withAnimation(.easeInOut(duration: 0.18)) {
+                    if focused {
+                        isFiltering = false
+                        isExpanded = true
+                    } else {
+                        isExpanded = false
+                        isFiltering = false
+                    }
                 }
             }
 
-            if !visibleSuggestions.isEmpty {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 8) {
-                        ForEach(visibleSuggestions, id: \.self) { option in
+            if isExpanded {
+                let rowCount = filteredOptions.count + (canCreateCustom ? 1 : 0)
+                let panelHeight = min(CGFloat(max(rowCount, 1)) * 40 + 8, 220)
+
+                ScrollView {
+                    LazyVStack(alignment: .leading, spacing: 2) {
+                        if canCreateCustom {
                             Button {
-                                text = option
+                                selectValue(normalizedInput)
                             } label: {
-                                Text(displayLabel(option))
-                                    .font(.caption.weight(.semibold))
-                                    .foregroundStyle(Color.blue)
-                                    .lineLimit(1)
-                                    .padding(.horizontal, 10)
-                                    .padding(.vertical, 6)
-                                    .background(Color.blue.opacity(0.12), in: Capsule())
+                                HStack(spacing: 8) {
+                                    Image(systemName: "plus.circle.fill")
+                                        .font(.system(size: 14))
+                                        .foregroundStyle(Color.blue)
+                                    Text("新建并使用“\(normalizedInput)”")
+                                        .font(.subheadline.weight(.semibold))
+                                        .foregroundStyle(Color.blue)
+                                        .lineLimit(1)
+                                    Spacer(minLength: 4)
+                                }
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 9)
+                                .background(Color.blue.opacity(0.1), in: RoundedRectangle(cornerRadius: 8))
+                                .contentShape(RoundedRectangle(cornerRadius: 8))
+                            }
+                            .buttonStyle(.plain)
+                        }
+
+                        ForEach(filteredOptions, id: \.self) { option in
+                            let isSelected = normalizedInput.caseInsensitiveCompare(option) == .orderedSame
+                            Button {
+                                selectValue(option)
+                            } label: {
+                                HStack(spacing: 8) {
+                                    if showBankLogo {
+                                        WalletBankLogo(bank: option, country: countryHint, width: 20, height: 20)
+                                            .accessibilityHidden(true)
+                                    }
+                                    Text(displayLabel(option))
+                                        .font(.subheadline.weight(isSelected ? .semibold : .regular))
+                                        .foregroundStyle(isSelected ? Color.blue : .primary)
+                                        .lineLimit(1)
+                                    Spacer(minLength: 4)
+                                    if isSelected {
+                                        Image(systemName: "checkmark")
+                                            .font(.caption.weight(.semibold))
+                                            .foregroundStyle(Color.blue)
+                                    }
+                                }
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 9)
+                                .background(isSelected ? Color.blue.opacity(0.1) : Color.clear, in: RoundedRectangle(cornerRadius: 8))
+                                .contentShape(RoundedRectangle(cornerRadius: 8))
                             }
                             .buttonStyle(.plain)
                         }
                     }
-                    .padding(.leading, 31)
+                    .padding(4)
                 }
+                .frame(height: panelHeight)
+                .background(Color(.tertiarySystemFill).opacity(0.55), in: RoundedRectangle(cornerRadius: 10))
+                .transition(.opacity.combined(with: .move(edge: .top)))
             }
         }
     }

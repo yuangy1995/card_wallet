@@ -238,4 +238,48 @@ final class WalletPresentationTests: XCTestCase {
         XCTAssertEqual(CardImageView.byteCount(CardImageAsset(data: "AQ==")), 1)
         XCTAssertEqual(CardImageView.byteCount(CardImageAsset(data: "AQI=")), 2)
     }
+
+    func testSearchablePickerShowsAllOnFocusFiltersOnTypingAndCreatesUnknownValue() {
+        let countries = ["中国", "美国", "新加坡"]
+        // 聚焦但尚未开始输入筛选时，即使已有旧值也展示全部预置项，且不出现新建项
+        let initial = WalletSearchablePickerLogic.entries(input: "中国", options: countries, isFiltering: false)
+        XCTAssertEqual(initial, countries.map(WalletSearchablePickerEntry.option))
+
+        // 输入部分关键词时，顶部出现新建项，下方展示实时匹配项
+        let partial = WalletSearchablePickerLogic.entries(input: "新加", options: countries, isFiltering: true)
+        XCTAssertEqual(partial, [.create("新加"), .option("新加坡")])
+
+        // 输入不存在的值时，仅展示新建项，回车提交直接确认该新值
+        let created = WalletSearchablePickerLogic.entries(input: "  火星银行  ", options: countries, isFiltering: true)
+        XCTAssertEqual(created, [.create("火星银行")])
+        XCTAssertEqual(WalletSearchablePickerLogic.committedValue(entries: created, highlightedIndex: 0), "火星银行")
+
+        // 币种大小写不敏感精确匹配及按展示文案筛选时不重复生成新建项
+        let currencies = ["CNY", "USD", "HKD"]
+        let labels: (String) -> String = { code in
+            switch code {
+            case "CNY": return "CNY · 人民币"
+            case "HKD": return "HKD · 港元"
+            default: return code
+            }
+        }
+        let exact = WalletSearchablePickerLogic.entries(
+            input: "cny",
+            options: currencies,
+            isFiltering: true,
+            uppercase: true,
+            displayLabel: labels
+        )
+        XCTAssertEqual(exact, [.option("CNY")])
+        XCTAssertEqual(WalletSearchablePickerLogic.committedValue(entries: exact, highlightedIndex: 0, uppercase: true), "CNY")
+
+        let byDisplayName = WalletSearchablePickerLogic.entries(
+            input: "港元",
+            options: currencies,
+            isFiltering: true,
+            uppercase: true,
+            displayLabel: labels
+        )
+        XCTAssertEqual(byDisplayName, [.create("港元"), .option("HKD")])
+    }
 }

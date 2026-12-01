@@ -39,6 +39,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -55,6 +56,7 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.outlined.CalendarToday
 import androidx.compose.material.icons.outlined.PhotoCamera
+import androidx.compose.material.icons.rounded.AddCircleOutline
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Clear
 import androidx.compose.material.icons.rounded.ExpandLess
@@ -84,11 +86,18 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
@@ -96,6 +105,7 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -1824,6 +1834,271 @@ fun ReferenceDropdownField(
     optionLabel: (String) -> String = { it },
     leadingContent: (@Composable (String) -> Unit)? = null,
 ) {
+    // 可搜索输入并支持新建的字段（国家/地区、发卡银行、币种）：对齐 Web 端逻辑，聚焦直接展示所有选项并实时匹配，无匹配时新建
+    if (allowCustomValue && !readOnly) {
+        val focusManager = LocalFocusManager.current
+        val focusRequester = remember { FocusRequester() }
+        var isFocused by remember { mutableStateOf(false) }
+        var expanded by remember { mutableStateOf(false) }
+        var isFiltering by remember { mutableStateOf(false) }
+
+        val normalizedInput = remember(value, uppercase) {
+            val trimmed = value.trim()
+            if (uppercase) trimmed.uppercase(Locale.ROOT) else trimmed
+        }
+        val filteredOptions = remember(value, isFiltering, options, optionLabel) {
+            val keyword = value.trim()
+            if (!isFiltering || keyword.isEmpty()) options
+            else options.filter { option ->
+                option.contains(keyword, ignoreCase = true) ||
+                    optionLabel(option).contains(keyword, ignoreCase = true)
+            }
+        }
+        val canCreateCustom = remember(isFiltering, normalizedInput, options, uppercase) {
+            isFiltering &&
+                normalizedInput.isNotEmpty() &&
+                options.none { it.equals(normalizedInput, ignoreCase = true) }
+        }
+        val arrowRotation by animateFloatAsState(
+            targetValue = if (expanded) 180f else 0f,
+            label = "dropdownArrowRotation"
+        )
+        // 阻止内部选项列表滑动穿透到外层表单 ScrollView
+        val innerScrollConnection = remember {
+            object : NestedScrollConnection {
+                override fun onPostScroll(
+                    consumed: Offset,
+                    available: Offset,
+                    source: NestedScrollSource
+                ): Offset = Offset(0f, available.y)
+            }
+        }
+
+        val fieldDisplayValue = if (isFocused || expanded || value.isBlank()) value else optionLabel(value)
+
+        Column(
+            modifier = modifier,
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            OutlinedTextField(
+                value = fieldDisplayValue,
+                onValueChange = { input ->
+                    val formatted = if (uppercase) input.uppercase(Locale.ROOT) else input
+                    onValueChange(formatted)
+                    isFiltering = formatted.trim().isNotEmpty()
+                    expanded = true
+                },
+                label = { Text(label) },
+                singleLine = true,
+                leadingIcon = if (leadingContent != null && value.isNotBlank()) {
+                    {
+                        Box(modifier = Modifier.padding(start = 6.dp), contentAlignment = Alignment.Center) {
+                            leadingContent(value)
+                        }
+                    }
+                } else null,
+                trailingIcon = {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (value.isNotEmpty() && (isFocused || expanded)) {
+                            IconButton(
+                                onClick = {
+                                    onValueChange("")
+                                    isFiltering = false
+                                    expanded = true
+                                    focusRequester.requestFocus()
+                                },
+                                modifier = Modifier.size(32.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Clear,
+                                    contentDescription = stringResource(R.string.common_clear),
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            }
+                        }
+                        IconButton(
+                            onClick = {
+                                if (expanded) {
+                                    expanded = false
+                                    isFiltering = false
+                                } else {
+                                    isFiltering = false
+                                    expanded = true
+                                    focusRequester.requestFocus()
+                                }
+                            },
+                            modifier = Modifier.size(36.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.KeyboardArrowDown,
+                                contentDescription = stringResource(R.string.form_dropdown_show_options),
+                                tint = if (expanded) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.rotate(arrowRotation)
+                            )
+                        }
+                    }
+                },
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(
+                    onDone = {
+                        if (expanded) {
+                            if (canCreateCustom) {
+                                onValueChange(normalizedInput)
+                            } else if (isFiltering && filteredOptions.isNotEmpty()) {
+                                onValueChange(filteredOptions.first())
+                            } else if (normalizedInput.isNotEmpty()) {
+                                onValueChange(normalizedInput)
+                            }
+                        }
+                        expanded = false
+                        isFiltering = false
+                        focusManager.clearFocus()
+                    }
+                ),
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .focusRequester(focusRequester)
+                    .onFocusChanged { state ->
+                        val wasFocused = isFocused
+                        isFocused = state.isFocused
+                        if (state.isFocused && !wasFocused) {
+                            isFiltering = false
+                            expanded = true
+                        } else if (!state.isFocused && wasFocused) {
+                            expanded = false
+                            isFiltering = false
+                        }
+                    }
+            )
+
+            AnimatedVisibility(
+                visible = expanded && (canCreateCustom || filteredOptions.isNotEmpty()),
+                enter = fadeIn() + expandVertically(),
+                exit = fadeOut() + shrinkVertically()
+            ) {
+                val totalRows = filteredOptions.size + if (canCreateCustom) 1 else 0
+                val listHeight = (totalRows.coerceAtLeast(1) * 52).coerceAtMost(236).dp
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    shadowElevation = if (isDark) 2.dp else 4.dp,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    LazyColumn(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(listHeight)
+                            .nestedScroll(innerScrollConnection),
+                        contentPadding = PaddingValues(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        if (canCreateCustom) {
+                            item(key = "custom") {
+                                Surface(
+                                    onClick = {
+                                        onValueChange(normalizedInput)
+                                        expanded = false
+                                        isFiltering = false
+                                        focusManager.clearFocus()
+                                    },
+                                    shape = RoundedCornerShape(10.dp),
+                                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
+                                ) {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 12.dp, vertical = 11.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.AddCircleOutline,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                        Text(
+                                            text = stringResource(R.string.form_dropdown_use_custom, normalizedInput),
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                            maxLines = 1,
+                                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                                        )
+                                    }
+                                }
+                            }
+                        }
+
+                        items(filteredOptions, key = { it }) { option ->
+                            val isSelected = option.equals(normalizedInput, ignoreCase = true)
+                            Surface(
+                                onClick = {
+                                    onValueChange(option)
+                                    expanded = false
+                                    isFiltering = false
+                                    focusManager.clearFocus()
+                                },
+                                shape = RoundedCornerShape(10.dp),
+                                color = if (isSelected) MaterialTheme.colorScheme.surfaceVariant else Color.Transparent
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    if (leadingContent != null) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(30.dp)
+                                                .clip(RoundedCornerShape(8.dp))
+                                                .background(
+                                                    if (isSelected) MaterialTheme.colorScheme.surface
+                                                    else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f)
+                                                ),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            leadingContent(option)
+                                        }
+                                    }
+                                    Text(
+                                        text = optionLabel(option),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
+                                        modifier = Modifier.weight(1f),
+                                        maxLines = 1,
+                                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                                    )
+                                    if (isSelected) {
+                                        Surface(
+                                            modifier = Modifier.size(18.dp),
+                                            shape = CircleShape,
+                                            color = MaterialTheme.colorScheme.primary,
+                                            contentColor = MaterialTheme.colorScheme.onPrimary
+                                        ) {
+                                            Icon(
+                                                Icons.Rounded.Check,
+                                                contentDescription = stringResource(R.string.selected),
+                                                modifier = Modifier.padding(2.dp)
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        return
+    }
+
+    // 只读预设选择器（如卡组织、卡片等级）保持底部选择面板
     var showSheet by remember { mutableStateOf(false) }
     val displayText = if (value.isBlank()) "" else optionLabel(value)
 
@@ -1866,11 +2141,7 @@ fun ReferenceDropdownField(
     }
 
     if (showSheet) {
-        var query by remember { mutableStateOf(if (allowCustomValue && !readOnly) value else "") }
-        val normalizedQuery = remember(query, uppercase) {
-            val trimmed = query.trim()
-            if (uppercase) trimmed.uppercase(Locale.ROOT) else trimmed
-        }
+        var query by remember { mutableStateOf("") }
         val filteredOptions = remember(query, options, optionLabel) {
             val keyword = query.trim()
             if (keyword.isEmpty()) options
@@ -1879,9 +2150,6 @@ fun ReferenceDropdownField(
                     optionLabel(option).contains(keyword, ignoreCase = true)
             }
         }
-        val canUseCustom = allowCustomValue &&
-            normalizedQuery.isNotEmpty() &&
-            options.none { it.equals(normalizedQuery, ignoreCase = uppercase) }
 
         ModalBottomSheet(
             onDismissRequest = { showSheet = false },
@@ -1912,7 +2180,7 @@ fun ReferenceDropdownField(
                     }
                 }
 
-                if (options.size > 6 || allowCustomValue) {
+                if (options.size > 6) {
                     OutlinedTextField(
                         value = query,
                         onValueChange = { input ->
@@ -1939,36 +2207,7 @@ fun ReferenceDropdownField(
                         .heightIn(max = 360.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    if (canUseCustom) {
-                        item(key = "custom") {
-                            Surface(
-                                onClick = {
-                                    onValueChange(normalizedQuery)
-                                    showSheet = false
-                                },
-                                shape = RoundedCornerShape(14.dp),
-                                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
-                            ) {
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(horizontal = 14.dp, vertical = 13.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Text(
-                                        text = stringResource(R.string.form_dropdown_use_custom, normalizedQuery),
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                        maxLines = 1,
-                                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
-                                    )
-                                }
-                            }
-                        }
-                    }
-
-                    if (filteredOptions.isEmpty() && !canUseCustom) {
+                    if (filteredOptions.isEmpty()) {
                         item(key = "empty") {
                             Text(
                                 text = stringResource(R.string.form_picker_no_match),

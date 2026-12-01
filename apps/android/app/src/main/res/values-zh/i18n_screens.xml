@@ -402,7 +402,7 @@
     <string name="form_photo_launch_err">无法启动拍照</string>
     <string name="form_photo_no_camera">未找到可用的相机应用</string>
     <string name="form_dropdown_show_options">显示匹配选项</string>
-    <string name="form_dropdown_use_custom">使用“%1$s”</string>
+    <string name="form_dropdown_use_custom">新建并使用“%1$s”</string>
     <string name="form_media_take_photo">拍照</string>
     <string name="form_media_gallery">相册</string>
     <string name="form_media_empty">暂无卡片图片。相机扫描裁剪出的卡面也会显示在这里。</string>
