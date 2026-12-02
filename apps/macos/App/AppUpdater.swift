@@ -1,4 +1,5 @@
 import SwiftUI
+import AppKit
 import Sparkle
 
 /// 跟随当前皮肤与深浅色主题的软件更新状态机与 Sparkle 驱动。
@@ -23,6 +24,9 @@ final class AppUpdater: ObservableObject {
 
     private var updater: SPUUpdater?
     private var userDriver: WalletSparkleUserDriver?
+    private let dismissAttachedSheetsAction: @MainActor () -> Void
+    private let requestTerminationAction: @MainActor () -> Void
+    private let terminationFallbackDelay: Duration
 
     private var checkCancellation: (() -> Void)?
     private var downloadCancellation: (() -> Void)?
@@ -31,11 +35,29 @@ final class AppUpdater: ObservableObject {
     private var permissionReply: ((SUUpdatePermissionResponse) -> Void)?
     private var acknowledgementReply: (() -> Void)?
     private var retryTerminationHandler: (() -> Void)?
+    private var terminationFallbackTask: Task<Void, Never>?
     private var activeVersion: String?
+    private var pendingUpdateStage: SPUUserUpdateStage = .notDownloaded
+    private var isInlineSettingsVisible = false
     private var downloadedBytes: Int64 = 0
     private var expectedBytes: Int64 = 0
 
-    init() {
+    convenience init() {
+        self.init(startSparkle: true)
+    }
+
+    init(
+        startSparkle: Bool,
+        dismissAttachedSheets: (@MainActor () -> Void)? = nil,
+        requestTermination: (@MainActor () -> Void)? = nil,
+        terminationFallbackDelay: Duration = .milliseconds(450)
+    ) {
+        self.dismissAttachedSheetsAction = dismissAttachedSheets ?? { WalletWindowTerminationHelper.dismissAllAttachedSheets() }
+        self.requestTerminationAction = requestTermination ?? { NSApplication.shared.terminate(nil) }
+        self.terminationFallbackDelay = terminationFallbackDelay
+
+        guard startSparkle else { return }
+
         let driver = WalletSparkleUserDriver(owner: self)
         self.userDriver = driver
         let updater = SPUUpdater(
@@ -54,12 +76,18 @@ final class AppUpdater: ObservableObject {
             .assign(to: &$canCheckForUpdates)
     }
 
+    func setInlineSettingsVisible(_ visible: Bool) {
+        isInlineSettingsVisible = visible
+    }
+
     func checkForUpdates(presentModal: Bool = false) {
-        if presentModal { isShowingModal = true }
+        if presentModal && !isInlineSettingsVisible { isShowingModal = true }
         updater?.checkForUpdates()
     }
 
     func cancelCurrentOperation() {
+        terminationFallbackTask?.cancel()
+        terminationFallbackTask = nil
         if let cancel = checkCancellation {
             checkCancellation = nil
             cancel()
@@ -74,9 +102,19 @@ final class AppUpdater: ObservableObject {
     func installAvailableUpdate() {
         if let reply = updateChoiceReply {
             updateChoiceReply = nil
+            let willTerminateImmediately = pendingUpdateStage == .installing
+            pendingUpdateStage = .notDownloaded
+            if willTerminateImmediately {
+                phase = .installing
+                // 必须在通知 Sparkle 退出前先同步关闭所有模态 Sheet，避免 AppKit 拦截 kAEQuitApplication。
+                closeModalAndDismissSheets()
+            }
             reply(.install)
         } else if let reply = installReply {
             installReply = nil
+            phase = .installing
+            // 先同步移除附着在主窗口上的 Sheet，再触发 Sparkle Stage 2 退出重启。
+            closeModalAndDismissSheets()
             reply(.install)
         }
     }
@@ -84,6 +122,7 @@ final class AppUpdater: ObservableObject {
     func skipAvailableUpdate() {
         if let reply = updateChoiceReply {
             updateChoiceReply = nil
+            pendingUpdateStage = .notDownloaded
             reply(.skip)
             phase = .idle
             isShowingModal = false
@@ -91,20 +130,15 @@ final class AppUpdater: ObservableObject {
     }
 
     func dismissForNow() {
-        if let reply = updateChoiceReply {
-            updateChoiceReply = nil
-            reply(.dismiss)
-        } else if let reply = installReply {
-            installReply = nil
-            reply(.dismiss)
-        } else if let ack = acknowledgementReply {
-            acknowledgementReply = nil
-            ack()
-        } else if let perm = permissionReply {
-            permissionReply = nil
-            perm(SUUpdatePermissionResponse(automaticUpdateChecks: true, sendSystemProfile: false))
-        }
+        consumePendingDismissibleCallbacks()
         isShowingModal = false
+        if case .error = phase { phase = .idle }
+        if case .upToDate = phase { phase = .idle }
+    }
+
+    /// 当更新弹窗被 Esc 等方式关闭时，确保挂起的 Sparkle 回调及时返回，避免更新会话锁死。
+    func handleModalDismissed() {
+        consumePendingDismissibleCallbacks()
         if case .error = phase { phase = .idle }
         if case .upToDate = phase { phase = .idle }
     }
@@ -119,7 +153,7 @@ final class AppUpdater: ObservableObject {
     }
 
     func retryTermination() {
-        retryTerminationHandler?()
+        scheduleApplicationTermination(triggerSparkleRetry: true)
     }
 
     private func acknowledgeAndDismiss() {
@@ -131,34 +165,94 @@ final class AppUpdater: ObservableObject {
         isShowingModal = false
     }
 
-    // MARK: - 供 WalletSparkleUserDriver 回调的状态更新方法
-    fileprivate func handlePermissionRequest(_ reply: @escaping (SUUpdatePermissionResponse) -> Void) {
-        permissionReply = reply
-        phase = .permissionRequest
-        isShowingModal = true
+    private func consumePendingDismissibleCallbacks() {
+        if let reply = updateChoiceReply {
+            updateChoiceReply = nil
+            pendingUpdateStage = .notDownloaded
+            reply(.dismiss)
+        } else if let reply = installReply {
+            installReply = nil
+            reply(.dismiss)
+        } else if let ack = acknowledgementReply {
+            acknowledgementReply = nil
+            ack()
+        } else if let perm = permissionReply {
+            permissionReply = nil
+            perm(SUUpdatePermissionResponse(automaticUpdateChecks: true, sendSystemProfile: false))
+        }
     }
 
-    fileprivate func handleUserInitiatedCheck(cancellation: @escaping () -> Void) {
+    private func closeModalAndDismissSheets() {
+        if isShowingModal {
+            isShowingModal = false
+        }
+        dismissAttachedSheetsAction()
+    }
+
+    private func scheduleApplicationTermination(triggerSparkleRetry: Bool) {
+        terminationFallbackTask?.cancel()
+        closeModalAndDismissSheets()
+        if triggerSparkleRetry {
+            retryTerminationHandler?()
+        }
+        let delay = triggerSparkleRetry ? min(terminationFallbackDelay, .milliseconds(100)) : terminationFallbackDelay
+        terminationFallbackTask = Task { @MainActor [weak self] in
+            if delay > .zero {
+                try? await Task.sleep(for: delay)
+            }
+            guard !Task.isCancelled, let self, self.phase == .installing else { return }
+            self.closeModalAndDismissSheets()
+            self.requestTerminationAction()
+        }
+    }
+
+    // MARK: - 供 WalletSparkleUserDriver 回调的状态更新方法
+    func handlePermissionRequest(_ reply: @escaping (SUUpdatePermissionResponse) -> Void) {
+        permissionReply = reply
+        phase = .permissionRequest
+        if !isInlineSettingsVisible { isShowingModal = true }
+    }
+
+    func handleUserInitiatedCheck(cancellation: @escaping () -> Void) {
         clearPendingCallbacks()
         checkCancellation = cancellation
         phase = .checking
     }
 
-    fileprivate func handleUpdateFound(item: SUAppcastItem, state: SPUUserUpdateState, reply: @escaping (SPUUserUpdateChoice) -> Void) {
-        checkCancellation = nil
-        activeVersion = item.displayVersionString
-        updateChoiceReply = reply
-        let notes = Self.plainReleaseNotes(from: item.itemDescription)
-        phase = .updateAvailable(
+    func handleUpdateFound(item: SUAppcastItem, state: SPUUserUpdateState, reply: @escaping (SPUUserUpdateChoice) -> Void) {
+        handleUpdateFound(
             version: item.displayVersionString,
-            releaseNotes: notes,
+            rawReleaseNotes: item.itemDescription,
             infoURL: item.infoURL,
-            isInformationOnly: item.isInformationOnlyUpdate
+            isInformationOnly: item.isInformationOnlyUpdate,
+            stage: state.stage,
+            reply: reply
         )
-        isShowingModal = true
     }
 
-    fileprivate func handleReleaseNotesDownloaded(_ data: SPUDownloadData) {
+    func handleUpdateFound(
+        version: String,
+        rawReleaseNotes: String?,
+        infoURL: URL?,
+        isInformationOnly: Bool,
+        stage: SPUUserUpdateStage,
+        reply: @escaping (SPUUserUpdateChoice) -> Void
+    ) {
+        checkCancellation = nil
+        activeVersion = version
+        pendingUpdateStage = stage
+        updateChoiceReply = reply
+        let notes = Self.plainReleaseNotes(from: rawReleaseNotes)
+        phase = .updateAvailable(
+            version: version,
+            releaseNotes: notes,
+            infoURL: infoURL,
+            isInformationOnly: isInformationOnly
+        )
+        if !isInlineSettingsVisible { isShowingModal = true }
+    }
+
+    func handleReleaseNotesDownloaded(_ data: SPUDownloadData) {
         guard case let .updateAvailable(version, _, infoURL, isInfoOnly) = phase else { return }
         if let text = String(data: data.data, encoding: .utf8) {
             let cleaned = Self.plainReleaseNotes(from: text)
@@ -168,7 +262,7 @@ final class AppUpdater: ObservableObject {
         }
     }
 
-    fileprivate func handleUpdateNotFound(error: Error, acknowledgement: @escaping () -> Void) {
+    func handleUpdateNotFound(error: Error, acknowledgement: @escaping () -> Void) {
         checkCancellation = nil
         acknowledgementReply = acknowledgement
         let latest = (error as NSError).userInfo[SPULatestAppcastItemFoundKey] as? SUAppcastItem
@@ -178,9 +272,12 @@ final class AppUpdater: ObservableObject {
         acknowledgement()
     }
 
-    fileprivate func handleUpdaterError(_ error: Error, acknowledgement: @escaping () -> Void) {
+    func handleUpdaterError(_ error: Error, acknowledgement: @escaping () -> Void) {
+        terminationFallbackTask?.cancel()
+        terminationFallbackTask = nil
         checkCancellation = nil
         downloadCancellation = nil
+        pendingUpdateStage = .notDownloaded
         let nsError = error as NSError
         // 用户主动取消检查不报错误
         if nsError.domain == SUSparkleErrorDomain && nsError.code == Int(SUError.installationCanceledError.rawValue) {
@@ -192,51 +289,55 @@ final class AppUpdater: ObservableObject {
         acknowledgement()
     }
 
-    fileprivate func handleDownloadInitiated(cancellation: @escaping () -> Void) {
+    func handleDownloadInitiated(cancellation: @escaping () -> Void) {
         downloadCancellation = cancellation
         downloadedBytes = 0
         expectedBytes = 0
         phase = .downloading(received: 0, expected: 0)
-        isShowingModal = true
+        if !isInlineSettingsVisible { isShowingModal = true }
     }
 
-    fileprivate func handleExpectedContentLength(_ length: UInt64) {
+    func handleExpectedContentLength(_ length: UInt64) {
         expectedBytes = Int64(min(length, UInt64(Int64.max)))
         phase = .downloading(received: downloadedBytes, expected: expectedBytes)
     }
 
-    fileprivate func handleDownloadReceivedData(_ length: UInt64) {
+    func handleDownloadReceivedData(_ length: UInt64) {
         downloadedBytes += Int64(min(length, UInt64(Int64.max)))
         phase = .downloading(received: downloadedBytes, expected: expectedBytes)
     }
 
-    fileprivate func handleStartExtracting() {
+    func handleStartExtracting() {
         downloadCancellation = nil
         phase = .extracting(progress: 0)
     }
 
-    fileprivate func handleExtractionProgress(_ progress: Double) {
+    func handleExtractionProgress(_ progress: Double) {
         phase = .extracting(progress: min(max(progress, 0), 1))
     }
 
-    fileprivate func handleReadyToInstall(_ reply: @escaping (SPUUserUpdateChoice) -> Void) {
+    func handleReadyToInstall(_ reply: @escaping (SPUUserUpdateChoice) -> Void) {
         installReply = reply
         phase = .readyToInstall(version: activeVersion)
-        isShowingModal = true
+        if !isInlineSettingsVisible { isShowingModal = true }
     }
 
-    fileprivate func handleInstalling(retryTerminating: @escaping () -> Void) {
-        retryTerminationHandler = retryTerminating
+    func handleInstalling(applicationTerminated: Bool, retryTerminating: @escaping () -> Void) {
+        retryTerminationHandler = applicationTerminated ? nil : retryTerminating
         phase = .installing
+        guard !applicationTerminated else { return }
+        scheduleApplicationTermination(triggerSparkleRetry: false)
     }
 
-    fileprivate func handleInstalled(acknowledgement: @escaping () -> Void) {
+    func handleInstalled(acknowledgement: @escaping () -> Void) {
+        terminationFallbackTask?.cancel()
+        terminationFallbackTask = nil
         phase = .idle
         isShowingModal = false
         acknowledgement()
     }
 
-    fileprivate func handleDismissInstallation() {
+    func handleDismissInstallation() {
         clearPendingCallbacks()
         if case .upToDate = phase { return }
         if case .error = phase { return }
@@ -244,11 +345,17 @@ final class AppUpdater: ObservableObject {
         isShowingModal = false
     }
 
-    fileprivate func handleFocus() {
-        if phase != .idle { isShowingModal = true }
+    func handleFocus() {
+        if phase == .installing {
+            retryTermination()
+        } else if phase != .idle && !isInlineSettingsVisible {
+            isShowingModal = true
+        }
     }
 
     private func clearPendingCallbacks() {
+        terminationFallbackTask?.cancel()
+        terminationFallbackTask = nil
         checkCancellation = nil
         downloadCancellation = nil
         updateChoiceReply = nil
@@ -256,6 +363,7 @@ final class AppUpdater: ObservableObject {
         permissionReply = nil
         acknowledgementReply = nil
         retryTerminationHandler = nil
+        pendingUpdateStage = .notDownloaded
     }
 
     private static func plainReleaseNotes(from raw: String?) -> String {
@@ -335,7 +443,7 @@ private final class WalletSparkleUserDriver: NSObject, SPUUserDriver {
     }
 
     func showInstallingUpdate(withApplicationTerminated applicationTerminated: Bool, retryTerminatingApplication: @escaping () -> Void) {
-        owner?.handleInstalling(retryTerminating: retryTerminatingApplication)
+        owner?.handleInstalling(applicationTerminated: applicationTerminated, retryTerminating: retryTerminatingApplication)
     }
 
     func showUpdateInstalledAndRelaunched(_ relaunched: Bool, acknowledgement: @escaping () -> Void) {

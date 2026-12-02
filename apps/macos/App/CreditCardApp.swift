@@ -1,21 +1,31 @@
 import SwiftUI
 import AppKit
 
-/// 处理系统退出请求：若当前存在模态弹窗（新建/编辑、详情、帮助等），
-/// 先递归结束所有附着在窗口上的 Sheet，确保右键程序坞「退出」或 ⌘Q 立即生效。
-final class WalletAppDelegate: NSObject, NSApplicationDelegate {
-    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-        for window in sender.windows {
+/// 统一结束附着在所有窗口上的模态 Sheet，避免 AppKit 拦截退出事件或更新重启。
+@MainActor
+enum WalletWindowTerminationHelper {
+    static func dismissAllAttachedSheets(in application: NSApplication = .shared) {
+        for window in application.windows {
             dismissAttachedSheets(of: window)
         }
-        return .terminateNow
     }
 
-    private func dismissAttachedSheets(of window: NSWindow) {
+    private static func dismissAttachedSheets(of window: NSWindow) {
         guard let sheet = window.attachedSheet else { return }
         dismissAttachedSheets(of: sheet)
         window.endSheet(sheet, returnCode: .cancel)
         sheet.orderOut(nil)
+    }
+}
+
+/// 处理系统退出请求：若当前存在模态弹窗（新建/编辑、详情、帮助等），
+/// 先递归结束所有附着在窗口上的 Sheet，确保右键程序坞「退出」或 ⌘Q 立即生效。
+final class WalletAppDelegate: NSObject, NSApplicationDelegate {
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        MainActor.assumeIsolated {
+            WalletWindowTerminationHelper.dismissAllAttachedSheets(in: sender)
+        }
+        return .terminateNow
     }
 }
 

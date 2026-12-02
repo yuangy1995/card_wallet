@@ -231,7 +231,9 @@ struct ContentView: View {
                 }
             )
         }
-        .sheet(isPresented: $appUpdater.isShowingModal) {
+        .sheet(isPresented: $appUpdater.isShowingModal, onDismiss: {
+            appUpdater.handleModalDismissed()
+        }) {
             WalletUpdateModalSheet()
         }
         .overlay(alignment: .bottom) {

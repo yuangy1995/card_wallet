@@ -300,6 +300,7 @@ public struct CardEditView: View {
 
                     editorFooter
                 }
+                .background(WalletInitialFocusSuppressor())
                 .onAppear {
                     if !didLoad {
                         loadInitialData()
@@ -1193,7 +1194,98 @@ enum WalletSearchablePickerLogic {
     }
 }
 
-/// 一体化可搜索下拉选择框：聚焦即展全部选项，输入实时匹配，无匹配时直接新建（对齐 Web 端逻辑）
+/// 控制可搜索下拉框在视图刚挂载期间拦截 AppKit 自动分配的初始焦点，同时立即放行用户主动点击与输入。
+final class WalletSearchablePickerFocusGate {
+    private(set) var allowsFocusAutoOpen = false
+
+    func reset() {
+        allowsFocusAutoOpen = false
+    }
+
+    func markUserInteractionOrReady() {
+        allowsFocusAutoOpen = true
+    }
+
+    func shouldOpenOnFocusChange(_ focused: Bool) -> Bool {
+        focused && allowsFocusAutoOpen
+    }
+}
+
+/// 阻止新建/编辑卡片 Sheet 打开时 AppKit 自动将焦点落到首个文本输入框（如国家/地区下拉框）。
+private struct WalletInitialFocusSuppressor: NSViewRepresentable {
+    func makeNSView(context: Context) -> InitialFocusGuardView {
+        InitialFocusGuardView(frame: .zero)
+    }
+
+    func updateNSView(_ nsView: InitialFocusGuardView, context: Context) {}
+
+    final class InitialFocusGuardView: NSView {
+        private weak var guardedWindow: NSWindow?
+        private var keyObserver: NSObjectProtocol?
+        private var didClearInitialFocus = false
+
+        override var acceptsFirstResponder: Bool { true }
+        override var focusRingType: NSFocusRingType {
+            get { .none }
+            set {}
+        }
+
+        deinit {
+            removeKeyObserver()
+        }
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            guard let window else {
+                removeKeyObserver()
+                return
+            }
+            guard guardedWindow !== window else { return }
+            guardedWindow = window
+            didClearInitialFocus = false
+            removeKeyObserver()
+
+            // 在窗口成为 key window 前抢占 initialFirstResponder，避免 AppKit 自动聚焦到第一个 TextField。
+            window.initialFirstResponder = self
+
+            if window.isKeyWindow {
+                clearInitialFocusIfNeeded(in: window)
+            } else {
+                keyObserver = NotificationCenter.default.addObserver(
+                    forName: NSWindow.didBecomeKeyNotification,
+                    object: window,
+                    queue: .main
+                ) { [weak self, weak window] _ in
+                    guard let self, let window else { return }
+                    self.clearInitialFocusIfNeeded(in: window)
+                }
+            }
+        }
+
+        func clearInitialFocusIfNeeded(in window: NSWindow) {
+            guard !didClearInitialFocus else { return }
+            didClearInitialFocus = true
+            removeKeyObserver()
+
+            DispatchQueue.main.async { [weak self, weak window] in
+                guard let self, let window else { return }
+                let responder = window.firstResponder
+                if responder === self || responder is NSTextView || responder is NSTextField {
+                    window.makeFirstResponder(nil)
+                }
+            }
+        }
+
+        private func removeKeyObserver() {
+            if let keyObserver {
+                NotificationCenter.default.removeObserver(keyObserver)
+                self.keyObserver = nil
+            }
+        }
+    }
+}
+
+/// 一体化可搜索下拉选择框：用户主动聚焦后展示全部选项，输入实时匹配，无匹配时直接新建（对齐 Web 端逻辑）
 private struct WalletSearchablePickerField: View {
     let title: LocalizedStringKey
     let placeholder: LocalizedStringKey
@@ -1211,7 +1303,15 @@ private struct WalletSearchablePickerField: View {
     @State private var isSelectingOption = false
     @State private var highlightedIndex = 0
     @State private var isHoveringField = false
+    @State private var focusGate = WalletSearchablePickerFocusGate()
+    @State private var focusUnlockTask: Task<Void, Never>?
     @FocusState private var isInputFocused: Bool
+
+    private func unlockFocusAutoOpen() {
+        focusUnlockTask?.cancel()
+        focusUnlockTask = nil
+        focusGate.markUserInteractionOrReady()
+    }
 
     private var normalizedInput: String {
         WalletSearchablePickerLogic.normalizedInput(text, uppercase: uppercase)
@@ -1284,6 +1384,7 @@ private struct WalletSearchablePickerField: View {
                         guard formatted != text else { return }
                         text = formatted
                         if !isSelectingOption {
+                            unlockFocusAutoOpen()
                             isFiltering = !formatted.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
                             highlightedIndex = 0
                             if isInputFocused {
@@ -1318,6 +1419,7 @@ private struct WalletSearchablePickerField: View {
 
                 if !text.isEmpty && (isHoveringField || isInputFocused || isDropdownOpen) {
                     Button {
+                        unlockFocusAutoOpen()
                         isSelectingOption = true
                         text = ""
                         isFiltering = false
@@ -1336,6 +1438,7 @@ private struct WalletSearchablePickerField: View {
                 }
 
                 Button {
+                    unlockFocusAutoOpen()
                     if isDropdownOpen {
                         isDropdownOpen = false
                         isFiltering = false
@@ -1362,9 +1465,38 @@ private struct WalletSearchablePickerField: View {
             .overlay(RoundedRectangle(cornerRadius: 8).stroke(isInputFocused || isDropdownOpen ? palette.accent : palette.line, lineWidth: 1))
             .contentShape(RoundedRectangle(cornerRadius: 8))
             .onHover { isHoveringField = $0 }
+            .onAppear {
+                focusUnlockTask?.cancel()
+                focusGate.reset()
+                isDropdownOpen = false
+                isFiltering = false
+                focusUnlockTask = Task { @MainActor in
+                    try? await Task.sleep(for: .milliseconds(250))
+                    guard !Task.isCancelled else { return }
+                    focusGate.markUserInteractionOrReady()
+                }
+            }
+            .onDisappear {
+                focusUnlockTask?.cancel()
+                focusUnlockTask = nil
+                focusGate.reset()
+                isDropdownOpen = false
+                isFiltering = false
+            }
             .onChange(of: isInputFocused) { _, focused in
                 if focused {
-                    openDropdown(resetFilter: true)
+                    if focusGate.shouldOpenOnFocusChange(true) {
+                        openDropdown(resetFilter: true)
+                    } else {
+                        // 拦截弹窗首次打开或切换标签页时 AppKit 自动赋予的焦点，避免默认对焦并弹出列表。
+                        isDropdownOpen = false
+                        isFiltering = false
+                        DispatchQueue.main.async {
+                            if !focusGate.allowsFocusAutoOpen {
+                                isInputFocused = false
+                            }
+                        }
+                    }
                 } else {
                     isDropdownOpen = false
                     isFiltering = false
@@ -1376,9 +1508,14 @@ private struct WalletSearchablePickerField: View {
                     itemCount: dropdownEntries.count,
                     palette: palette,
                     colorScheme: colorScheme,
+                    onAnchorWillClick: {
+                        // 在鼠标按下瞬间同步放行，确保用户刚打开弹窗就点击输入框也能立即展开。
+                        focusGate.markUserInteractionOrReady()
+                    },
                     onAnchorMouseDown: {
+                        unlockFocusAutoOpen()
                         // 已聚焦但之前手动收起列表时，再次点击输入框重新展开全部选项
-                        if isInputFocused && !isDropdownOpen {
+                        if !isDropdownOpen {
                             openDropdown(resetFilter: true)
                         }
                     },
@@ -1513,12 +1650,17 @@ private struct WalletNonActivatingDropdownAnchor<PanelContent: View>: NSViewRepr
     let itemCount: Int
     let palette: WalletPalette
     let colorScheme: ColorScheme
+    let onAnchorWillClick: () -> Void
     let onAnchorMouseDown: () -> Void
     let onDismiss: () -> Void
     @ViewBuilder let content: () -> PanelContent
 
     func makeCoordinator() -> Coordinator {
-        Coordinator(onAnchorMouseDown: onAnchorMouseDown, onDismiss: onDismiss)
+        Coordinator(
+            onAnchorWillClick: onAnchorWillClick,
+            onAnchorMouseDown: onAnchorMouseDown,
+            onDismiss: onDismiss
+        )
     }
 
     func makeNSView(context: Context) -> NSView {
@@ -1529,6 +1671,7 @@ private struct WalletNonActivatingDropdownAnchor<PanelContent: View>: NSViewRepr
 
     func updateNSView(_ nsView: NSView, context: Context) {
         context.coordinator.anchorView = nsView
+        context.coordinator.onAnchorWillClick = onAnchorWillClick
         context.coordinator.onAnchorMouseDown = onAnchorMouseDown
         context.coordinator.onDismiss = onDismiss
 
@@ -1549,6 +1692,7 @@ private struct WalletNonActivatingDropdownAnchor<PanelContent: View>: NSViewRepr
 
     final class Coordinator {
         weak var anchorView: NSView?
+        var onAnchorWillClick: () -> Void
         var onAnchorMouseDown: () -> Void
         var onDismiss: () -> Void
 
@@ -1558,7 +1702,12 @@ private struct WalletNonActivatingDropdownAnchor<PanelContent: View>: NSViewRepr
         private var windowObservers: [NSObjectProtocol] = []
         private var currentItemCount: Int = 0
 
-        init(onAnchorMouseDown: @escaping () -> Void, onDismiss: @escaping () -> Void) {
+        init(
+            onAnchorWillClick: @escaping () -> Void,
+            onAnchorMouseDown: @escaping () -> Void,
+            onDismiss: @escaping () -> Void
+        ) {
+            self.onAnchorWillClick = onAnchorWillClick
             self.onAnchorMouseDown = onAnchorMouseDown
             self.onDismiss = onDismiss
         }
@@ -1711,6 +1860,7 @@ private struct WalletNonActivatingDropdownAnchor<PanelContent: View>: NSViewRepr
                     // 仅点击输入框文本区域时重新展开（排除右侧切换按钮区域）
                     if localPoint.x >= 0 && localPoint.x < anchorView.bounds.width - 30 &&
                        anchorView.bounds.contains(localPoint) {
+                        self.onAnchorWillClick()
                         DispatchQueue.main.async { self.onAnchorMouseDown() }
                     }
                 }

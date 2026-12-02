@@ -282,4 +282,19 @@ final class WalletPresentationTests: XCTestCase {
         )
         XCTAssertEqual(byDisplayName, [.create("港元"), .option("HKD")])
     }
+
+    func testSearchablePickerFocusGateBlocksInitialAutoFocusUntilUserOrReady() {
+        let gate = WalletSearchablePickerFocusGate()
+        XCTAssertFalse(gate.allowsFocusAutoOpen)
+        XCTAssertFalse(gate.shouldOpenOnFocusChange(true))
+        XCTAssertFalse(gate.shouldOpenOnFocusChange(false))
+
+        gate.markUserInteractionOrReady()
+        XCTAssertTrue(gate.allowsFocusAutoOpen)
+        XCTAssertTrue(gate.shouldOpenOnFocusChange(true))
+        XCTAssertFalse(gate.shouldOpenOnFocusChange(false))
+
+        gate.reset()
+        XCTAssertFalse(gate.shouldOpenOnFocusChange(true))
+    }
 }

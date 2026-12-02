@@ -47,6 +47,8 @@ struct WalletUpdateSettings: View {
                 WalletUpdatePhaseCard(inSheet: false)
             }
         }
+        .onAppear { updater.setInlineSettingsVisible(true) }
+        .onDisappear { updater.setInlineSettingsVisible(false) }
     }
 }
 
