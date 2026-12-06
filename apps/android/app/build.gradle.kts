@@ -33,8 +33,8 @@ android {
         applicationId = "com.applist.cardwallet"
         minSdk = 23
         targetSdk = 36
-        versionCode = providers.gradleProperty("releaseVersionCode").orElse("6").get().toInt()
-        versionName = providers.gradleProperty("releaseVersionName").orElse("1.4.0").get()
+        versionCode = providers.gradleProperty("releaseVersionCode").orElse("7").get().toInt()
+        versionName = providers.gradleProperty("releaseVersionName").orElse("1.5.0").get()
     }
 
     signingConfigs {
