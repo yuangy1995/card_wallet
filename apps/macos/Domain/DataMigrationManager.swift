@@ -233,6 +233,7 @@ public class DataMigrationManager {
         
         // 7. 确保布尔值正确
         let isSharedLimit = ensureBool(dict["isSharedLimit"], defaultValue: true)
+        let isFavorite = ensureBool(dict["isFavorite"], defaultValue: false)
         let billingDaySpendingToNextBill = ensureBool(dict["billingDaySpendingToNextBill"], defaultValue: true)
         let cardImages = parseCardImages(dict["cardImages"])
         
@@ -262,6 +263,7 @@ public class DataMigrationManager {
             remark: remark,
             lastModifyTime: lastModifyTime,
             isSharedLimit: isSharedLimit,
+            isFavorite: isFavorite,
             cardImages: cardImages,
             extraFields: CardFutureFields.fromJSONObject(dict, known: SharedCard.knownFieldNames)
         )

@@ -4,6 +4,23 @@ import Foundation
 enum LocalCardPreferences {
     static let favoritesKey = "wallet_favorite_card_ids_v1"
     static let onlyFavoritesKey = "wallet_only_favorites_v1"
+    static let startupReminderPopupKey = "wallet_startup_reminder_popup_v1"
+
+    static func startupReminderPopupEnabled(defaults: UserDefaults = .standard) -> Bool {
+        defaults.bool(forKey: startupReminderPopupKey)
+    }
+
+    static func setStartupReminderPopupEnabled(_ enabled: Bool, defaults: UserDefaults = .standard) {
+        defaults.set(enabled, forKey: startupReminderPopupKey)
+    }
+
+    static func consumeLegacyFavoriteIDs(defaults: UserDefaults = .standard) -> Set<String> {
+        let ids = favoriteIDs(defaults.string(forKey: favoritesKey) ?? "")
+        if defaults.object(forKey: favoritesKey) != nil {
+            defaults.removeObject(forKey: favoritesKey)
+        }
+        return ids
+    }
 
     static func favoriteIDs(_ value: String) -> Set<String> {
         guard let data = value.data(using: .utf8),

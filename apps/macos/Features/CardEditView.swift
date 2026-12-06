@@ -965,6 +965,7 @@ public struct CardEditView: View {
             remark: remark.trimmingCharacters(in: .whitespacesAndNewlines),
             lastModifyTime: lastModifyTimestamp,
             isSharedLimit: isDebitCard ? false : isSharedLimit,
+            isFavorite: cardToEdit?.isFavorite ?? false,
             cardImages: cardImages,
             extraFields: cardToEdit?.extraFields ?? [:]
         )

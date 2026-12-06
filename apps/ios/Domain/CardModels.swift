@@ -152,6 +152,7 @@ public struct SharedCard: Codable, Identifiable, Hashable, Sendable {
     public var remark: String?
     public var lastModifyTime: Double
     public var isSharedLimit: Bool
+    public var isFavorite: Bool
     public var cardImages: [CardImageAsset]
     public var extraFields: [String: CardJSONValue] = [:]
 
@@ -159,7 +160,7 @@ public struct SharedCard: Codable, Identifiable, Hashable, Sendable {
         case id, cardCategory, country, bank, cardNumber, alias, level, type
         case limit, cvv, valid, annualFee, isQualified, nextAnnualFeeCollectionTime
         case lastTime, accountBillDate, dueDate, billingDaySpendingToNextBill
-        case equity, remark, lastModifyTime, isSharedLimit, cardImages
+        case equity, remark, lastModifyTime, isSharedLimit, isFavorite, cardImages
     }
 
     static let knownFieldNames = Set(CodingKeys.allCases.map(\.rawValue))
@@ -187,6 +188,7 @@ public struct SharedCard: Codable, Identifiable, Hashable, Sendable {
         remark: String? = nil,
         lastModifyTime: Double = DataMigrationManager.currentTimestampMilliseconds(),
         isSharedLimit: Bool = true,
+        isFavorite: Bool = false,
         cardImages: [CardImageAsset] = [],
         extraFields: [String: CardJSONValue] = [:]
     ) {
@@ -212,6 +214,7 @@ public struct SharedCard: Codable, Identifiable, Hashable, Sendable {
         self.remark = remark
         self.lastModifyTime = lastModifyTime
         self.isSharedLimit = isSharedLimit
+        self.isFavorite = isFavorite
         self.cardImages = cardImages
         self.extraFields = extraFields
     }
@@ -240,6 +243,7 @@ public struct SharedCard: Codable, Identifiable, Hashable, Sendable {
         self.remark = Self.decodeString(container, forKey: .remark)
         self.lastModifyTime = Self.decodeTimestamp(container, forKey: .lastModifyTime) ?? DataMigrationManager.currentTimestampMilliseconds()
         self.isSharedLimit = Self.decodeBool(container, forKey: .isSharedLimit) ?? true
+        self.isFavorite = Self.decodeBool(container, forKey: .isFavorite) ?? false
         if let lossyImages = try? container.decode([LossyCardImageAsset].self, forKey: .cardImages) {
             self.cardImages = lossyImages.compactMap(\.value)
         } else {
@@ -273,6 +277,9 @@ public struct SharedCard: Codable, Identifiable, Hashable, Sendable {
         try container.encodeIfPresent(remark, forKey: .remark)
         try container.encode(lastModifyTime, forKey: .lastModifyTime)
         try container.encode(isSharedLimit, forKey: .isSharedLimit)
+        if isFavorite {
+            try container.encode(true, forKey: .isFavorite)
+        }
         try container.encode(cardImages, forKey: .cardImages)
     }
 

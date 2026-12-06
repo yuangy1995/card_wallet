@@ -4,6 +4,7 @@ struct WalletAppearanceSettings: View {
     @EnvironmentObject private var appearance: WalletAppearance
     @Environment(\.walletPalette) private var palette
     @Environment(\.colorScheme) private var colorScheme
+    @AppStorage(LocalCardPreferences.startupReminderPopupKey) private var showStartupReminderPopup = true
 
     var body: some View {
         Group {
@@ -41,6 +42,8 @@ struct WalletAppearanceSettings: View {
                 WalletSettingsToggle(title: "紧凑列表", detail: "缩小卡片行间距，在一屏内查看更多卡片。", icon: "list.bullet", isOn: $appearance.compactList)
                 Divider()
                 WalletSettingsToggle(title: "减少透明效果", detail: "使用更实的背景，让文字和内容更清晰。", icon: "square.on.square", isOn: $appearance.reduceTransparency)
+                Divider()
+                WalletSettingsToggle(title: "启动提醒弹窗", detail: "打开卡包时，若有待关注的账单、年费或有效期则弹窗提醒。", icon: "bell.badge", isOn: $showStartupReminderPopup)
             }
         }
     }

@@ -11,6 +11,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.Memory
+import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.WbSunny
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.ChevronRight
@@ -315,6 +316,62 @@ internal fun WalletCardChipToggleRow() {
             checked = checked,
             onCheckedChange = walletPreferences::setShowCardChip,
             modifier = Modifier.testTag("wallet_chip_switch")
+        )
+    }
+}
+
+/**
+ * 自定义提醒开关：控制启动应用时是否弹出待关注卡片提醒弹窗。
+ */
+@Composable
+internal fun WalletStartupReminderToggleRow() {
+    val walletPreferences = rememberWalletPreferences()
+    val checked = walletPreferences.state.startupReminderPopupEnabled
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 56.dp)
+            .clickable { walletPreferences.setStartupReminderPopupEnabled(!checked) }
+            .padding(horizontal = 16.dp, vertical = 10.dp)
+            .testTag("wallet_startup_reminder_toggle"),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(34.dp)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.surfaceVariant),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = Icons.Outlined.Notifications,
+                contentDescription = null,
+                modifier = Modifier.size(18.dp),
+                tint = MaterialTheme.colorScheme.onSurface
+            )
+        }
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = stringResource(R.string.wallet_startup_reminder_popup_title),
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.Medium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = stringResource(R.string.wallet_startup_reminder_popup_desc),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        Switch(
+            checked = checked,
+            onCheckedChange = walletPreferences::setStartupReminderPopupEnabled,
+            modifier = Modifier.testTag("wallet_startup_reminder_switch")
         )
     }
 }

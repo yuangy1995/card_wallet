@@ -803,6 +803,7 @@ public final class WebDAVBridgeService: ObservableObject {
             ("上次提额时间", dateText(card.lastTime)),
             ("权益", displayValue(card.equity)),
             ("备注", displayValue(card.remark)),
+            ("收藏", card.isFavorite ? "已收藏" : "未设置"),
             ("卡片图片", card.cardImages.isEmpty ? "未设置" : "\(card.cardImages.count) 张")
         ]
 
@@ -837,8 +838,9 @@ public final class WebDAVBridgeService: ObservableObject {
         appendFieldChange(&fields, label: "上次提额时间", oldValue: dateText(before.lastTime), newValue: dateText(after.lastTime))
         appendFieldChange(&fields, label: "权益", oldValue: before.equity, newValue: after.equity)
         appendFieldChange(&fields, label: "备注", oldValue: before.remark, newValue: after.remark)
+        appendFieldChange(&fields, label: "收藏", oldValue: before.isFavorite ? "已收藏" : "未收藏", newValue: after.isFavorite ? "已收藏" : "未收藏")
         appendFieldChange(&fields, label: "卡片图片", oldValue: before.cardImages.isEmpty ? "未设置" : "\(before.cardImages.count) 张", newValue: after.cardImages.isEmpty ? "未设置" : "\(after.cardImages.count) 张")
-        return Array(fields.prefix(20))
+        return Array(fields.prefix(21))
     }
 
     private nonisolated static func appendFieldChange(_ fields: inout [SyncFieldChangeDetail], label: String, oldValue: String?, newValue: String?) {

@@ -2532,6 +2532,7 @@ private fun buildSavedCard(
         lastTime = if (cardCategory == "debit") null else lastTime,
         equity = equity.trim(),
         remark = remark.trim(),
+        isFavorite = originalCard?.isFavorite ?: false,
         cardImages = cardImages,
         extraFields = originalCard?.extraFields.orEmpty()
     )

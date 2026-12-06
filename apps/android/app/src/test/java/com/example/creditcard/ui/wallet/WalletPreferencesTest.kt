@@ -22,6 +22,15 @@ class WalletPreferencesTest {
         assertFalse(store.state.isList)
         assertTrue(store.state.favorites.isEmpty())
         assertTrue(store.state.showCardChip)
+        assertFalse(store.state.startupReminderPopupEnabled)
+    }
+
+    @Test fun startupReminderPopupPreferencePersistsAcrossRecreation() {
+        val store = WalletPreferences(preferences)
+        store.setStartupReminderPopupEnabled(true)
+        assertTrue(WalletPreferences(preferences).state.startupReminderPopupEnabled)
+        store.setStartupReminderPopupEnabled(false)
+        assertFalse(WalletPreferences(preferences).state.startupReminderPopupEnabled)
     }
 
     @Test fun cardChipPreferencePersistsAcrossRecreation() {

@@ -4,9 +4,9 @@ struct HomeView: View {
     @EnvironmentObject private var syncCoordinator: SyncCoordinator
     @Environment(\.scenePhase) private var scenePhase
     @State private var calendarDay = Date()
-    @AppStorage("wallet_favorite_card_ids_v1") private var favoriteStorage = ""
     @AppStorage("wallet_only_favorites_v1") private var onlyFavorites = false
-    private var favoriteIDs: Set<String> { LocalCardPreferences.favoriteIDs(favoriteStorage) }
+    @AppStorage(LocalCardPreferences.startupReminderPopupKey) private var showStartupReminderPopup = false
+    private var favoriteIDs: Set<String> { Set(syncCoordinator.cards.filter(\.isFavorite).map(\.id)) }
     @State private var searchText = ""
     @State private var categoryFilter: CardCategoryFilter = .all
     @AppStorage("wallet_card_group") private var groupBy: GroupOption = .bank
@@ -19,6 +19,8 @@ struct HomeView: View {
     @State private var showSyncHistory = false
     @State private var showCloudSync = false
     @State private var showReminderPage = false
+    @State private var hasCheckedStartupReminder = false
+    @State private var showStartupReminderAlert = false
     @State private var isSelectionMode = false
     @State private var selectedCardIDs: Set<String> = []
     @State private var showBatchEditor = false
@@ -176,11 +178,22 @@ struct HomeView: View {
             .navigationDestination(isPresented: $showCloudSync) {
                 CloudSyncView()
             }
+            .alert("有需要留意的卡片", isPresented: $showStartupReminderAlert) {
+                Button("查看提醒") { showReminderPage = true }
+                Button("以后不再弹出") { showStartupReminderPopup = false }
+                Button("稍后查看", role: .cancel) {}
+            } message: {
+                Text("账单与还款 \(billingReminderItems.count) 项 · 年费 \(annualReminderItems.count) 项 · 有效期 \(expiryReminderCards.count) 项")
+            }
             .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in calendarDay = Date() }
             .onChange(of: scenePhase) { _, phase in if phase == .active { calendarDay = Date() } }
             .onAppear {
                 calendarDay = Date()
                 syncCoordinator.refreshWebDAVConfigurationState()
+                checkStartupReminderIfNeeded()
+            }
+            .onChange(of: syncCoordinator.cards.count) { _, _ in
+                checkStartupReminderIfNeeded()
             }
             .onChange(of: showCloudSync) { _, isShowing in
                 if !isShowing {
@@ -367,8 +380,8 @@ struct HomeView: View {
         .buttonStyle(.plain)
         .contextMenu {
             if !isSelectionMode {
-                Button { LocalCardPreferences.toggle(card.id) } label: {
-                    Label(favoriteIDs.contains(card.id) ? "取消收藏" : "收藏卡片", systemImage: favoriteIDs.contains(card.id) ? "star.slash" : "star")
+                Button { toggleFavorite(card) } label: {
+                    Label(card.isFavorite ? "取消收藏" : "收藏卡片", systemImage: card.isFavorite ? "star.slash" : "star")
                 }
                 Button { cardToEdit = card } label: { Label("编辑", systemImage: "pencil") }
                 if card.cardCategory != "debit" {
@@ -581,6 +594,26 @@ struct HomeView: View {
 
     private func deleteCard(_ card: SharedCard) {
         syncCoordinator.enqueueEdit(deletedCardIDs: [card.id]) { $0.filter { $0.id != card.id } }
+    }
+
+    private func toggleFavorite(_ card: SharedCard) {
+        let now = DataMigrationManager.currentTimestampMilliseconds()
+        syncCoordinator.enqueueEdit { latest in
+            latest.map { item in
+                guard item.id == card.id else { return item }
+                var updated = item
+                updated.isFavorite.toggle()
+                updated.lastModifyTime = now
+                return updated
+            }
+        }
+    }
+
+    private func checkStartupReminderIfNeeded() {
+        guard !hasCheckedStartupReminder, !syncCoordinator.cards.isEmpty else { return }
+        hasCheckedStartupReminder = true
+        guard showStartupReminderPopup, reminderCount > 0 else { return }
+        showStartupReminderAlert = true
     }
 
     private func toggleSelection(_ card: SharedCard) {

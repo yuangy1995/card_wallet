@@ -21,6 +21,32 @@ final class LocalParityTests: XCTestCase {
         XCTAssertTrue(LocalCardPreferences.favoriteIDs("{}").isEmpty)
         XCTAssertTrue(LocalCardPreferences.favoriteIDs("broken").isEmpty)
     }
+    func testStartupReminderPopupPreferenceAndLegacyFavoriteMigration() throws {
+        let name = "wallet-startup-reminder-test-" + UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+
+        XCTAssertTrue(LocalCardPreferences.startupReminderPopupEnabled(defaults: defaults))
+        LocalCardPreferences.setStartupReminderPopupEnabled(false, defaults: defaults)
+        XCTAssertFalse(LocalCardPreferences.startupReminderPopupEnabled(defaults: defaults))
+
+        LocalCardPreferences.toggle("legacy-card", defaults: defaults)
+        XCTAssertEqual(LocalCardPreferences.consumeLegacyFavoriteIDs(defaults: defaults), ["legacy-card"])
+        XCTAssertTrue(LocalCardPreferences.consumeLegacyFavoriteIDs(defaults: defaults).isEmpty)
+    }
+    func testFavoriteFieldEncodesOnlyWhenTrueAndSurvivesSyncRecordRoundTrip() throws {
+        var card = SharedCard(id: "fav-1", country: "CN", bank: "Test Bank", cardNumber: "4111111111111111")
+        let defaultJSON = try JSONDecoder().decode([String: CardJSONValue].self, from: JSONEncoder().encode(card))
+        XCTAssertNil(defaultJSON["isFavorite"])
+
+        card.isFavorite = true
+        let favoritedData = try JSONEncoder().encode(card)
+        let favoritedJSON = try JSONDecoder().decode([String: CardJSONValue].self, from: favoritedData)
+        XCTAssertEqual(favoritedJSON["isFavorite"], .bool(true))
+
+        let decodedRecord = try JSONDecoder().decode(CardSyncRecord.self, from: JSONEncoder().encode(CardSyncRecord.legacyActive(card)))
+        XCTAssertEqual(decodedRecord.card?.isFavorite, true)
+    }
     func testMutationClockNeverMovesBackwards() {
         let now = Date(timeIntervalSince1970: 1789700000)
         let first = CardSyncRecord.nextTimestamp(after: CardSyncRecord.deleted(cardId: "test", changedAt: SyncTimestamp.string(from: 1789700000000)), now: now)

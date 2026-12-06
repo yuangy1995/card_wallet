@@ -55,6 +55,8 @@ data class SharedCard(
     var equity: String = "",
     @Serializable(with = FlexibleStringSerializer::class)
     var remark: String = "",
+    @Serializable(with = FlexibleBooleanSerializer::class)
+    var isFavorite: Boolean = false,
     var cardImages: List<CardImageAsset> = emptyList(),
     @Transient var extraFields: Map<String, JsonElement> = emptyMap()
 )
@@ -105,12 +107,14 @@ private data class SharedCardFields(
     var equity: String = "",
     @Serializable(with = FlexibleStringSerializer::class)
     var remark: String = "",
+    @Serializable(with = FlexibleBooleanSerializer::class)
+    var isFavorite: Boolean = false,
     var cardImages: List<CardImageAsset> = emptyList()
 )
 
 object SharedCardSerializer : KSerializer<SharedCard> {
     override val descriptor: SerialDescriptor = SharedCardFields.serializer().descriptor
-    private val known = setOf("id", "cardCategory", "country", "bank", "alias", "level", "cardNumber", "cvv", "valid", "limit", "type", "isSharedLimit", "accountBillDate", "dueDate", "billingDaySpendingToNextBill", "annualFee", "isQualified", "nextAnnualFeeCollectionTime", "lastTime", "lastModifyTime", "equity", "remark", "cardImages")
+    private val known = setOf("id", "cardCategory", "country", "bank", "alias", "level", "cardNumber", "cvv", "valid", "limit", "type", "isSharedLimit", "accountBillDate", "dueDate", "billingDaySpendingToNextBill", "annualFee", "isQualified", "nextAnnualFeeCollectionTime", "lastTime", "lastModifyTime", "equity", "remark", "isFavorite", "cardImages")
     override fun deserialize(decoder: Decoder): SharedCard {
         val input = decoder as? JsonDecoder ?: throw SerializationException("Card JSON required")
         val all = input.decodeJsonElement().jsonObject
@@ -138,6 +142,7 @@ object SharedCardSerializer : KSerializer<SharedCard> {
             lastModifyTime = fields.lastModifyTime,
             equity = fields.equity,
             remark = fields.remark,
+            isFavorite = fields.isFavorite,
             cardImages = fields.cardImages,
             extraFields = all.filterKeys { it !in known && CardFutureFields.allowed(it) }
         )
@@ -167,9 +172,11 @@ object SharedCardSerializer : KSerializer<SharedCard> {
             lastModifyTime = value.lastModifyTime,
             equity = value.equity,
             remark = value.remark,
+            isFavorite = value.isFavorite,
             cardImages = value.cardImages
         )
         val serialized = output.json.encodeToJsonElement(SharedCardFields.serializer(), fields).jsonObject
+            .filterKeys { it != "isFavorite" || value.isFavorite }
         output.encodeJsonElement(JsonObject(value.extraFields.filterKeys { it !in known && CardFutureFields.allowed(it) } + serialized))
     }
 }

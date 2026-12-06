@@ -92,6 +92,7 @@ const snapshotFields = (card = {}, isNew = true) => {
     ['上次提额时间', dateText(card.lastTime)],
     ['权益', normalizeDisplayValue(card.equity)],
     ['备注', normalizeDisplayValue(card.remark)],
+    ['收藏', card.isFavorite ? '已收藏' : '空'],
     ['卡片图片', imageCountText(card.cardImages)]
   ]
 
@@ -130,8 +131,9 @@ const fieldChanges = (before = {}, after = {}) => {
   appendFieldChange(fields, '上次提额时间', dateText(before.lastTime), dateText(after.lastTime))
   appendFieldChange(fields, '权益', before.equity, after.equity)
   appendFieldChange(fields, '备注', before.remark, after.remark)
+  appendFieldChange(fields, '收藏', before.isFavorite ? '已收藏' : '未收藏', after.isFavorite ? '已收藏' : '未收藏')
   appendFieldChange(fields, '卡片图片', imageCountText(before.cardImages), imageCountText(after.cardImages))
-  return fields.slice(0, 20)
+  return fields.slice(0, 21)
 }
 
 const buildCardChange = (kind, before, after) => {

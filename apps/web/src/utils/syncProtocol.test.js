@@ -194,4 +194,25 @@ describe('v4 card sync protocol', () => {
     )
     expect(merged.map(item => item.cardId)).toEqual(['B-card', 'a-card'])
   })
+
+  it('syncs isFavorite when true and omits false to stay equivalent with older records', () => {
+    const legacy = card('fav-card', '2026-05-27T00:00:00.000Z')
+    const unfavorited = { ...legacy, isFavorite: false }
+    const favorited = { ...legacy, isFavorite: true }
+
+    expect(cardsEqualForSync(legacy, unfavorited)).toBe(true)
+    expect(cardsEqualForSync(legacy, favorited)).toBe(false)
+
+    const favRecord = activeRecord(favorited, '2026-05-28T00:00:00.000Z')
+    expect(favRecord.card.isFavorite).toBe(true)
+
+    const unfavRecord = activeRecord(unfavorited, '2026-05-29T00:00:00.000Z')
+    expect(unfavRecord.card.isFavorite).toBeUndefined()
+
+    const mergedFav = mergeRecords([activeRecord(legacy, '2026-05-27T00:00:00.000Z')], [favRecord])
+    expect(activeCards(mergedFav)[0].isFavorite).toBe(true)
+
+    const mergedUnfav = mergeRecords(mergedFav, [unfavRecord])
+    expect(activeCards(mergedUnfav)[0].isFavorite).toBeUndefined()
+  })
 })

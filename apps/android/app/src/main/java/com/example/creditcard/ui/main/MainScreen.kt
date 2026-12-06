@@ -284,9 +284,13 @@ fun MainScreen(
     }
     val walletPreferences = rememberWalletPreferences()
     val isCompactView = walletPreferences.state.isList
-    val favoriteCardIDs = walletPreferences.state.favorites
+    val favoriteCardIDs = remember(cards) { cards.filter { it.isFavorite }.map { it.id }.toSet() }
     val favoritesOnly = walletPreferences.state.favoritesOnly
     val showCardChip = walletPreferences.state.showCardChip
+    val startupReminderPopupEnabled = walletPreferences.state.startupReminderPopupEnabled
+    var hasCheckedStartupReminder by rememberSaveable { mutableStateOf(false) }
+    var showStartupReminderDialog by remember { mutableStateOf(false) }
+    var dontShowStartupReminderAgain by remember { mutableStateOf(false) }
     var selectionMode by remember { mutableStateOf(false) }
     var selectedCardIDs by remember { mutableStateOf(setOf<String>()) }
     var showBatchEditor by remember { mutableStateOf(false) }
@@ -325,6 +329,16 @@ fun MainScreen(
     LaunchedEffect(cards, securityState.locked, calendarDay) {
         if (!securityState.locked) {
             CardSystemNotifier.notifyDailySummary(context, cards)
+        }
+    }
+    val reminderTotalCount = billingReminderCount + annualReminderCount + expiryReminderCount
+    LaunchedEffect(cards, securityState.locked, reminderTotalCount) {
+        if (!securityState.locked && cards.isNotEmpty() && !hasCheckedStartupReminder) {
+            hasCheckedStartupReminder = true
+            if (startupReminderPopupEnabled && reminderTotalCount > 0) {
+                dontShowStartupReminderAgain = false
+                showStartupReminderDialog = true
+            }
         }
     }
 
@@ -474,7 +488,84 @@ fun MainScreen(
         )
     }
 
-    val reminderTotalCount = billingReminderCount + annualReminderCount + expiryReminderCount
+    if (showStartupReminderDialog && !securityState.locked) {
+        AlertDialog(
+            onDismissRequest = {
+                if (dontShowStartupReminderAgain) {
+                    walletPreferences.setStartupReminderPopupEnabled(false)
+                }
+                showStartupReminderDialog = false
+            },
+            title = { Text(stringResource(R.string.wallet_startup_reminder_dialog_title)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        text = stringResource(R.string.wallet_startup_reminder_dialog_subtitle),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
+                    ) {
+                        Column(
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Text(stringResource(R.string.wallet_reminders_billing_short), style = MaterialTheme.typography.bodyMedium)
+                                Text(stringResource(R.string.wallet_reminders_items_count, billingReminderCount), color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Medium)
+                            }
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Text(stringResource(R.string.wallet_reminders_annual_short), style = MaterialTheme.typography.bodyMedium)
+                                Text(stringResource(R.string.wallet_reminders_items_count, annualReminderCount), color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Medium)
+                            }
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Text(stringResource(R.string.wallet_reminders_expiry_short), style = MaterialTheme.typography.bodyMedium)
+                                Text(stringResource(R.string.wallet_reminders_items_count, expiryReminderCount), color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Medium)
+                            }
+                        }
+                    }
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { dontShowStartupReminderAgain = !dontShowStartupReminderAgain },
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Checkbox(
+                            checked = dontShowStartupReminderAgain,
+                            onCheckedChange = { dontShowStartupReminderAgain = it }
+                        )
+                        Text(
+                            text = stringResource(R.string.wallet_startup_reminder_dont_show_again),
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        if (dontShowStartupReminderAgain) {
+                            walletPreferences.setStartupReminderPopupEnabled(false)
+                        }
+                        showStartupReminderDialog = false
+                        onItemClick(CardReminders)
+                    }
+                ) { Text(stringResource(R.string.wallet_startup_reminder_view)) }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        if (dontShowStartupReminderAgain) {
+                            walletPreferences.setStartupReminderPopupEnabled(false)
+                        }
+                        showStartupReminderDialog = false
+                    }
+                ) { Text(stringResource(R.string.wallet_startup_reminder_later)) }
+            }
+        )
+    }
 
     Scaffold(
         bottomBar = {
@@ -658,8 +749,13 @@ fun MainScreen(
                                         if (isCompactView) {
                                             WalletListRow(
                                                 card = card,
-                                                favorite = card.id in favoriteCardIDs,
-                                                onFavoriteClick = { walletPreferences.toggleFavorite(card.id) },
+                                                favorite = card.isFavorite,
+                                                onFavoriteClick = {
+                                                    SyncCoordinator.commitCardChanges(
+                                                        context,
+                                                        listOf(card.copy(isFavorite = !card.isFavorite, lastModifyTime = System.currentTimeMillis()))
+                                                    )
+                                                },
                                                 first = index == 0,
                                                 last = index == groupCards.lastIndex,
                                                 selectionMode = selectionMode,
@@ -679,8 +775,13 @@ fun MainScreen(
                                         } else {
                                             WalletCardFace(
                                                 card = card,
-                                                favorite = card.id in favoriteCardIDs,
-                                                onFavoriteClick = { walletPreferences.toggleFavorite(card.id) },
+                                                favorite = card.isFavorite,
+                                                onFavoriteClick = {
+                                                    SyncCoordinator.commitCardChanges(
+                                                        context,
+                                                        listOf(card.copy(isFavorite = !card.isFavorite, lastModifyTime = System.currentTimeMillis()))
+                                                    )
+                                                },
                                                 collapsed = index != groupCards.lastIndex && !selectionMode,
                                                 showChip = showCardChip,
                                                 selectionMode = selectionMode,
@@ -3584,6 +3685,8 @@ fun SettingsMainPanel(
                 WalletAppIconPicker()
                 SettingsRowDivider()
                 WalletCardChipToggleRow()
+                SettingsRowDivider()
+                WalletStartupReminderToggleRow()
             }
         }
 

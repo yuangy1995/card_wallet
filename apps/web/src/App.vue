@@ -149,6 +149,9 @@
                   <el-dropdown-item command="systemNotification">
                     <el-icon><Bell /></el-icon>系统通知
                   </el-dropdown-item>
+                  <el-dropdown-item command="toggleStartupReminderPopup">
+                    <el-icon><Calendar /></el-icon>启动提醒弹窗：{{ startupReminderPopupEnabled ? '已开启' : '已关闭' }}
+                  </el-dropdown-item>
                   <el-dropdown-item command="dataDiagnostics">
                     <el-icon><WarningFilled /></el-icon>数据异常检测
                   </el-dropdown-item>
@@ -204,11 +207,6 @@
         <div class="wallet-favorites-filter" :class="{ 'is-active': onlyFavorites }">
           <el-checkbox v-model="onlyFavorites">只看收藏</el-checkbox>
           <span class="wallet-favorite-count" aria-label="已收藏卡片数量">{{ favoriteIDs.size }}</span>
-          <el-tooltip content="收藏仅保存在本机，不会同步到其他设备" placement="top">
-            <button type="button" class="wallet-favorite-help" aria-label="收藏仅保存在本机，不会同步到其他设备">
-              <el-icon><QuestionFilled /></el-icon>
-            </button>
-          </el-tooltip>
         </div>
         <div v-if="viewMode === 'table'" class="wallet-table-sort">
           <span>排序：</span>
@@ -277,6 +275,7 @@
         :warning-days="BACKUP_CONSTANTS.ANNUAL_FEE_CHECK_DAYS"
         @confirm="handleAnnualFeeConfirmSubmit"
         @cancel="handleAnnualFeeConfirmCancel"
+        @disable-startup-popup="disableStartupReminderPopup"
       />
 
       <!-- 表格自定义框 -->
@@ -519,7 +518,7 @@ import { creditCardOptions } from '@/config/creditCardOptions'
 import SearchForm from '@/components/search/SearchForm.vue'
 import { getCurrentTimestamp } from '@/utils/dateFormatter'
 import { BACKUP_CONSTANTS } from '@/config/constants'
-import { useLocalFavorites } from '@/composables/useLocalFavorites'
+import { FAVORITES_KEY, readFavoriteIDs } from '@/utils/localFavorites'
 import { saveCardData, saveTableColumns, getTableColumns, CardDataStorage, initializeLocalDatabase } from '@/utils/storage'
 import { useDebouncedRef } from '@/composables/useDebounce'
 import { useKeyboardShortcuts } from '@/composables/useKeyboardShortcuts'
@@ -573,10 +572,37 @@ const writeLocalPref = (key, value) => {
 // 状态管理
 let disposed = false
 const cardData = ref([])
-const favoritesReady = ref(false)
+const STARTUP_REMINDER_POPUP_KEY = 'walletStartupReminderPopupV1'
+const startupReminderPopupEnabled = ref(readLocalPref(STARTUP_REMINDER_POPUP_KEY) !== 'false')
+watch(startupReminderPopupEnabled, value => writeLocalPref(STARTUP_REMINDER_POPUP_KEY, value))
 const onlyFavorites = ref(readLocalPref('walletOnlyFavoritesV1') === 'true')
 watch(onlyFavorites, value => writeLocalPref('walletOnlyFavoritesV1', value))
-const { favoriteIDs, toggleFavorite } = useLocalFavorites(cardData, favoritesReady, () => ElMessage.error('收藏未能保存，请重试'))
+const favoriteIDs = computed(() => new Set(cardData.value.filter(card => card?.isFavorite === true).map(card => card.id)))
+
+let favoriteUpdateQueue = Promise.resolve()
+const toggleFavorite = (id) => {
+  if (!id) return Promise.resolve()
+  const job = favoriteUpdateQueue.then(async () => {
+    if (disposed || !localDataStore.isUnlocked) return
+    const target = cardData.value.find(card => card.id === id)
+    if (!target) return
+    target.isFavorite = target.isFavorite !== true
+    target.lastModifyTime = getCurrentTimestamp()
+    if (currentCard.value && currentCard.value.id === id) {
+      currentCard.value = { ...currentCard.value, isFavorite: target.isFavorite }
+    }
+    await persistSyncedMutation()
+  })
+  favoriteUpdateQueue = job.catch(() => {
+    if (!disposed) ElMessage.error('收藏未能保存，请重试')
+  })
+  return favoriteUpdateQueue
+}
+
+const disableStartupReminderPopup = () => {
+  startupReminderPopupEnabled.value = false
+  ElMessage.info('已关闭启动提醒弹窗，可在“更多”菜单中重新开启')
+}
 
 const syncStatus = ref({
   message: '正在准备云同步...',
@@ -1062,7 +1088,8 @@ const handleImmediateSync = () => {
 
 const normalizeSyncedCard = (card) => ({
   ...normalizeCardTimeFields(card, { fillLastModifyTime: true }),
-  cardCategory: normalizeCardCategory(card)
+  cardCategory: normalizeCardCategory(card),
+  isFavorite: card?.isFavorite === true
 })
 
 const applySyncedCards = (syncedCards) => {
@@ -1124,9 +1151,25 @@ onMounted(async () => {
       await saveCardData(cardData.value)
     }
 
-    favoritesReady.value = true
     await webdavSyncService.start(cardData.value, applySyncedCards, handleSyncStatusChanged, handleSyncHistoryChanged)
     if (disposed || !localDataStore.isUnlocked) return
+
+    // 将旧版本地收藏一次性迁入同步卡片字段，避免升级后丢失收藏
+    const legacyFavorites = readFavoriteIDs(localDataStore.get(FAVORITES_KEY))
+    if (legacyFavorites.size > 0) {
+      let migratedFavoriteCount = 0
+      cardData.value.forEach(card => {
+        if (legacyFavorites.has(card.id) && card.isFavorite !== true) {
+          card.isFavorite = true
+          card.lastModifyTime = getCurrentTimestamp()
+          migratedFavoriteCount += 1
+        }
+      })
+      if (migratedFavoriteCount > 0) {
+        await persistSyncedMutation()
+      }
+      await localDataStore.set(FAVORITES_KEY, [])
+    }
 
     // 判断应用是否处于锁定状态，锁定时跳过弹窗类检测
     const appIsLocked = PasswordManager.hasPassword() &&
@@ -1135,11 +1178,15 @@ onMounted(async () => {
     hideLoading()
     if (!appIsLocked) {
       if (cardData.value && cardData.value.length > 0) {
-        // 检查年费达标状态
-        await checkAnnualFeeQualified()
+        if (startupReminderPopupEnabled.value) {
+          // 检查年费达标状态
+          await checkAnnualFeeQualified()
+        }
 
-        // 自动检查年费情况
-        await manualCheckAnnualFees()
+        if (startupReminderPopupEnabled.value) {
+          // 自动检查年费情况
+          await manualCheckAnnualFees({ isAuto: true })
+        }
         maybeNotifyDailyCardReminders(cardData.value)
       }
 
@@ -1368,6 +1415,10 @@ const handleMoreAction = async (command) => {
     case 'systemNotification':
       await enableSystemNotifications()
       break
+    case 'toggleStartupReminderPopup':
+      startupReminderPopupEnabled.value = !startupReminderPopupEnabled.value
+      ElMessage.success(startupReminderPopupEnabled.value ? '已开启启动提醒弹窗' : '已关闭启动提醒弹窗')
+      break
     case 'dataDiagnostics':
       await showDataDiagnostics()
       break
@@ -1408,7 +1459,7 @@ const showStatistics = () => {
   statisticsVisible.value = true
 }
 
-const manualCheckAnnualFees = async () => {
+const manualCheckAnnualFees = async ({ isAuto = false } = {}) => {
   if (disposed || !localDataStore.isUnlocked) return
   const now = new Date()
   const {
@@ -1528,19 +1579,37 @@ const manualCheckAnnualFees = async () => {
     message += '</div>'
 
     try {
-      await ElMessageBox.alert(
-        message,
-        '卡片提醒',
-        {
-          confirmButtonText: '知道了',
-          dangerouslyUseHTMLString: true,
-          customClass: 'annual-fee-dialog',
-          showClose: false
-        }
-      )
-    } catch (e) {
+      if (isAuto) {
+        await ElMessageBox.confirm(
+          message,
+          '卡片提醒',
+          {
+            confirmButtonText: '知道了',
+            cancelButtonText: '以后不再弹出',
+            distinguishCancelAndClose: true,
+            dangerouslyUseHTMLString: true,
+            customClass: 'annual-fee-dialog',
+            showClose: true
+          }
+        )
+      } else {
+        await ElMessageBox.alert(
+          message,
+          '卡片提醒',
+          {
+            confirmButtonText: '知道了',
+            dangerouslyUseHTMLString: true,
+            customClass: 'annual-fee-dialog',
+            showClose: false
+          }
+        )
+      }
+    } catch (action) {
+      if (isAuto && action === 'cancel') {
+        disableStartupReminderPopup()
+      }
     }
-  } else {
+  } else if (!isAuto) {
     ElMessage({
       type: 'success',
       message: '太好了！目前没有需要处理的账单、还款、年费或有效期问题',

@@ -7583,6 +7583,46 @@
           }
         }
       }
+    },
+    "以后不再弹出": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "以後不再彈出"
+          }
+        }
+      }
+    },
+    "启动提醒弹窗": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "啟動提醒彈窗"
+          }
+        }
+      }
+    },
+    "打开卡包时，若有待关注的账单、年费或有效期则弹窗提醒。": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打開卡包時，若有待關注的帳單、年費或有效期則彈窗提醒。"
+          }
+        }
+      }
+    },
+    "未收藏": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未收藏"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

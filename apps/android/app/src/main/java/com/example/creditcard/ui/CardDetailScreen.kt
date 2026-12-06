@@ -246,8 +246,13 @@ fun CardDetailScreen(
             // 1. 黄金比例实体卡面（响应自定义金属芯片偏好与防窥展开）
             WalletCardFace(
                 card = card,
-                favorite = card.id in walletPreferences.state.favorites,
-                onFavoriteClick = { walletPreferences.toggleFavorite(card.id) },
+                favorite = card.isFavorite,
+                onFavoriteClick = {
+                    SyncCoordinator.commitCardChanges(
+                        context,
+                        listOf(card.copy(isFavorite = !card.isFavorite, lastModifyTime = System.currentTimeMillis()))
+                    )
+                },
                 showChip = walletPreferences.state.showCardChip,
                 revealNumber = isNumberVisible,
                 onClick = {}

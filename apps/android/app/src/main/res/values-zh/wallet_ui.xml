@@ -185,6 +185,15 @@
   <string name="security_unlock_action">解锁</string>
   <string name="security_unlock_success">解锁成功</string>
 
+  <!-- 启动提醒弹窗 -->
+  <string name="wallet_startup_reminder_popup_title">启动提醒弹窗</string>
+  <string name="wallet_startup_reminder_popup_desc">打开卡包时，若有待关注事项则弹窗提醒</string>
+  <string name="wallet_startup_reminder_dialog_title">有需要留意的卡片</string>
+  <string name="wallet_startup_reminder_dialog_subtitle">根据已填写的信息，以下事项需要关注。</string>
+  <string name="wallet_startup_reminder_dont_show_again">以后不再弹出</string>
+  <string name="wallet_startup_reminder_later">稍后查看</string>
+  <string name="wallet_startup_reminder_view">查看提醒</string>
+
   <!-- Language switcher -->
   <string name="wallet_language_title">语言</string>
   <string name="wallet_language_sheet_title">选择显示语言</string>

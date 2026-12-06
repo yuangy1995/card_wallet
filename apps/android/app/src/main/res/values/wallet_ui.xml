@@ -185,6 +185,15 @@
   <string name="security_unlock_action">Unlock</string>
   <string name="security_unlock_success">Unlocked</string>
 
+  <!-- Startup reminder popup -->
+  <string name="wallet_startup_reminder_popup_title">Startup reminder popup</string>
+  <string name="wallet_startup_reminder_popup_desc">Show a popup on launch when reminders need attention</string>
+  <string name="wallet_startup_reminder_dialog_title">Cards needing attention</string>
+  <string name="wallet_startup_reminder_dialog_subtitle">Based on your saved card details, these items need attention.</string>
+  <string name="wallet_startup_reminder_dont_show_again">Don\'t show again</string>
+  <string name="wallet_startup_reminder_later">Later</string>
+  <string name="wallet_startup_reminder_view">View reminders</string>
+
   <!-- Language switcher -->
   <string name="wallet_language_title">Language</string>
   <string name="wallet_language_sheet_title">Choose language</string>

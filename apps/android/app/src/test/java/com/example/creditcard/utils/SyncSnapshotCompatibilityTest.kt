@@ -103,4 +103,23 @@ class SyncSnapshotCompatibilityTest {
 
         assertEquals(emptyList<Any>(), snapshot.records.single().card?.cardImages)
     }
+
+    @Test
+    fun encodesFavoriteOnlyWhenTrueAndDecodesAcrossSync() {
+        val card = com.example.creditcard.data.SharedCard(
+            id = "fav-sync-card",
+            country = "中国",
+            bank = "招商银行",
+            cardNumber = "4111111111111111"
+        )
+        val defaultJson = AppJson.json.encodeToString(com.example.creditcard.data.SharedCard.serializer(), card)
+        assertEquals(false, defaultJson.contains("\"isFavorite\""))
+
+        val favorited = card.copy(isFavorite = true)
+        val favoritedJson = AppJson.json.encodeToString(com.example.creditcard.data.SharedCard.serializer(), favorited)
+        assertEquals(true, favoritedJson.contains("\"isFavorite\":true"))
+
+        val decoded = AppJson.json.decodeFromString(com.example.creditcard.data.SharedCard.serializer(), favoritedJson)
+        assertEquals(true, decoded.isFavorite)
+    }
 }

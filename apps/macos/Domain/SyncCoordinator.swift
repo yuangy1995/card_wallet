@@ -103,7 +103,20 @@ public final class SyncCoordinator: ObservableObject {
         ledger = loaded.0
         cachedCards = loaded.1
         hasBootstrapped = true
-        LocalCardPreferences.retain(Set(cachedCards.map(\.id)))
+        let legacyFavorites = LocalCardPreferences.consumeLegacyFavoriteIDs()
+        if !legacyFavorites.isEmpty,
+           cachedCards.contains(where: { legacyFavorites.contains($0.id) && !$0.isFavorite }) {
+            enqueueEdit { current in
+                let now = DateCalculator.timestamp(from: Date())
+                return current.map { card in
+                    guard legacyFavorites.contains(card.id), !card.isFavorite else { return card }
+                    var updated = card
+                    updated.isFavorite = true
+                    updated.lastModifyTime = now
+                    return updated
+                }
+            }
+        }
         configureBridge(WalletBridgeCallbacks(
             records: { [weak self] in
                 guard let self, self.isCurrentSession(generation) else { return [] }; return self.ledger.records
@@ -261,7 +274,6 @@ public final class SyncCoordinator: ObservableObject {
         guard isCurrentSession(generation) else { throw CancellationError() }
         ledger = candidate
         cachedCards = result.0
-        LocalCardPreferences.retain(Set(cachedCards.map(\.id)))
         onCardsChanged?(cachedCards)
         return result.1
     }

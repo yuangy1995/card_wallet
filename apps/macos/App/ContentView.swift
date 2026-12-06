@@ -36,6 +36,7 @@ struct ContentView: View {
     // 💡 分组和排序状态管理
     @AppStorage("wallet_card_group") private var groupBy: GroupOption = .none
     @AppStorage("wallet_card_sort") private var sortBy: SortOption = .limitDesc
+    @AppStorage(LocalCardPreferences.startupReminderPopupKey) private var showStartupReminderPopup = true
     @State private var cardCategoryFilter: CardCategoryFilter = .all
     @State private var selectedBank = ""
     @State private var searchFocusRequest = 0
@@ -100,6 +101,7 @@ struct ContentView: View {
                                 onOpenReminders: { selection = .annualFeeAlert },
                                 onDelete: { card in deleteCard(card) },
                                 onUpdateStatus: { card, newStatus in updateCardStatus(card, status: newStatus) },
+                                onToggleFavorite: { card in toggleFavorite(card) },
                                 onBatchUpdate: { ids, request in
                                     applyBatchUpdate(cardIDs: ids, request: request)
                                 },
@@ -159,7 +161,8 @@ struct ContentView: View {
                 CustomAlertOverlay(
                     activeAlert: activeAlert,
                     onDismiss: { dismissActiveAlert() },
-                    onAction: { alert in handleAlertAction(alert) }
+                    onAction: { alert in handleAlertAction(alert) },
+                    onDisableStartupReminder: { showStartupReminderPopup = false }
                 )
                 .transition(.asymmetric(
                     insertion: .scale(scale: 0.95).combined(with: .opacity),
@@ -387,6 +390,7 @@ struct ContentView: View {
     private func runInitialAnnualFeeCheckIfNeeded() {
         guard hasLoadedCards, !hasCheckedAnnualFeeStatus, !lockManager.isLocked else { return }
         hasCheckedAnnualFeeStatus = true
+        guard showStartupReminderPopup else { return }
         runUnifiedCardRemindersCheck()
     }
 
@@ -481,6 +485,24 @@ struct ContentView: View {
         }
     }
 
+    private func toggleFavorite(_ card: SharedCard) {
+        let now = DateCalculator.timestamp(from: Date())
+        syncCoordinator.enqueueEdit { current in
+            current.map { item in
+                guard item.id == card.id else { return item }
+                var updated = item
+                updated.isFavorite.toggle()
+                updated.lastModifyTime = now
+                return updated
+            }
+        }
+        if var showing = detailCard, showing.id == card.id {
+            showing.isFavorite.toggle()
+            showing.lastModifyTime = now
+            detailCard = showing
+        }
+    }
+
     private func applyBatchUpdate(cardIDs: Set<String>, request: BatchUpdateRequest) {
         guard !cardIDs.isEmpty else { return }
         syncCoordinator.enqueueEdit { current in
@@ -541,7 +563,9 @@ fileprivate struct CustomAlertOverlay: View {
     let activeAlert: AppAlertType
     let onDismiss: () -> Void
     let onAction: (AppAlertType) -> Void
+    let onDisableStartupReminder: () -> Void
     @Environment(\.walletPalette) private var palette
+    @State private var dontShowAgain = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
@@ -569,15 +593,28 @@ fileprivate struct CustomAlertOverlay: View {
                 .modifier(WalletSurface())
             }
             HStack(spacing: 12) {
+                if !isDeletion {
+                    Toggle("以后不再弹出", isOn: $dontShowAgain)
+                        .toggleStyle(.checkbox)
+                        .font(.system(size: 12.5))
+                        .foregroundStyle(.secondary)
+                }
                 Spacer()
-                Button(isDeletion ? "取消" : "稍后查看", action: onDismiss).keyboardShortcut(.cancelAction)
+                Button(isDeletion ? "取消" : "稍后查看") {
+                    if !isDeletion && dontShowAgain { onDisableStartupReminder() }
+                    onDismiss()
+                }.keyboardShortcut(.cancelAction)
                 if isDeletion {
                     Button("删除卡片", role: .destructive) { onAction(activeAlert) }
                 } else {
-                    Button("查看提醒") { onAction(activeAlert) }.buttonStyle(.borderedProminent).keyboardShortcut(.defaultAction)
+                    Button("查看提醒") {
+                        if dontShowAgain { onDisableStartupReminder() }
+                        onAction(activeAlert)
+                    }.buttonStyle(.borderedProminent).keyboardShortcut(.defaultAction)
                 }
             }
         }
+        .onChange(of: activeAlert.id) { _, _ in dontShowAgain = false }
         .padding(25)
         .frame(width: 440)
         .modifier(WalletGlass())

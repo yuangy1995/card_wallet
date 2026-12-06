@@ -328,9 +328,22 @@ public final class SyncCoordinator: ObservableObject {
             guard accepts(token), !Task.isCancelled else { return }
             ledger = loaded.ledger
             cards = loaded.cards
-            LocalCardPreferences.retain(Set(cards.map(\.id)), defaults: defaults)
             hasBootstrapped = true
             localLoadState = .ready
+            let legacyFavorites = LocalCardPreferences.consumeLegacyFavoriteIDs(defaults: defaults)
+            if !legacyFavorites.isEmpty,
+               cards.contains(where: { legacyFavorites.contains($0.id) && !$0.isFavorite }) {
+                enqueueEdit { current in
+                    let now = DataMigrationManager.currentTimestampMilliseconds()
+                    return current.map { card in
+                        guard legacyFavorites.contains(card.id), !card.isFavorite else { return card }
+                        var updated = card
+                        updated.isFavorite = true
+                        updated.lastModifyTime = now
+                        return updated
+                    }
+                }
+            }
         } catch {
             guard accepts(token) else { return }
             hasBootstrapped = false
@@ -455,7 +468,6 @@ public final class SyncCoordinator: ObservableObject {
         guard accepts(token) else { throw CancellationError() }
         ledger = candidate
         cards = result.0
-        LocalCardPreferences.retain(Set(cards.map(\.id)), defaults: defaults)
         if !result.1 { syncStatus = .warning("卡片已保存，部分本地信息未能更新") }
     }
 
@@ -1047,7 +1059,8 @@ public final class SyncCoordinator: ObservableObject {
         appendField(&fields, label: "有效期", oldValue: oldCard.valid, newValue: newCard.valid)
         appendField(&fields, label: "年费", oldValue: amountText(oldCard.annualFee), newValue: amountText(newCard.annualFee))
         appendField(&fields, label: "共享额度", oldValue: oldCard.isSharedLimit ? "是" : "否", newValue: newCard.isSharedLimit ? "是" : "否")
-        return Array(fields.prefix(8))
+        appendField(&fields, label: "收藏", oldValue: oldCard.isFavorite ? "已收藏" : "未收藏", newValue: newCard.isFavorite ? "已收藏" : "未收藏")
+        return Array(fields.prefix(9))
     }
 
     private nonisolated static func appendField(

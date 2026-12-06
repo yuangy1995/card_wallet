@@ -825,6 +825,7 @@ struct CardEditView: View {
             remark: remark.trimmedNilIfEmpty,
             lastModifyTime: DataMigrationManager.currentTimestampMilliseconds(),
             isSharedLimit: isDebitCard ? false : isSharedLimit,
+            isFavorite: cardToEdit?.isFavorite ?? false,
             cardImages: cardImages,
             extraFields: cardToEdit?.extraFields ?? [:]
         )

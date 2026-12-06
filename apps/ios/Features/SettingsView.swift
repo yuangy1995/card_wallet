@@ -23,6 +23,7 @@ struct SettingsView: View {
     @State private var currentIconName: String? = nil
     @State private var showAppearanceDialog = false
     @AppStorage("app_appearance") private var appAppearance = "system"
+    @AppStorage(LocalCardPreferences.startupReminderPopupKey) private var showStartupReminderPopup = false
     @AppStorage("enable_face_id") private var enableFaceID = false
     @AppStorage("app_lock_enabled") private var appLockEnabled = false
     @AppStorage("enable_webdav_sync") private var enableWebDAVSync = false
@@ -53,6 +54,9 @@ struct SettingsView: View {
 
                 // 外观设置
                 appearanceSection
+
+                // 提醒设置
+                reminderSection
 
                 // 存储管理
                 storageSection
@@ -354,6 +358,19 @@ struct SettingsView: View {
         case "light": return "sun.max.fill"
         case "dark": return "moon.fill"
         default: return "square.grid.2x2.fill"
+        }
+    }
+
+    // MARK: - 提醒设置
+    private var reminderSection: some View {
+        Section {
+            Toggle(isOn: $showStartupReminderPopup) {
+                Label("启动提醒弹窗", systemImage: "bell.badge.fill")
+            }
+        } header: {
+            Label("提醒", systemImage: "bell.fill")
+        } footer: {
+            Text("打开卡包时，若有待关注的账单、年费或有效期则弹窗提醒。")
         }
     }
 

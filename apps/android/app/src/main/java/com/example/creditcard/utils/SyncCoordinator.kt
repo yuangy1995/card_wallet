@@ -204,7 +204,7 @@ object SyncCoordinator {
             },
             afterReady = { ticket, cards ->
                 try {
-                    if (localLoader.withCurrent(ticket) { retainFavorites(appContext, cards.map { it.id }.toSet()) }) {
+                    if (localLoader.withCurrent(ticket) { migrateLegacyFavoritesIfNeeded(appContext, cards) }) {
                         // A broken history or credential envelope must not hide valid local cards.
                         try {
                             val history = loadSyncHistory(appContext)
@@ -239,11 +239,18 @@ object SyncCoordinator {
         )
     }
 
-    private fun retainFavorites(context: Context, valid: Set<String>) {
+    private fun migrateLegacyFavoritesIfNeeded(context: Context, cards: List<SharedCard>) {
         val prefs = context.getSharedPreferences("card_list_preferences", Context.MODE_PRIVATE)
-        val old = prefs.getStringSet("wallet_favorite_card_ids", emptySet()).orEmpty().toSet()
-        val next = old.intersect(valid)
-        if (next != old) prefs.edit().putStringSet("wallet_favorite_card_ids", next).apply()
+        if (!prefs.contains("wallet_favorite_card_ids")) return
+        val legacyFavorites = prefs.getStringSet("wallet_favorite_card_ids", emptySet()).orEmpty().toSet()
+        prefs.edit().remove("wallet_favorite_card_ids").apply()
+        if (legacyFavorites.isEmpty()) return
+        val now = System.currentTimeMillis()
+        val migrated = cards.filter { it.id in legacyFavorites && !it.isFavorite }
+            .map { it.copy(isFavorite = true, lastModifyTime = now) }
+        if (migrated.isNotEmpty()) {
+            commitCardChanges(context, migrated)
+        }
     }
 
     /**
@@ -552,6 +559,7 @@ object SyncCoordinator {
             "上次提额时间" to formatDate(card.lastTime),
             "权益" to card.equity,
             "备注" to card.remark,
+            "收藏" to if (card.isFavorite) "已收藏" else "未设置",
             "卡片图片" to imageCountText(card.cardImages.size)
         ).mapNotNull { (label, value) ->
             if (value.isBlank() || value == "未设置") return@mapNotNull null
@@ -588,6 +596,7 @@ object SyncCoordinator {
             Triple("上次提额时间", formatDate(before.lastTime), formatDate(after.lastTime)),
             Triple("权益", before.equity, after.equity),
             Triple("备注", before.remark, after.remark),
+            Triple("收藏", if (before.isFavorite) "已收藏" else "未收藏", if (after.isFavorite) "已收藏" else "未收藏"),
             Triple("卡片图片", imageCountText(before.cardImages.size), imageCountText(after.cardImages.size))
         )
         return fields.mapNotNull { (label, oldValue, newValue) ->
@@ -706,7 +715,6 @@ object SyncCoordinator {
                 db.getAllCards()
             }
         }
-        retainFavorites(appContext, latestCards.map { it.id }.toSet())
         localLoader.withUnlocked { _cardsFlow.value = latestCards }
         requestBackgroundSync(context, publishLocalChanges = true)
     }

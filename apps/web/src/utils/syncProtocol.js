@@ -38,6 +38,10 @@ export const normalizeCardForSync = (card = {}, { includeLastModifyTime = true }
   return Object.keys(card).sort().reduce((result, key) => {
     if (!allowedCardField(key)) return result
     if (!includeLastModifyTime && key === 'lastModifyTime') return result
+    if (key === 'isFavorite') {
+      if (card[key] === true) result.isFavorite = true
+      return result
+    }
     if (card[key] !== undefined) {
       result[key] = key === 'cardImages' && Array.isArray(card[key])
         ? card[key].map(normalizeCardImageForSync)

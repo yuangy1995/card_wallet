@@ -568,6 +568,150 @@
           }
         }
       }
+    },
+    "有需要留意的卡片": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有需要留意的卡片"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cards Needing Attention"
+          }
+        }
+      }
+    },
+    "查看提醒": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "查看提醒"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "View Reminders"
+          }
+        }
+      }
+    },
+    "稍后查看": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "稍後查看"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Later"
+          }
+        }
+      }
+    },
+    "以后不再弹出": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "以後不再彈出"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Don't Show Again"
+          }
+        }
+      }
+    },
+    "启动提醒弹窗": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "啟動提醒彈窗"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Startup Reminder Popup"
+          }
+        }
+      }
+    },
+    "提醒": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "提醒"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reminders"
+          }
+        }
+      }
+    },
+    "打开卡包时，若有待关注的账单、年费或有效期则弹窗提醒。": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打開卡包時，若有待關注的帳單、年費或有效期則彈窗提醒。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show a popup on launch when there are billing, annual fee, or expiry reminders."
+          }
+        }
+      }
+    },
+    "未收藏": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未收藏"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not favorited"
+          }
+        }
+      }
+    },
+    "账单与还款 %lld 项 · 年费 %lld 项 · 有效期 %lld 项": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "帳單與還款 %1$lld 項 · 年費 %2$lld 項 · 有效期 %3$lld 項"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Billing & Repayment: %1$lld · Annual Fee: %2$lld · Expiry: %3$lld"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

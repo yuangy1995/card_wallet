@@ -12,7 +12,7 @@
 
 ## 同步
 
-保留稳定卡 ID、ISO 时间和原毫秒精度。按时间、同刻删除优先、mutationId 字典序依次决胜。不按相同卡号合并不同 ID。共享样例同时检查输入反转、幂等、序列化后往返。新的展示偏好不进入 SharedCard、不更新 lastModifyTime。
+保留稳定卡 ID、ISO 时间和原毫秒精度。按时间、同刻删除优先、mutationId 字典序依次决胜。不按相同卡号合并不同 ID。共享样例同时检查输入反转、幂等、序列化后往返。卡片收藏状态（`isFavorite`）进入 `SharedCard` 参与 SyncV4 同步（仅在 `true` 时写入 JSON，`false` 省略以保持与旧记录等价）；筛选/排序/启动提醒弹窗等本机展示偏好不进入 SharedCard、不更新 lastModifyTime。
 
 ## 运行
 

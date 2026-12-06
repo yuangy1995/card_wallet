@@ -14,15 +14,15 @@ struct AllCardsView: View {
     var onOpenReminders: (() -> Void)? = nil
     let onDelete: (SharedCard) -> Void
     let onUpdateStatus: (SharedCard, String) -> Void
+    let onToggleFavorite: (SharedCard) -> Void
     let onBatchUpdate: (Set<String>, BatchUpdateRequest) -> Void
     let onBatchDelete: (Set<String>) -> Void
 
     @EnvironmentObject private var appearance: WalletAppearance
     @Environment(\.walletPalette) private var palette
     @Environment(\.walletAnimation) private var animation
-    @AppStorage("wallet_favorite_card_ids_v1") private var favoriteStorage = ""
     @AppStorage("wallet_only_favorites_v1") private var onlyFavorites = false
-    private var favoriteIDs: Set<String> { LocalCardPreferences.favoriteIDs(favoriteStorage) }
+    private var favoriteIDs: Set<String> { Set(cards.filter(\.isFavorite).map(\.id)) }
     @AppStorage("wallet_card_layout") private var layout = "list"
     @State private var preparedCards: [CardCatalogItem] = []
     @State private var groups: [CardCatalogGroup] = []
@@ -83,8 +83,8 @@ struct AllCardsView: View {
                 palette.line.frame(width: 1)
                 WalletCardInspector(
                     card: card,
-                    isFavorite: favoriteIDs.contains(card.id),
-                    onToggleFavorite: { LocalCardPreferences.toggle(card.id) },
+                    isFavorite: card.isFavorite,
+                    onToggleFavorite: { onToggleFavorite(card) },
                     onEdit: { edit(card) },
                     onViewDetails: { detailCard = card },
                     onUpdateStatus: { onUpdateStatus(card, $0) }
@@ -97,7 +97,6 @@ struct AllCardsView: View {
         .onChange(of: cards) { _, _ in prepare() }
         .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in prepare() }
         .onChange(of: query) { _, _ in refreshGroups() }
-        .onChange(of: favoriteStorage) { _, _ in refreshGroups() }
         .onChange(of: onlyFavorites) { _, _ in refreshGroups() }
         .onDisappear { catalogTask?.cancel() }
         .task(id: searchFocusRequest) { if searchFocusRequest > 0 { searchFocused = true } }
@@ -443,8 +442,8 @@ struct AllCardsView: View {
         .onKeyPress(.upArrow) { moveSelection(from: item.id, step: -1, scrollTo: scrollTo); return .handled }
         .onKeyPress(.downArrow) { moveSelection(from: item.id, step: 1, scrollTo: scrollTo); return .handled }
         .contextMenu {
-            Button { LocalCardPreferences.toggle(item.id) } label: {
-                Label(favoriteIDs.contains(item.id) ? "取消收藏" : "收藏卡片", systemImage: favoriteIDs.contains(item.id) ? "star.slash" : "star")
+            Button { onToggleFavorite(item.card) } label: {
+                Label(item.card.isFavorite ? "取消收藏" : "收藏卡片", systemImage: item.card.isFavorite ? "star.slash" : "star")
             }
             Button("查看完整详情") { detailCard = item.card }
             Button("编辑卡片") { edit(item.card) }

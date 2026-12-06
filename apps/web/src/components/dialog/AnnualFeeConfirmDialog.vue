@@ -103,7 +103,7 @@
 
     <template #footer>
       <div class="confirm-footer">
-        <span class="footer-note">仅顺延已勾选卡片的年费日期</span>
+        <el-checkbox v-model="dontShowAgain">以后不再弹出</el-checkbox>
         <div class="footer-actions">
           <el-button @click="handleCancel">稍后处理</el-button>
           <el-button
@@ -142,12 +142,13 @@ const props = defineProps({
   }
 })
 
-const emit = defineEmits(['update:visible', 'confirm', 'cancel'])
+const emit = defineEmits(['update:visible', 'confirm', 'cancel', 'disable-startup-popup'])
 
 const providedAutoLock = inject('autoLock', null)
 const { isLocked } = providedAutoLock || useAutoLock()
 
 const selectedIds = ref([])
+const dontShowAgain = ref(false)
 let settled = false
 
 const dialogVisible = computed({
@@ -191,6 +192,7 @@ watch(
   ([isOpen]) => {
     if (isOpen) {
       settled = false
+      dontShowAgain.value = false
       selectedIds.value = sortedCards.value.map(item => item.card.id)
     }
   },
@@ -240,9 +242,16 @@ const formatFeeText = (card) => {
   return card?.type ? `${fee} ${card.type}` : `${fee}`
 }
 
+const applyStartupPopupPreference = () => {
+  if (dontShowAgain.value) {
+    emit('disable-startup-popup')
+  }
+}
+
 const handleConfirm = () => {
   if (selectedIds.value.length === 0 || settled) return
   settled = true
+  applyStartupPopupPreference()
   emit('confirm', [...selectedIds.value])
   dialogVisible.value = false
 }
@@ -250,6 +259,7 @@ const handleConfirm = () => {
 const handleCancel = () => {
   if (!settled) {
     settled = true
+    applyStartupPopupPreference()
     emit('cancel')
   }
   dialogVisible.value = false
@@ -258,6 +268,7 @@ const handleCancel = () => {
 const handleClosed = () => {
   if (!settled) {
     settled = true
+    applyStartupPopupPreference()
     emit('cancel')
   }
 }
