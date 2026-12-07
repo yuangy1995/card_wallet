@@ -78,6 +78,11 @@ def main():
     else:
         for p in stale:
             p.unlink()
+        for directory in sorted((d for d in ASSETS.rglob("*") if d.is_dir()), reverse=True):
+            try:
+                directory.rmdir()
+            except OSError:
+                pass
         for p in changed:
             p.parent.mkdir(parents=True, exist_ok=True)
             p.write_bytes(expected[p])

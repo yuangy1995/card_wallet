@@ -78,7 +78,8 @@ class PublicReleaseMigrationTests(unittest.TestCase):
                          'browser-regression.py', 'parity-browser-regression.py', 'table-controls-regression.py',
                          ':app:testDebugUnitTest', ':app:lintDebug', ':app:connectedDebugAndroidTest',
                          '-PwalletPreview=true', 'com.applist.cardwallet.preview',
-                         'platform: [ios, macos]', 'persist-credentials: false'):
+                         'fromJson(needs.changes.outputs.apple_matrix)', 'test-verify-update.swift',
+                         'persist-credentials: false'):
             self.assertIn(required, text)
         self.assertNotIn('contents: write', text)
         for retired in ('android-ui-integration.yml', 'web-quality.yml',

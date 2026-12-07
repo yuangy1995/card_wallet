@@ -116,17 +116,6 @@ a {
 }
 .wallet-favorites-filter.is-active { border-color: var(--el-color-primary); }
 .wallet-favorite-count { font-variant-numeric: tabular-nums; color: var(--el-color-primary); }
-.wallet-favorite-help {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border: 0;
-  padding: 4px;
-  background: transparent;
-  color: inherit;
-  cursor: help;
-}
-.wallet-favorite-help:focus-visible { outline: 2px solid var(--el-color-primary); border-radius: 4px; }
 .wallet-table-sort {
   display: flex;
   align-items: center;

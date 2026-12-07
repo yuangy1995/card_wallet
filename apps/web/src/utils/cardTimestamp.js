@@ -82,14 +82,6 @@ export const formatCardTimestamp = (value) => {
   return `${date.getFullYear()}/${pad(date.getMonth() + 1)}/${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`
 }
 
-export const addYearsToTimestamp = (value, years = 1) => {
-  const timestamp = toCardTimestamp(value)
-  if (!timestamp) return null
-  const date = new Date(timestamp)
-  date.setFullYear(date.getFullYear() + years)
-  return date.getTime()
-}
-
 export const normalizeCardTimeFields = (card, { fillLastModifyTime = false } = {}) => {
   const normalized = { ...card }
   CARD_TIMESTAMP_FIELDS.forEach((field) => {

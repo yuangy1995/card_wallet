@@ -7,7 +7,6 @@
 $mobile: 480px;
 $tablet: 768px;
 $desktop: 1024px;
-$large: 1440px;
 
 /* 移动端优化 */
 .app-container {
@@ -19,47 +18,6 @@ $large: 1440px;
   
   @media (min-width: $desktop) {
     padding: 0 2rem;
-  }
-}
-
-/* 按钮组移动端优化 */
-.button-container {
-  margin: 1rem 0;
-  
-  .button-group {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-    justify-content: center;
-    
-    @media (min-width: $tablet) {
-      justify-content: flex-start;
-    }
-    
-    .el-button {
-      font-size: 13px;
-      padding: 8px 12px;
-      
-      @media (max-width: $mobile) {
-        font-size: 12px;
-        padding: 6px 10px;
-        min-width: auto;
-        
-        /* 移动端只显示图标 */
-        span:not(.el-icon) {
-          display: none;
-        }
-        
-        .el-icon {
-          margin-right: 0 !important;
-        }
-      }
-      
-      @media (min-width: $tablet) {
-        font-size: 14px;
-        padding: 10px 16px;
-      }
-    }
   }
 }
 
@@ -207,8 +165,7 @@ $large: 1440px;
 /* 触摸优化 */
 @media (hover: none) and (pointer: coarse) {
   .el-button,
-  .el-table__cell,
-  .clickable {
+  .el-table__cell {
     min-height: 44px; /* Apple推荐的最小触摸目标 */
     display: flex;
     align-items: center;

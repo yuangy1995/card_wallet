@@ -267,7 +267,6 @@ const props = defineProps({
 })
 
 const emit = defineEmits([
-  'edit',
   'delete',
   'view-details',
   'annual-fee-qualified',

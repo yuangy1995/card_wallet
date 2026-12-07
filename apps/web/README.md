@@ -51,14 +51,13 @@ Web 端已接入 [Modern Web Guidance](.agents/skills/modern-web-guidance/SKILL.
 DISABLE_TELEMETRY=1 npx -y modern-web-guidance@latest legacy-scan .
 ```
 
-## 本地验证
+## 本地验证与自动验证
 
-1. 启动开发服务：`pnpm dev`。
-2. 打开浏览器控制台的 Application 面板，确认 IndexedDB 下存在 `card-wallet-web-local-db`。
-3. 新增或编辑一张卡，确认页面很快关闭 loading，本地数据立即更新。
-4. 等待顶部同步状态变为成功，确认 WebDAV 上生成新的 `[SyncV4][Web][自].json`。
-5. 刷新页面，先输入本地密码，解锁后显示本地数据并检查云端更新；手动锁定应立即关闭详情/统计弹窗。
-6. 本地密码和同步密钥独立；忘记本地密码只能确认重置本地密文后，使用原云端配置与同步密钥恢复。不要回退旧版本 1 的数据库代码。
+- 单元测试：`pnpm test:run`（覆盖本地加密、并发、迁移与分页）。
+- 生产构建：`pnpm build`。
+- 浏览器回归：CI 额外运行 `scripts/browser-regression.py`、`scripts/parity-browser-regression.py` 和 `scripts/table-controls-regression.py`（Playwright + Chromium），均使用合成卡片，不连接真实账户。
+- 部署要求：必须通过 HTTPS 或 localhost 部署；服务器需提供可信证书及 WebDAV CORS 设置。
+- 本地密码和同步密钥独立；忘记本地密码只能确认重置本地密文后，使用原云端配置与同步密钥恢复。不要回退旧版本 1 的数据库代码。
 
 ## 维护注意
 
@@ -67,13 +66,9 @@ DISABLE_TELEMETRY=1 npx -y modern-web-guidance@latest legacy-scan .
 - 改动同步协议、卡片字段或迁移逻辑后，优先补充 `src/utils/*.test.js` 里的单元测试。
 - Web、Android、iOS、macOS 四端共用 SyncV4 数据语义，字段变更需要同时检查四端。
 
-## 自动验证
-
-`pnpm test:run` 保留原有测试并覆盖本地加密、并发与分页。`pnpm build` 构建生产包。CI 另外运行 `scripts/browser-regression.py`、`scripts/parity-browser-regression.py` 和 `scripts/table-controls-regression.py`（Playwright 1.57.0 + Chromium），使用合成卡片，不连接真实账户。必须通过 HTTPS 或 localhost 部署；服务器需提供可信证书及 WebDAV CORS 设置。
-
 ## 列表浏览
 
-收藏筛选与表格排序集中在列表上方，收藏数量即时显示；提示按钮说明收藏仅保存在本机。收藏仍使用现有本机加密存储，不加入云同步。
+收藏筛选与表格排序集中在列表上方，收藏数量即时显示；卡片收藏状态已通过 `isFavorite` 纳入 SyncV4 云同步，其余筛选与视图偏好保留在本机。
 
 表格默认每页 50 条，可选择 20、50、100、200 条；卡片视图保留每页 24 张的默认值，同时支持上述数量。两种视图分别记住每页数量。筛选、搜索、排序或每页数量改变时回到第一页，分页条显示当前范围，窄屏自动换行。
 

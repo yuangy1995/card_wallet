@@ -9,7 +9,7 @@
           <!-- 左侧区：表格模式切换、展开筛选 -->
           <div class="toolbar-left">
             <!-- 表格模式/卡片模式选择器 -->
-            <el-radio-group v-model="viewMode" size="small" class="view-mode-selector mobile-responsive">
+            <el-radio-group v-model="viewMode" size="small" class="view-mode-selector">
               <el-radio-button value="table">
                 <el-icon><Menu /></el-icon>表格
               </el-radio-button>
@@ -18,7 +18,7 @@
               </el-radio-button>
             </el-radio-group>
 
-            <el-radio-group v-model="cardCategoryFilter" size="small" class="view-mode-selector mobile-responsive">
+            <el-radio-group v-model="cardCategoryFilter" size="small" class="view-mode-selector">
               <el-radio-button value="all">全部 {{ categoryCounts.all }}</el-radio-button>
               <el-radio-button value="credit">信用卡 {{ categoryCounts.credit }}</el-radio-button>
               <el-radio-button value="debit">储蓄卡 {{ categoryCounts.debit }}</el-radio-button>
@@ -27,7 +27,7 @@
             <div class="divider-line"></div>
 
             <!-- 筛选开关与重置 -->
-            <el-button-group class="filter-btn-group mobile-responsive">
+            <el-button-group class="filter-btn-group">
               <el-button
                 type="primary"
                 :plain="isSearchCollapsed"
@@ -45,7 +45,7 @@
             <div class="divider-line"></div>
 
             <!-- 全局万能搜索框 -->
-            <div class="omni-search-box mobile-responsive">
+            <div class="omni-search-box">
               <el-input
                 v-model="quickSearchQuery"
                 placeholder="任意内容检索 (别名/银行/卡号/备注...)"
@@ -106,7 +106,7 @@
 
           <!-- 右侧区：常用操作按钮组、主题与安全锁胶囊 -->
           <div class="toolbar-right">
-            <el-button-group class="button-group mobile-responsive">
+            <el-button-group class="button-group">
               <el-button type="primary" size="small" @click="addCard">
                 <el-icon><Plus /></el-icon>新增卡片
               </el-button>
@@ -845,7 +845,6 @@ const storageManagementVisible = ref(false)
 const creditCardData = ref({
   dialogFormVisible: false,
   data: {},
-  options: creditCardOptions,
 })
 const searchForm = ref({
   cardCategory: '',
@@ -1072,14 +1071,8 @@ const persistSyncedMutation = async (options = {}) => {
 }
 
 
-const publishCurrentV4Snapshot = async (afterPublish) => {
-  try {
-    await webdavSyncService.synchronize(true)
-  } finally {
-    if (typeof afterPublish === 'function') {
-      await afterPublish()
-    }
-  }
+const publishCurrentV4Snapshot = async () => {
+  await webdavSyncService.synchronize(true)
 }
 
 const handleImmediateSync = () => {
@@ -2379,43 +2372,6 @@ const exportDesensitizedData = async () => {
   }
 }
 
-// 删除确认框特殊样式
-.delete-confirm-dialog {
-  width: auto !important;
-  min-width: 420px !important;
-
-  .el-message-box__header {
-    display: none !important;
-  }
-
-  .el-message-box__content {
-    padding: 20px !important;
-  }
-
-  .el-message-box__btns {
-    border-top: 1px solid #ebeef5;
-    padding: 12px 20px !important;
-    display: flex !important;
-    justify-content: center !important;
-    gap: 12px !important;
-
-    button {
-      margin-left: 0 !important;
-      min-width: 100px !important;
-    }
-
-    .el-button--primary {
-      background-color: #f56c6c !important;
-      border-color: #f56c6c !important;
-
-      &:hover {
-        background-color: #f78989 !important;
-        border-color: #f78989 !important;
-      }
-    }
-  }
-}
-
 .batch-update-form {
   display: flex;
   flex-direction: column;
@@ -2504,31 +2460,6 @@ const exportDesensitizedData = async () => {
   }
 }
 
-.button-container {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 10px 14px;
-  position: relative;
-}
-
-.toolbar-actions {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  min-width: 0;
-  justify-self: center;
-}
-
-.view-mode-selector {
-  justify-self: start;
-}
-
-.theme-toggle-container {
-  justify-self: end;
-}
-
 .button-group {
   min-width: 0;
 }
@@ -2537,122 +2468,11 @@ const exportDesensitizedData = async () => {
   flex: 0 0 auto;
 }
 
-.sync-status-bar {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-  max-width: 860px;
-  padding: 0;
-  line-height: 1;
-
-  .sync-status-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 10px;
-    max-width: min(720px, 58vw);
-    min-width: 0;
-    padding: 5px 12px;
-    border: 1px solid rgba(64, 158, 255, 0.28);
-    border-radius: 999px;
-    background: rgba(64, 158, 255, 0.08);
-    color: var(--el-color-primary);
-    overflow: hidden;
-    white-space: nowrap;
-  }
-
-  .sync-state {
-    flex: 0 0 auto;
-    font-size: 13px;
-    font-weight: 700;
-  }
-
-  .sync-meta {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    font-size: 12px;
-    color: var(--el-text-color-secondary);
-  }
-
-  .sync-status-pill.is-success {
-    background: rgba(103, 194, 58, 0.10);
-    border-color: rgba(103, 194, 58, 0.32);
-    color: var(--el-color-success);
-  }
-
-  .sync-status-pill.is-warning {
-    background: rgba(230, 162, 60, 0.10);
-    border-color: rgba(230, 162, 60, 0.34);
-    color: var(--el-color-warning);
-  }
-
-  .sync-status-pill.is-danger {
-    background: rgba(245, 108, 108, 0.10);
-    border-color: rgba(245, 108, 108, 0.34);
-    color: var(--el-color-danger);
-  }
-
-  .el-button {
-    flex: 0 0 auto;
-  }
-}
-
 @media (max-width: 1200px) {
-  .button-container {
-    grid-template-columns: 1fr;
-  }
-
-  .toolbar-actions,
   .view-mode-selector,
   .theme-toggle-container {
     justify-content: center;
-    justify-self: center;
     margin-left: 0;
-  }
-}
-
-@media (max-width: 900px) {
-  .sync-status-bar {
-    max-width: 100%;
-
-    .sync-status-pill {
-      max-width: calc(100vw - 170px);
-    }
-  }
-
-  .toolbar-actions {
-    flex-wrap: wrap;
-  }
-}
-
-html.dark .sync-status-bar {
-  .sync-status-pill {
-    background: rgba(0, 242, 254, 0.08);
-    border-color: rgba(0, 242, 254, 0.24);
-    color: rgba(114, 236, 255, 0.92);
-  }
-
-  .sync-status-pill.is-success {
-    background: rgba(103, 194, 58, 0.10);
-    border-color: rgba(103, 194, 58, 0.26);
-    color: rgba(149, 221, 119, 0.94);
-  }
-
-  .sync-status-pill.is-warning {
-    background: rgba(230, 162, 60, 0.10);
-    border-color: rgba(230, 162, 60, 0.28);
-    color: rgba(239, 190, 104, 0.94);
-  }
-
-  .sync-status-pill.is-danger {
-    background: rgba(245, 108, 108, 0.10);
-    border-color: rgba(245, 108, 108, 0.28);
-    color: rgba(248, 139, 139, 0.94);
-  }
-
-  .sync-meta {
-    color: rgba(226, 232, 240, 0.72);
   }
 }
 

@@ -124,12 +124,6 @@ object CardReferenceData {
         "IDR", "VND", "PHP", "INR"
     )
 
-    val qualificationStatuses = listOf(
-        "2" to "未达标",
-        "1" to "已达标",
-        "3" to "终免年费"
-    )
-
     fun normalizeLevel(value: String?): String? {
         val cleaned = value?.trim().orEmpty()
         if (cleaned.isEmpty()) return null

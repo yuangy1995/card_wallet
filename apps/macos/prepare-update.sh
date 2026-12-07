@@ -16,7 +16,7 @@ KEY_ACCOUNT="com.applist.cardwallet.mac.public-20260918"
 REPOSITORY="yuangy1995/card_wallet"
 
 if [ ! -x "$SPARKLE_BIN/generate_appcast" ]; then
-    echo '请先按 README 解析 Sparkle 依赖。' >&2
+    echo '请先运行 ./build.sh 解析 Sparkle 依赖。' >&2
     exit 1
 fi
 

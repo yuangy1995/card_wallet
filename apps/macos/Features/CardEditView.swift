@@ -1917,31 +1917,3 @@ private struct OptionalDatePickerRow: View {
         }
     }
 }
-
-// 辅助占位文本修饰符
-extension View {
-    func placeholder<Content: View>(
-        when shouldShow: Bool,
-        alignment: Alignment = .leading,
-        @ViewBuilder placeholder: () -> Content) -> some View {
-            ZStack(alignment: alignment) {
-                placeholder().opacity(shouldShow ? 1 : 0)
-                self
-            }
-        }
-
-    func placeholder(_ text: String, when shouldShow: Bool) -> some View {
-        placeholder(when: shouldShow) {
-            Text(text).foregroundColor(.gray.opacity(0.5))
-        }
-    }
-}
-
-// ISO8601 日期序列化辅助
-extension DateFormatter {
-    static func iso8601String(from date: Date) -> String {
-        let df = DateFormatter()
-        df.dateFormat = "yyyy-MM-dd HH:mm:ss"
-        return df.string(from: date)
-    }
-}

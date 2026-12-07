@@ -34,9 +34,11 @@ export default defineConfig(({ command, mode }) => {
     test: { server: { deps: { inline: ['element-plus'] } } },
     plugins: [
       AutoImport({
+        dts: false,
         resolvers: [ElementPlusResolver()],
       }),
       Components({
+        dts: false,
         resolvers: [ElementPlusResolver()],
       }),
       vue(),

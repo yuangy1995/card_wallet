@@ -47,7 +47,6 @@ import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material.icons.filled.Nfc
 import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Delete
@@ -66,7 +65,6 @@ import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
-import com.example.creditcard.ui.components.WalletSection
 import com.example.creditcard.ui.wallet.WalletBankLogo
 import com.example.creditcard.ui.wallet.WalletCardFace
 import com.example.creditcard.ui.wallet.WalletLogoCatalog
@@ -114,14 +112,12 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
-import androidx.compose.ui.window.PopupProperties
 import com.example.creditcard.data.CardImageAsset
 import com.example.creditcard.data.CardReferenceData
 import com.example.creditcard.data.DatabaseHelper
 import com.example.creditcard.data.SharedCard
 import com.example.creditcard.theme.*
 import com.example.creditcard.ui.components.AppBackButton
-import com.example.creditcard.ui.main.CardBrandBadge
 import com.example.creditcard.ui.main.getCardBrand
 import com.example.creditcard.utils.SyncCoordinator
 import com.example.creditcard.utils.ThemeManager
@@ -146,7 +142,6 @@ import com.google.mlkit.vision.text.TextRecognizer
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import java.io.File
 import java.text.SimpleDateFormat
-import java.util.Calendar
 import java.util.Date
 import java.util.UUID
 import java.util.concurrent.Executors
@@ -162,8 +157,6 @@ enum class FormStep {
     SCAN_CAMERA,  // 2. 相机激光扫描录入状态
     MANUAL_FORM   // 3. 常规手动表单录入状态
 }
-
-private const val REFERENCE_AUTO_MATCH_DELAY_MILLIS = 200L
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -2451,24 +2444,6 @@ private fun formatFileSize(bytes: Long): String {
         else -> String.format(java.util.Locale.CHINA, "%.1f GB", value / 1024.0 / 1024.0 / 1024.0)
     }
 }
-
-/**
- * 定制输入框色彩集
- */
-@Composable
-fun getOutlinedTextFieldColors(isDark: Boolean) = OutlinedTextFieldDefaults.colors(
-    focusedBorderColor = if (isDark) NeonCyan else GoldPrimary,
-    unfocusedBorderColor = if (isDark) Color.White.copy(alpha = 0.15f) else Color.Black.copy(alpha = 0.15f),
-    focusedLabelColor = if (isDark) NeonCyan else GoldPrimary,
-    unfocusedLabelColor = if (isDark) TextGray else TextMuted,
-    focusedTextColor = MaterialTheme.colorScheme.onSurface,
-    unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
-    focusedPlaceholderColor = (if (isDark) TextGray else TextMuted).copy(alpha = 0.75f),
-    unfocusedPlaceholderColor = (if (isDark) TextGray else TextMuted).copy(alpha = 0.75f),
-    cursorColor = if (isDark) NeonCyan else GoldPrimary,
-    focusedContainerColor = if (isDark) DarkBg else Color.White,
-    unfocusedContainerColor = if (isDark) DarkBg else Color.White
-)
 
 /**
  * 组装待保存的卡片对象

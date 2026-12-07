@@ -20,8 +20,7 @@ data class SecurityLockState(
     val enabled: Boolean = false,
     val locked: Boolean = false,
     val biometricEnabled: Boolean = false,
-    val failedAttempts: Int = 0,
-    val lockoutUntilMs: Long = 0L
+    val failedAttempts: Int = 0
 )
 
 data class SecurityVerificationResult(
@@ -302,8 +301,7 @@ object SecurityLockManager {
             enabled = enabled,
             locked = enabled && prefs.getBoolean(KEY_IS_LOCKED, false),
             biometricEnabled = enabled && prefs.getBoolean(KEY_BIOMETRIC_ENABLED, false),
-            failedAttempts = prefs.getInt(KEY_FAILED_ATTEMPTS, 0),
-            lockoutUntilMs = prefs.getLong(KEY_LOCKOUT_UNTIL, 0L)
+            failedAttempts = prefs.getInt(KEY_FAILED_ATTEMPTS, 0)
         )
     }
 

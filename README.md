@@ -97,7 +97,7 @@ make android-test   # 运行 Android 单元测试
 
 - Android 和 macOS 直接通过本仓库 [Releases](https://github.com/yuangy1995/card_wallet/releases) 发布及检查更新。
 - 仓库维护四个工作流：`Platform quality` 负责四端构建、回归和预览包，`Signing security` 负责签名安全检查，两端 `Publish release` 仅从 `main` 手动触发。
-- 详细发布与签名流程见 [签名与公开发布](docs/signing-security.md) 和 [CI 与正式发布](docs/ci-and-releases.md)。
+- 详细 CI、发布与签名流程见 [CI、签名安全与正式发布](docs/signing-security.md)。
 
 ## 协作约定
 

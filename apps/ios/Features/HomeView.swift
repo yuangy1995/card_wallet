@@ -4,7 +4,7 @@ struct HomeView: View {
     @EnvironmentObject private var syncCoordinator: SyncCoordinator
     @Environment(\.scenePhase) private var scenePhase
     @State private var calendarDay = Date()
-    @AppStorage("wallet_only_favorites_v1") private var onlyFavorites = false
+    @AppStorage(LocalCardPreferences.onlyFavoritesKey) private var onlyFavorites = false
     @AppStorage(LocalCardPreferences.startupReminderPopupKey) private var showStartupReminderPopup = false
     private var favoriteIDs: Set<String> { Set(syncCoordinator.cards.filter(\.isFavorite).map(\.id)) }
     @State private var searchText = ""

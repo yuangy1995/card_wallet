@@ -6,8 +6,6 @@
     <string name="common_unknown">Unknown</string>
     <string name="common_none">None</string>
     <string name="common_empty">Empty</string>
-    <string name="common_yes">Yes</string>
-    <string name="common_no">No</string>
     <string name="common_save">Save</string>
     <string name="common_clear">Clear</string>
     <string name="common_finish">Finish</string>
@@ -17,7 +15,6 @@
     <string name="common_credit_card">Credit card</string>
     <string name="common_debit_card">Debit card</string>
     <string name="common_bank_fallback">Bank</string>
-    <string name="common_unnamed_card">Untitled card</string>
     <string name="common_unnamed_alias">No nickname</string>
     <string name="common_currency_unset">Currency not set</string>
     <string name="common_expand_collapse">Expand or collapse</string>
@@ -25,7 +22,6 @@
 
     <!-- Batch edit dialog -->
     <string name="batch_edit_title">Edit %1$d cards</string>
-    <string name="batch_edit_hint">Only checked fields will be updated.</string>
     <string name="batch_edit_update_category">Update card type</string>
     <string name="batch_edit_update_fee_status">Update annual fee status</string>
     <string name="batch_edit_update_fee_amount">Update annual fee amount</string>
@@ -39,8 +35,6 @@
 
     <!-- Customize tools dialog -->
     <string name="tools_customize_title">Customize tools</string>
-    <string name="tools_customize_hidden">Hidden</string>
-    <string name="tools_customize_shown">Shown</string>
     <string name="tools_customize_move_up">Move up</string>
     <string name="tools_customize_move_down">Move down</string>
     <string name="tools_customize_reset">Restore defaults</string>
@@ -57,7 +51,6 @@
     <string name="stats_metric_billing_alerts">Billing alerts</string>
     <string name="stats_metric_fee_alerts">Fee alerts</string>
     <string name="stats_metric_expiry_alerts">Expiry alerts</string>
-    <string name="stats_unit_cards">cards</string>
     <string name="stats_unit_count"></string>
     <string name="stats_unit_banks"></string>
     <string name="stats_unit_currencies"></string>
@@ -72,8 +65,6 @@
     <string name="stats_repayment_day">Due date</string>
     <string name="stats_bill_day">Statement date</string>
     <string name="stats_label_date">%1$s: %2$s</string>
-    <string name="stats_repayment_hint">Check if payment is complete</string>
-    <string name="stats_bill_hint">Watch for this cycle’s statement</string>
     <string name="stats_fee_radar">Annual fee reminders</string>
     <string name="stats_fee_status_unqualified">Pending</string>
     <string name="stats_fee_status_warning">Due soon</string>
@@ -81,7 +72,6 @@
     <string name="stats_fee_overdue_days">%1$dd overdue</string>
     <string name="stats_fee_left_days">%1$dd left</string>
     <string name="stats_fee_line">Fee: %1$s · %2$s</string>
-    <string name="stats_fee_due_label">Annual fee</string>
     <string name="stats_expiry_radar">Card expiry overview</string>
     <string name="stats_expiry_summary">Expired %1$d · Within 6 months %2$d · Normal %3$d</string>
     <string name="stats_expiry_valid">Exp %1$s</string>
@@ -125,7 +115,6 @@
 
     <!-- Tools: Sync history -->
     <string name="sync_history_title">Sync history</string>
-    <string name="sync_history_subtitle">Cloud sync status and activity</string>
     <string name="sync_history_status_section">Current sync status</string>
     <string name="sync_history_cancel_toast">Requested to stop current sync</string>
     <string name="sync_history_log_section">Sync log</string>
@@ -174,10 +163,8 @@
     <string name="verify_msg_newly_added">Added %1$d new card(s). Keep tapping to continue.</string>
     <string name="verify_unsupported_title">NFC not supported</string>
     <string name="verify_unsupported_body">Quick card verification requires NFC hardware.</string>
-    <string name="verify_mode_subtitle">NFC tap mode</string>
     <string name="verify_result_section">Current result</string>
     <string name="verify_status_cd">Verification status</string>
-    <string name="verify_tap_next_hint">Hold the next card against the back of your phone</string>
     <string name="verify_last_number">Last read card number</string>
     <string name="verify_toggle_visibility">Toggle card number visibility</string>
     <string name="verify_valid_label">Expiry: %1$s</string>
@@ -197,11 +184,9 @@
     <string name="verify_hero_success_cd">Success</string>
     <string name="verify_hero_failed_cd">Failed</string>
     <string name="verify_hero_nfc_cd">NFC verification</string>
-    <string name="verify_hero_footnote">Uses direct NFC card reading only</string>
 
     <!-- Tools: Best usage -->
     <string name="usage_title">Choose a card</string>
-    <string name="usage_subtitle">Smart billing cycle &amp; interest-free ranking</string>
     <string name="usage_rank_1">Top pick today</string>
     <string name="usage_rank_2">Runner-up</string>
     <string name="usage_rank_3">Recommended</string>
@@ -225,33 +210,19 @@
 
     <!-- Settings: Storage -->
     <string name="storage_title">Storage</string>
-    <string name="storage_subtitle">Local data, cloud backup, and cleanup</string>
-    <string name="storage_total_cd">Total storage</string>
     <string name="storage_total_title">On-device app data</string>
     <string name="storage_chip_cards">Cards %1$d</string>
     <string name="storage_chip_images">Photos %1$d</string>
     <string name="storage_breakdown_section">Storage breakdown</string>
     <string name="storage_row_db_title">Encrypted card data</string>
-    <string name="storage_row_db_desc">Your cards, sync records, and embedded card photos</string>
     <string name="storage_row_images_title">Card photos</string>
-    <string name="storage_row_images_desc">%1$d photos stored inside your encrypted card data</string>
     <string name="storage_row_legacy_title">Legacy scan photos</string>
-    <string name="storage_row_legacy_desc">Scanned card crops saved by older app versions</string>
     <string name="storage_row_prefs_title">Settings &amp; sync preferences</string>
-    <string name="storage_row_prefs_desc">Theme, tool layout, cloud sync settings, and status</string>
     <string name="storage_row_cache_title">Temporary cache</string>
-    <string name="storage_row_cache_desc">Temporary files created during scanning and image processing</string>
-    <string name="storage_row_cleanable_title">Safe to clear</string>
-    <string name="storage_row_cleanable_desc">Temporary caches and unused scan leftovers</string>
-    <string name="storage_row_private_title">Other app files</string>
-    <string name="storage_row_private_desc">Other private data files kept on this device</string>
     <string name="storage_row_other_title">System app data</string>
-    <string name="storage_row_other_desc">System-managed folders and runtime files</string>
-    <string name="storage_breakdown_note">Total size reflects actual storage used on this device. Card photo size is already included in encrypted card data and shown separately for reference.</string>
     <string name="storage_cloud_section">Cloud backup usage</string>
     <string name="storage_cloud_loading">Checking cloud backup size…</string>
     <string name="storage_cloud_unconfigured">Cloud sync is not set up</string>
-    <string name="storage_cloud_unconfigured_desc">Set up cloud sync in Settings to view how much backup space each device uses.</string>
     <string name="storage_cloud_config_error">Could not read cloud sync settings</string>
     <string name="storage_cloud_failed">Could not load cloud usage</string>
     <string name="storage_cloud_unknown_error">Unknown network error</string>
@@ -263,15 +234,12 @@
     <string name="storage_cloud_other">Other backups</string>
     <string name="storage_cloud_total">Total cloud usage</string>
     <string name="storage_clean_section">Clear cache</string>
-    <string name="storage_clean_desc">Removes only temporary caches and unused scan files. Your cards, card photos, cloud sync settings, app lock, and theme preferences stay untouched.</string>
     <string name="storage_clean_btn">Clear cache &amp; temporary files</string>
     <string name="storage_cleaning_btn">Clearing…</string>
-    <string name="storage_cleanable_hint">Safe to clear right now: %1$s</string>
     <string name="storage_clean_done">Cleared %1$s of temporary data</string>
     <string name="storage_clean_none">No temporary data to clear</string>
     <string name="storage_clean_failed">Cleanup failed: %1$s</string>
     <string name="storage_reset_section">Reset app</string>
-    <string name="storage_reset_desc">Erases all cards, photos, sync settings, preferences, and caches on this device to start fresh. Files already backed up in your cloud storage will not be deleted.</string>
     <string name="storage_reset_btn">Reset app data</string>
     <string name="storage_resetting_btn">Resetting…</string>
     <string name="storage_reset_dialog_title">Reset app data?</string>
@@ -282,7 +250,6 @@
 
     <!-- Settings: Help -->
     <string name="help_title">Help</string>
-    <string name="help_subtitle">Quick answers to common questions</string>
     <string name="help_q1">How is my card information protected?</string>
     <string name="help_a1">All card details and photos are encrypted and saved on this device. Nothing is sent to any developer server. When you enable cloud sync, your data is encrypted with your own key before upload.</string>
     <string name="help_q2">How do I sync cards across multiple devices?</string>
@@ -296,8 +263,6 @@
 
     <!-- Settings: Privacy & permissions -->
     <string name="privacy_title">Privacy &amp; permissions</string>
-    <string name="privacy_subtitle">Core permissions and data transparency</string>
-    <string name="privacy_intro">Card Wallet protects your card details and privacy. All data is encrypted on this device, and permissions are used only when you actively scan a card, tap via NFC, or enable reminders.</string>
     <string name="privacy_status_granted">Allowed</string>
     <string name="privacy_status_denied">Not allowed</string>
     <string name="privacy_action_request">Allow permission</string>
@@ -312,15 +277,10 @@
     <string name="privacy_perm_vibration_desc">Provides a gentle vibration when NFC reading or camera scanning succeeds.</string>
     <string name="privacy_perm_network_title">Network access</string>
     <string name="privacy_perm_network_desc">Used only for encrypted cloud sync with your own WebDAV storage and optional app update checks. No tracking or relay servers are used.</string>
-    <string name="privacy_toast_camera_granted">Camera permission granted</string>
     <string name="privacy_toast_camera_denied">Camera permission denied</string>
-    <string name="privacy_toast_camera_settings">Camera permission was previously denied. Please allow it in system settings.</string>
-    <string name="privacy_toast_notif_granted">Notification permission granted</string>
     <string name="privacy_toast_notif_denied">Notification permission denied</string>
-    <string name="privacy_toast_notif_settings">Notification permission was previously denied. Please allow it in system settings.</string>
     <string name="privacy_toast_revoked">Permission revoked; takes effect after restarting the app</string>
     <string name="privacy_toast_open_settings">Opened system settings so you can revoke this permission</string>
-    <string name="privacy_toast_open_settings_failed">Could not open system settings</string>
 
     <!-- Card Detail remaining -->
     <string name="detail_preview_image_cd">Preview image %1$d</string>
@@ -353,7 +313,6 @@
     <string name="form_err_fee_policy">Please choose a valid annual fee status</string>
     <string name="form_saved_toast">Card saved</string>
     <string name="form_section_core">Core details</string>
-    <string name="form_label_category">Card type</string>
     <string name="form_label_country_req">Country / region *</string>
     <string name="form_label_bank_req">Issuing bank *</string>
     <string name="form_label_number_req">Card number *</string>
@@ -364,7 +323,6 @@
     <string name="form_placeholder_alias">e.g. Platinum Travel</string>
     <string name="form_label_network">Card network</string>
     <string name="form_label_tier">Card tier</string>
-    <string name="form_tier_preview">Preview: %1$s</string>
     <string name="form_label_currency">Currency</string>
     <string name="form_section_media">Card photos</string>
     <string name="form_section_limit_fee">Limit &amp; annual fee</string>
@@ -381,8 +339,6 @@
     <string name="form_label_next_fee_date">Next annual fee date</string>
     <string name="form_label_last_raise_date">Last limit increase date</string>
     <string name="form_date_unset">No date selected</string>
-    <string name="form_pick_date_cd">Pick date</string>
-    <string name="form_pick_raise_date_cd">Pick last limit increase date</string>
     <string name="form_section_benefits">Benefits &amp; notes</string>
     <string name="form_label_equity">Card benefits</string>
     <string name="form_placeholder_equity">e.g. Lounge access, travel insurance</string>
@@ -405,7 +361,6 @@
     <string name="form_dropdown_use_custom">Create and use “%1$s”</string>
     <string name="form_media_take_photo">Camera</string>
     <string name="form_media_gallery">Gallery</string>
-    <string name="form_media_empty">No card photos yet. Card crops captured by camera scanning will also appear here.</string>
     <string name="form_media_summary">%1$d photos · Total size %2$s</string>
     <string name="form_media_delete_cd">Delete photo</string>
     <string name="form_media_preview_err">Preview unavailable</string>
@@ -481,7 +436,6 @@
     <string name="sync_msg_wifi_only_paused">Wi-Fi only mode is active. Automatic sync paused on mobile data.</string>
     <string name="sync_msg_no_network">No network connection. Changes are saved locally.</string>
     <string name="sync_msg_success">Cloud sync complete</string>
-    <string name="sync_msg_failed">Sync failed: %1$s</string>
     <string name="sync_phase_idle">Idle</string>
     <string name="sync_phase_checking">Checking cloud</string>
     <string name="sync_phase_downloading">Downloading</string>

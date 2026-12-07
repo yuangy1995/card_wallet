@@ -17,10 +17,10 @@ class WalletPreferencesTest {
 
     @Before fun reset() { preferences.edit().clear().commit() }
 
-    @Test fun defaultsToCardsWithoutFavoritesAndShowsChip() {
+    @Test fun defaultsToCardsAndShowsChip() {
         val store = WalletPreferences(preferences)
         assertFalse(store.state.isList)
-        assertTrue(store.state.favorites.isEmpty())
+        assertFalse(store.state.favoritesOnly)
         assertTrue(store.state.showCardChip)
         assertFalse(store.state.startupReminderPopupEnabled)
     }
@@ -51,44 +51,14 @@ class WalletPreferencesTest {
         assertEquals("bank_asc", preferences.getString("card_list_sort", null))
     }
 
-    @Test fun favoritesSurviveRecreationAndCanBeRemoved() {
-        val store = WalletPreferences(preferences)
-        store.toggleFavorite("one")
-        store.toggleFavorite("two")
-        val recreated = WalletPreferences(preferences)
-        assertEquals(setOf("one", "two"), recreated.state.favorites)
-        recreated.toggleFavorite("one")
-        assertEquals(setOf("two"), WalletPreferences(preferences).state.favorites)
-    }
-
-    @Test fun separateScreensDoNotOverwriteEachOthersFavorites() {
-        val home = WalletPreferences(preferences)
-        val detail = WalletPreferences(preferences)
-        home.toggleFavorite("one")
-        detail.toggleFavorite("two")
-        assertEquals(setOf("one", "two"), detail.state.favorites)
-        home.toggleFavorite("one")
-        assertEquals(setOf("two"), home.state.favorites)
-    }
-
     @Test fun observingScreensRefreshImmediately() {
         val home = WalletPreferences(preferences)
         val detail = WalletPreferences(preferences)
         home.start()
         try {
-            detail.toggleFavorite("one")
+            detail.setFavoritesOnly(true)
             org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
-            assertTrue("one" in home.state.favorites)
+            assertTrue(home.state.favoritesOnly)
         } finally { home.stop() }
-    }
-
-    @Test fun blankIdsAreIgnoredAndSnapshotsAreNotMutated() {
-        val store = WalletPreferences(preferences)
-        store.toggleFavorite("one")
-        val oldSnapshot = store.state.favorites
-        store.toggleFavorite("two")
-        store.toggleFavorite("")
-        assertEquals(setOf("one"), oldSnapshot)
-        assertEquals(setOf("one", "two"), store.state.favorites)
     }
 }

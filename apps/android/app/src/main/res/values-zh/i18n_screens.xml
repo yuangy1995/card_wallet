@@ -6,8 +6,6 @@
     <string name="common_unknown">未知</string>
     <string name="common_none">无</string>
     <string name="common_empty">空</string>
-    <string name="common_yes">是</string>
-    <string name="common_no">否</string>
     <string name="common_save">保存</string>
     <string name="common_clear">清除</string>
     <string name="common_finish">结束</string>
@@ -17,7 +15,6 @@
     <string name="common_credit_card">信用卡</string>
     <string name="common_debit_card">储蓄卡</string>
     <string name="common_bank_fallback">未知银行</string>
-    <string name="common_unnamed_card">未命名卡片</string>
     <string name="common_unnamed_alias">未命名别名</string>
     <string name="common_currency_unset">未设置币种</string>
     <string name="common_expand_collapse">展开折叠</string>
@@ -25,7 +22,6 @@
 
     <!-- Batch edit dialog -->
     <string name="batch_edit_title">批量修改 %1$d 张卡片</string>
-    <string name="batch_edit_hint">仅启用的字段会被更新。</string>
     <string name="batch_edit_update_category">更新卡类别</string>
     <string name="batch_edit_update_fee_status">更新年费状态</string>
     <string name="batch_edit_update_fee_amount">更新年费金额</string>
@@ -39,8 +35,6 @@
 
     <!-- Customize tools dialog -->
     <string name="tools_customize_title">自定义工具列表</string>
-    <string name="tools_customize_hidden">已隐藏</string>
-    <string name="tools_customize_shown">已显示</string>
     <string name="tools_customize_move_up">上移</string>
     <string name="tools_customize_move_down">下移</string>
     <string name="tools_customize_reset">恢复默认</string>
@@ -57,7 +51,6 @@
     <string name="stats_metric_billing_alerts">还款/账单提醒</string>
     <string name="stats_metric_fee_alerts">年费提醒</string>
     <string name="stats_metric_expiry_alerts">有效期提醒</string>
-    <string name="stats_unit_cards">张</string>
     <string name="stats_unit_count">个</string>
     <string name="stats_unit_banks">家</string>
     <string name="stats_unit_currencies">种</string>
@@ -72,8 +65,6 @@
     <string name="stats_repayment_day">还款日</string>
     <string name="stats_bill_day">账单日</string>
     <string name="stats_label_date">%1$s：%2$s</string>
-    <string name="stats_repayment_hint">请核对是否已还款</string>
-    <string name="stats_bill_hint">请关注本期出账</string>
     <string name="stats_fee_radar">年费扣缴提醒</string>
     <string name="stats_fee_status_unqualified">未达标</string>
     <string name="stats_fee_status_warning">即将扣收</string>
@@ -81,7 +72,6 @@
     <string name="stats_fee_overdue_days">已过 %1$d 天</string>
     <string name="stats_fee_left_days">剩 %1$d 天</string>
     <string name="stats_fee_line">年费：%1$s · 状态：%2$s</string>
-    <string name="stats_fee_due_label">到期扣收</string>
     <string name="stats_expiry_radar">卡片有效期提醒</string>
     <string name="stats_expiry_summary">已过期 %1$d 张 / 6 个月内 %2$d 张 / 正常 %3$d 张</string>
     <string name="stats_expiry_valid">有效期 %1$s</string>
@@ -125,7 +115,6 @@
 
     <!-- Tools: Sync history -->
     <string name="sync_history_title">同步记录</string>
-    <string name="sync_history_subtitle">云端同步状态与历史记录</string>
     <string name="sync_history_status_section">当前同步状态与进度</string>
     <string name="sync_history_cancel_toast">已请求终止当前同步</string>
     <string name="sync_history_log_section">同步历史日志</string>
@@ -174,10 +163,8 @@
     <string name="verify_msg_newly_added">已录入 %1$d 张刚才未登记的卡，请继续验卡</string>
     <string name="verify_unsupported_title">当前手机不支持 NFC</string>
     <string name="verify_unsupported_body">无法使用快速验卡功能</string>
-    <string name="verify_mode_subtitle">NFC 贴卡模式</string>
     <string name="verify_result_section">当前验卡结果</string>
     <string name="verify_status_cd">验卡状态</string>
-    <string name="verify_tap_next_hint">请将下一张卡贴近手机背面 NFC 感应区</string>
     <string name="verify_last_number">最近读取卡号</string>
     <string name="verify_toggle_visibility">切换卡号显示</string>
     <string name="verify_valid_label">有效期：%1$s</string>
@@ -197,11 +184,9 @@
     <string name="verify_hero_success_cd">成功</string>
     <string name="verify_hero_failed_cd">失败</string>
     <string name="verify_hero_nfc_cd">NFC 验卡</string>
-    <string name="verify_hero_footnote">仅使用 NFC 贴卡读取结果</string>
 
     <!-- Tools: Best usage -->
     <string name="usage_title">优惠用卡</string>
-    <string name="usage_subtitle">智能账单周期演算与首选决策</string>
     <string name="usage_rank_1">今日首选</string>
     <string name="usage_rank_2">备选方案</string>
     <string name="usage_rank_3">推荐刷卡</string>
@@ -225,33 +210,19 @@
 
     <!-- Settings: Storage -->
     <string name="storage_title">存储管理</string>
-    <string name="storage_subtitle">查看本机数据占用与重置应用</string>
-    <string name="storage_total_cd">总占用</string>
     <string name="storage_total_title">本机应用数据</string>
     <string name="storage_chip_cards">卡片 %1$d</string>
     <string name="storage_chip_images">图片 %1$d</string>
     <string name="storage_breakdown_section">占用明细</string>
     <string name="storage_row_db_title">加密卡片数据</string>
-    <string name="storage_row_db_desc">卡片资料、同步记录以及保存的卡片图片</string>
     <string name="storage_row_images_title">卡片图片数据</string>
-    <string name="storage_row_images_desc">共 %1$d 张图片，已加密保存在卡片数据中</string>
     <string name="storage_row_legacy_title">旧版扫描图片</string>
-    <string name="storage_row_legacy_desc">早期版本保留的扫描裁剪图片</string>
     <string name="storage_row_prefs_title">偏好与云同步配置</string>
-    <string name="storage_row_prefs_desc">主题、工具菜单、云同步配置及状态</string>
     <string name="storage_row_cache_title">临时缓存</string>
-    <string name="storage_row_cache_desc">扫描、图片处理和运行产生的临时文件</string>
-    <string name="storage_row_cleanable_title">可安全清理</string>
-    <string name="storage_row_cleanable_desc">临时缓存和未关联卡片的旧扫描残留</string>
-    <string name="storage_row_private_title">其他应用文件</string>
-    <string name="storage_row_private_desc">保存在本机的其他应用文件</string>
     <string name="storage_row_other_title">系统管理数据</string>
-    <string name="storage_row_other_desc">系统为应用维护的运行目录与文件</string>
-    <string name="storage_breakdown_note">总占用按本机实际数据大小统计。卡片图片已包含在加密卡片数据中，此处单独列出以便了解图片体积。</string>
     <string name="storage_cloud_section">云端空间占用</string>
     <string name="storage_cloud_loading">正在获取云端空间占用…</string>
     <string name="storage_cloud_unconfigured">云端同步未配置</string>
-    <string name="storage_cloud_unconfigured_desc">在设置中配置云端同步后，即可查看各设备的云端备份占用。</string>
     <string name="storage_cloud_config_error">同步配置暂时无法读取</string>
     <string name="storage_cloud_failed">云端获取失败</string>
     <string name="storage_cloud_unknown_error">未知网络错误</string>
@@ -263,15 +234,12 @@
     <string name="storage_cloud_other">其他备份占用</string>
     <string name="storage_cloud_total">云端总占用</string>
     <string name="storage_clean_section">缓存清理</string>
-    <string name="storage_clean_desc">只清理临时缓存和无对应卡片的旧扫描残留。卡片资料、卡片图片、云同步配置、安全锁和主题设置都会保留。</string>
     <string name="storage_clean_btn">一键清理无关数据和缓存</string>
     <string name="storage_cleaning_btn">正在清理…</string>
-    <string name="storage_cleanable_hint">当前可安全清理：%1$s</string>
     <string name="storage_clean_done">已清理 %1$s 无关数据</string>
     <string name="storage_clean_none">没有可清理的无关数据</string>
     <string name="storage_clean_failed">清理失败：%1$s</string>
     <string name="storage_reset_section">一键重置</string>
-    <string name="storage_reset_desc">重置会清除本机卡片、卡片图片、云同步配置、主题偏好、工具菜单设置和临时缓存，恢复到首次安装后的本地初始状态。云端备份文件不会被删除。</string>
     <string name="storage_reset_btn">一键重置 App</string>
     <string name="storage_resetting_btn">正在重置…</string>
     <string name="storage_reset_dialog_title">确认重置 App？</string>
@@ -282,7 +250,6 @@
 
     <!-- Settings: Help -->
     <string name="help_title">使用帮助</string>
-    <string name="help_subtitle">常见问题与使用说明</string>
     <string name="help_q1">我的卡片信息安全吗？</string>
     <string name="help_a1">所有卡片资料和图片均加密保存在本机，不会上传到开发者服务器。开启云同步后，数据会先使用您自己的密钥加密，再同步到您的私人网盘。</string>
     <string name="help_q2">如何在多台设备间同步卡片？</string>
@@ -296,8 +263,6 @@
 
     <!-- Settings: Privacy & permissions -->
     <string name="privacy_title">隐私权限管理</string>
-    <string name="privacy_subtitle">核心功能授权与透明度说明</string>
-    <string name="privacy_intro">卡包严格保护您的卡片信息与个人隐私。所有卡片数据均加密保存在本机，相关权限仅在您主动扫描、贴卡或开启提醒时生效。</string>
     <string name="privacy_status_granted">已授权</string>
     <string name="privacy_status_denied">未授权</string>
     <string name="privacy_action_request">申请授权</string>
@@ -312,15 +277,10 @@
     <string name="privacy_perm_vibration_desc">在 NFC 读卡或相机扫描识别成功时提供轻触振动提示。</string>
     <string name="privacy_perm_network_title">网络连接</string>
     <string name="privacy_perm_network_desc">仅用于与您自行配置的私人云盘进行加密同步，以及检查和下载应用更新。不架设中转服务器，也不收集隐私。</string>
-    <string name="privacy_toast_camera_granted">相机权限已授权</string>
     <string name="privacy_toast_camera_denied">相机权限未授权</string>
-    <string name="privacy_toast_camera_settings">相机权限此前被拒绝，请在系统设置中开启</string>
-    <string name="privacy_toast_notif_granted">消息通知权限已授权</string>
     <string name="privacy_toast_notif_denied">消息通知权限未授权</string>
-    <string name="privacy_toast_notif_settings">消息通知权限此前被拒绝，请在系统设置中开启</string>
     <string name="privacy_toast_revoked">已收回权限，重新进入应用后生效</string>
     <string name="privacy_toast_open_settings">已打开系统设置，可在权限管理中关闭</string>
-    <string name="privacy_toast_open_settings_failed">无法打开系统设置</string>
 
     <!-- Card Detail remaining -->
     <string name="detail_preview_image_cd">预览图片 %1$d</string>
@@ -353,7 +313,6 @@
     <string name="form_err_fee_policy">请选择正确的年费减免政策</string>
     <string name="form_saved_toast">卡片已保存</string>
     <string name="form_section_core">核心信息</string>
-    <string name="form_label_category">卡类别</string>
     <string name="form_label_country_req">国家 / 地区 *</string>
     <string name="form_label_bank_req">发卡银行 *</string>
     <string name="form_label_number_req">银行卡号 *</string>
@@ -364,7 +323,6 @@
     <string name="form_placeholder_alias">如：车主白金卡</string>
     <string name="form_label_network">卡组织</string>
     <string name="form_label_tier">等级</string>
-    <string name="form_tier_preview">预览：%1$s</string>
     <string name="form_label_currency">币种</string>
     <string name="form_section_media">卡片媒体文件</string>
     <string name="form_section_limit_fee">额度与年费</string>
@@ -381,8 +339,6 @@
     <string name="form_label_next_fee_date">下期年费扣除日</string>
     <string name="form_label_last_raise_date">上次提额日期</string>
     <string name="form_date_unset">尚未选择日期</string>
-    <string name="form_pick_date_cd">选择日期</string>
-    <string name="form_pick_raise_date_cd">选择上次提额日期</string>
     <string name="form_section_benefits">权益与备注</string>
     <string name="form_label_equity">核心年费权益</string>
     <string name="form_placeholder_equity">如：延误险、积分里程</string>
@@ -405,7 +361,6 @@
     <string name="form_dropdown_use_custom">新建并使用“%1$s”</string>
     <string name="form_media_take_photo">拍照</string>
     <string name="form_media_gallery">相册</string>
-    <string name="form_media_empty">暂无卡片图片。相机扫描裁剪出的卡面也会显示在这里。</string>
     <string name="form_media_summary">共 %1$d 张图片 · 附件总大小 %2$s</string>
     <string name="form_media_delete_cd">删除图片</string>
     <string name="form_media_preview_err">图片无法预览</string>
@@ -481,7 +436,6 @@
     <string name="sync_msg_wifi_only_paused">当前处于移动网络且已设为仅 Wi‑Fi，已暂停自动同步</string>
     <string name="sync_msg_no_network">当前无网络连接，修改已保存在本机</string>
     <string name="sync_msg_success">云端同步完成</string>
-    <string name="sync_msg_failed">同步失败：%1$s</string>
     <string name="sync_phase_idle">空闲</string>
     <string name="sync_phase_checking">检查云端</string>
     <string name="sync_phase_downloading">下载中</string>

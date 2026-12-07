@@ -1050,14 +1050,6 @@ private fun MediaThumbnail(
     }
 }
 
-/**
- * 卡片详细信息分块 UI
- */
-@Composable
-fun DetailSection(title: String, content: @Composable ColumnScope.() -> Unit) {
-    WalletSection(title = title, content = content)
-}
-
 @Composable
 fun CollapsibleDetailSection(
     title: String,

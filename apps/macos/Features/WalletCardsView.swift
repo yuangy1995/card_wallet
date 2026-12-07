@@ -21,7 +21,7 @@ struct AllCardsView: View {
     @EnvironmentObject private var appearance: WalletAppearance
     @Environment(\.walletPalette) private var palette
     @Environment(\.walletAnimation) private var animation
-    @AppStorage("wallet_only_favorites_v1") private var onlyFavorites = false
+    @AppStorage(LocalCardPreferences.onlyFavoritesKey) private var onlyFavorites = false
     private var favoriteIDs: Set<String> { Set(cards.filter(\.isFavorite).map(\.id)) }
     @AppStorage("wallet_card_layout") private var layout = "list"
     @State private var preparedCards: [CardCatalogItem] = []

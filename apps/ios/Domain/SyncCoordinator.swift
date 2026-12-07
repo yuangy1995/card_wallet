@@ -799,9 +799,7 @@ public final class SyncCoordinator: ObservableObject {
                 uploadedFile = try await uploadConsolidatedSnapshot(
                     records: mergeResult.mergedRecords,
                     downloadedSnapshots: snapshots,
-                    listedFiles: files,
                     syncPassword: syncPassword,
-                    snapshotRevision: snapshotRevision,
                     allowsCellularAccess: allowsCellularAccess
                 )
                 try ensureSyncNotCancelled()
@@ -1192,9 +1190,7 @@ public final class SyncCoordinator: ObservableObject {
     private func uploadConsolidatedSnapshot(
         records: [CardSyncRecord],
         downloadedSnapshots: [WebDAVSyncSnapshotV4],
-        listedFiles: [WebDAVBackupFile],
         syncPassword: String,
-        snapshotRevision: Int,
         allowsCellularAccess: Bool
     ) async throws -> String {
         guard let token = WalletSession.current, accepts(token) else { throw CancellationError() }

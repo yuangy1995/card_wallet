@@ -5,7 +5,6 @@ import SwiftUI
 public final class SyncCoordinator: ObservableObject {
     public static let shared = SyncCoordinator()
     @Published public private(set) var pendingStatus = "同步尚未准备好"
-    @Published public private(set) var lastConvergenceAt: Date?
 
     private var ledger = SyncLedger()
     private var cachedCards: [SharedCard] = []
@@ -221,7 +220,6 @@ public final class SyncCoordinator: ObservableObject {
             ledger = SyncLedger()
             cachedCards = []
             hasBootstrapped = false
-            lastConvergenceAt = nil
             pendingStatus = "同步尚未准备好"
             let notify = onCardsChanged
             onCardsChanged = nil
@@ -252,7 +250,6 @@ public final class SyncCoordinator: ObservableObject {
             guard merged != ledger.records else { return true }
             var candidate = ledger; candidate.records = merged
             let mirrored = try await persistCandidate(candidate, generation: generation)
-            lastConvergenceAt = Date()
             pendingStatus = mirrored ? "已更新云端变化" : "卡片已保存，部分本地信息未能更新"
             return true
         } catch {

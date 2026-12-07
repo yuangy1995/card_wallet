@@ -108,135 +108,6 @@ body.dark,
     }
   }
 
-  /* ================= 科技风玻璃态卡片公用类 - 升级为极致高对比度不透明蓝黑卡片 ================= */
-  .glass-panel {
-    background: #121626 !important; /* 100% 不透明纯正蓝黑色，消灭一切背景光影干扰 */
-    backdrop-filter: none !important;
-    -webkit-backdrop-filter: none !important;
-    border: 1px solid rgba(0, 242, 254, 0.25) !important;
-    border-radius: 12px !important;
-    box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.4) !important;
-    transition: background-color 0.25s cubic-bezier(0.25, 0.8, 0.25, 1), border-color 0.25s cubic-bezier(0.25, 0.8, 0.25, 1), box-shadow 0.25s cubic-bezier(0.25, 0.8, 0.25, 1);
-
-    &:hover {
-      border-color: rgba(0, 242, 254, 0.38) !important;
-      box-shadow: 0 8px 32px 0 rgba(0, 242, 254, 0.1), 0 4px 16px 0 rgba(0, 0, 0, 0.3) !important;
-    }
-  }
-
-  /* 按钮容器深色样式 */
-  .button-container {
-    background: #121626 !important; /* 恢复 100% 不透明纯正蓝黑底 */
-    border: 1px solid rgba(0, 242, 254, 0.25) !important;
-    border-radius: 10px;
-    padding: 12px !important;
-    backdrop-filter: none !important;
-    -webkit-backdrop-filter: none !important;
-    margin-bottom: 16px !important;
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
-
-    .el-button-group {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      border-radius: 6px;
-      overflow: visible;
-      box-shadow: none;
-
-      .el-button {
-        border: 1px solid rgba(0, 242, 254, 0.2) !important;
-        background: rgba(19, 25, 48, 0.5) !important;
-        color: var(--el-text-color-primary);
-        border-radius: 6px !important;
-        margin-left: 0 !important;
-        transition: background-color 0.25s cubic-bezier(0.25, 0.8, 0.25, 1), border-color 0.25s cubic-bezier(0.25, 0.8, 0.25, 1), transform 0.25s cubic-bezier(0.25, 0.8, 0.25, 1), box-shadow 0.25s cubic-bezier(0.25, 0.8, 0.25, 1);
-        position: relative;
-        overflow: hidden;
-        font-weight: 600;
-
-        /* 极客霓虹扫过特效 */
-        &::after {
-          content: '';
-          position: absolute;
-          top: 0;
-          left: -150%;
-          width: 50%;
-          height: 100%;
-          background: linear-gradient(
-            to right,
-            rgba(255, 255, 255, 0) 0%,
-            rgba(255, 255, 255, 0.15) 50%,
-            rgba(255, 255, 255, 0) 100%
-          );
-          transform: skewX(-25deg);
-        }
-
-        &:hover:not(.is-disabled) {
-          border-color: var(--el-color-primary) !important;
-          box-shadow: 0 0 12px rgba(0, 242, 254, 0.4);
-          transform: translateY(-2px);
-          background: rgba(25, 33, 64, 0.8) !important;
-
-          &::after {
-            left: 150%;
-            transition: left 0.8s ease;
-          }
-        }
-
-        &:active:not(.is-disabled) {
-          transform: translateY(1px) scale(0.97);
-        }
-
-        &.el-button--primary {
-          border-color: rgba(0, 242, 254, 0.45) !important;
-          background: linear-gradient(135deg, rgba(0, 242, 254, 0.25) 0%, rgba(218, 34, 255, 0.1) 100%) !important;
-
-          &:hover:not(.is-disabled) {
-            border-color: var(--el-color-primary) !important;
-            background: linear-gradient(135deg, rgba(0, 242, 254, 0.4) 0%, rgba(218, 34, 255, 0.2) 100%) !important;
-            box-shadow: 0 0 15px rgba(0, 242, 254, 0.4), 0 0 30px rgba(218, 34, 255, 0.15);
-          }
-        }
-
-        &.el-button--success {
-          border-color: rgba(0, 255, 196, 0.3) !important;
-          background: rgba(0, 255, 196, 0.08) !important;
-          color: #00ffc4;
-
-          &:hover:not(.is-disabled) {
-            border-color: #00ffc4 !important;
-            background: rgba(0, 255, 196, 0.2) !important;
-            box-shadow: 0 0 15px rgba(0, 255, 196, 0.4);
-          }
-        }
-
-        &.el-button--warning {
-          border-color: rgba(241, 196, 15, 0.3) !important;
-          background: rgba(241, 196, 15, 0.08) !important;
-          color: #f1c40f;
-
-          &:hover:not(.is-disabled) {
-            border-color: #f1c40f !important;
-            background: rgba(241, 196, 15, 0.2) !important;
-            box-shadow: 0 0 15px rgba(241, 196, 15, 0.4);
-          }
-        }
-
-        &.el-button--danger {
-          border-color: rgba(255, 8, 68, 0.3) !important;
-          background: rgba(255, 8, 68, 0.08) !important;
-          color: #ff0844;
-
-          &:hover:not(.is-disabled) {
-            border-color: #ff0844 !important;
-            background: rgba(255, 8, 68, 0.2) !important;
-            box-shadow: 0 0 15px rgba(255, 8, 68, 0.4);
-          }
-        }
-      }
-    }
-  }
-
   /* ================= 🌌 深度重塑：极客太空舱表格 ================= */
   .credit-card-table {
     position: relative;
@@ -312,9 +183,8 @@ body.dark,
             transition: background-color 0.25s ease, color 0.25s ease;
           }
 
-          /* 鼠标悬停与联动高亮时的多维立体霓虹高亮 */
-          &:hover,
-          &.hovered-group-row {
+          /* 鼠标悬停时的多维立体霓虹高亮 */
+          &:hover {
             background: rgba(0, 242, 254, 0.08) !important;
             box-shadow: inset 5px 0 0 #00f2fe, inset 0 0 20px rgba(0, 242, 254, 0.15) !important;
 
@@ -341,8 +211,7 @@ body.dark,
         tr {
           background: rgba(13, 20, 41, 0.95) !important;
 
-          &:hover,
-          &.hovered-group-row {
+          &:hover {
             background: rgba(0, 242, 254, 0.12) !important;
             box-shadow: inset 5px 0 0 #00f2fe !important;
           }
@@ -934,31 +803,6 @@ html:not(.dark) {
   /* ==========================================================================
      💳 亮色模式卡片列表 (CreditCardCardList) 温润低饱和样式重塑
      ========================================================================== */
-  .card-list-actions {
-    background: #f4f6f9 !important;
-    border: 1px solid #d5dde7 !important;
-    box-shadow: 0 4px 14px rgba(31, 41, 55, 0.04) !important;
-    backdrop-filter: none !important;
-
-    .selection-status {
-      .tech-checkbox {
-        .el-checkbox__label {
-          color: #334155 !important;
-        }
-      }
-
-      .actions-tips {
-        text-shadow: none !important;
-        color: #2b6e78 !important;
-
-        .pulse-dot {
-          background: #2b6e78 !important;
-          box-shadow: 0 0 0 0 rgba(43, 110, 120, 0.32) !important;
-        }
-      }
-    }
-  }
-
   /* 一键折叠/展开亮色实体按钮重塑 */
   .group-collapse-actions {
     .collapse-action-btn {
@@ -1065,35 +909,6 @@ html:not(.dark) {
     }
   }
 
-  /* 顶部工具栏重塑 - 温润低眩光灰白面板 */
-  .button-container {
-    background: #f4f6f9 !important;
-    border: 1px solid #d5dde7 !important;
-    border-radius: 10px;
-    padding: 12px !important;
-    backdrop-filter: none !important;
-    -webkit-backdrop-filter: none !important;
-    margin-bottom: 16px !important;
-    box-shadow: 0 4px 14px rgba(31, 41, 55, 0.04);
-
-    .el-button {
-      border: 1px solid #cfd8e3 !important;
-      background: #eef2f6 !important;
-      color: #374151;
-      border-radius: 6px !important;
-      font-weight: 600;
-      transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
-
-      &:hover {
-        border-color: #8cb2b9 !important;
-        background: #e4eef0 !important;
-        color: #225861 !important;
-        box-shadow: none;
-        transform: none;
-      }
-    }
-  }
-
   /* ================= 🌿 亮色模式表格精塑 - 温润护眼石纸 ================= */
   .credit-card-table {
     position: relative;
@@ -1163,8 +978,7 @@ html:not(.dark) {
           }
 
           /* 柔和石青悬浮高亮 */
-          &:hover,
-          &.hovered-group-row {
+          &:hover {
             background: #eaf1f3 !important;
             box-shadow: inset 4px 0 0 #2b6e78 !important;
 
@@ -1191,8 +1005,7 @@ html:not(.dark) {
         tr {
           background: #f5f7f9 !important;
 
-          &:hover,
-          &.hovered-group-row {
+          &:hover {
             background: #eaf1f3 !important;
             box-shadow: inset 4px 0 0 #2b6e78 !important;
           }
@@ -1323,6 +1136,7 @@ html:not(.dark) {
     border: 1px solid #d5dde7 !important;
     border-radius: 8px !important;
     box-shadow: 0 4px 14px rgba(31, 41, 55, 0.04) !important;
+    backdrop-filter: none !important;
     margin-bottom: 12px !important;
 
     .tech-checkbox {
@@ -1620,40 +1434,8 @@ html:not(.dark) .el-notification--info .el-notification__icon {
    🌌 顶栏主题与安全锁集成胶囊舱 (.theme-toggle-container) - 暗黑太空舱深度美化
    ========================================================================== */
 body.dark {
-  .theme-toggle-container {
-    background: rgba(13, 20, 41, 0.75) !important;
-    border: 1px solid rgba(0, 242, 254, 0.28) !important;
-    box-shadow: 0 4px 16px rgba(0, 242, 254, 0.15), inset 0 1px 0 rgba(255, 255, 255, 0.04) !important;
-  }
-
   /* 顶栏主题切换按钮 - 暗黑科幻青 */
   .theme-toggle-btn {
-    background-color: rgba(0, 242, 254, 0.12) !important;
-    color: #00f2fe !important;
-    border: none !important;
-
-    &:hover {
-      background-color: #00f2fe !important;
-      color: #070b19 !important;
-      box-shadow: 0 0 12px rgba(0, 242, 254, 0.6) !important;
-    }
-  }
-
-  /* 安全控制组件按钮 - 锁定按钮 */
-  .lock-btn {
-    background-color: rgba(241, 196, 15, 0.12) !important;
-    color: #f1c40f !important;
-    border: none !important;
-
-    &:hover {
-      background-color: #f1c40f !important;
-      color: #070b19 !important;
-      box-shadow: 0 0 12px rgba(241, 196, 15, 0.6) !important;
-    }
-  }
-
-  /* 安全控制组件按钮 - 设置按钮 */
-  .settings-btn {
     background-color: rgba(0, 242, 254, 0.12) !important;
     color: #00f2fe !important;
     border: none !important;
@@ -1694,22 +1476,19 @@ html:not(.dark) .credit-card-table .table-row-hover-overlay--cell {
 }
 
 html.dark .credit-card-table .el-table.is-table-row-hovered .el-table__body tr:hover,
-html.dark .credit-card-table .el-table.is-table-row-hovered .el-table__body tr.hover-row,
-html.dark .credit-card-table .el-table.is-table-row-hovered .el-table__body tr.hovered-group-row {
+html.dark .credit-card-table .el-table.is-table-row-hovered .el-table__body tr.hover-row {
   background: #121626 !important;
   box-shadow: none !important;
 }
 
 html:not(.dark) .credit-card-table .el-table.is-table-row-hovered .el-table__body tr:hover,
-html:not(.dark) .credit-card-table .el-table.is-table-row-hovered .el-table__body tr.hover-row,
-html:not(.dark) .credit-card-table .el-table.is-table-row-hovered .el-table__body tr.hovered-group-row {
+html:not(.dark) .credit-card-table .el-table.is-table-row-hovered .el-table__body tr.hover-row {
   background: #f5f7f9 !important;
   box-shadow: none !important;
 }
 
 html.dark .credit-card-table .el-table .el-table__body tr > td.credit-card-merged-cell,
 html.dark .credit-card-table .el-table .el-table__body tr:hover > td.credit-card-merged-cell,
-html.dark .credit-card-table .el-table .el-table__body tr.hovered-group-row > td.credit-card-merged-cell,
 html.dark .credit-card-table .el-table .el-table__body tr.current-row > td.credit-card-merged-cell {
   background: #121626 !important;
   background-color: #121626 !important;
@@ -1717,7 +1496,6 @@ html.dark .credit-card-table .el-table .el-table__body tr.current-row > td.credi
 
 html:not(.dark) .credit-card-table .el-table .el-table__body tr > td.credit-card-merged-cell,
 html:not(.dark) .credit-card-table .el-table .el-table__body tr:hover > td.credit-card-merged-cell,
-html:not(.dark) .credit-card-table .el-table .el-table__body tr.hovered-group-row > td.credit-card-merged-cell,
 html:not(.dark) .credit-card-table .el-table .el-table__body tr.current-row > td.credit-card-merged-cell {
   background: #f5f7f9 !important;
   background-color: #f5f7f9 !important;
@@ -1727,9 +1505,7 @@ html.dark {
   /* 深度重塑 Element Plus 按钮以适配深色科技底色，更加柔和护眼 */
   .el-button,
   .el-message-box__btns .el-button,
-  .dialog-footer .el-button,
-  .button-container .el-button-group .el-button,
-  .button-container .button-group .el-button {
+  .dialog-footer .el-button {
     &:not(.is-link):not(.is-text) {
       border: 1px solid rgba(255, 255, 255, 0.08) !important;
       background: rgba(255, 255, 255, 0.03) !important;
@@ -1829,9 +1605,7 @@ html:not(.dark) {
   /* 温润护眼浅色按钮系统：低饱和柔和质感，弹窗/确认主按钮使用清晰实心主色 */
   .el-button,
   .el-message-box__btns .el-button,
-  .dialog-footer .el-button,
-  .button-container .el-button-group .el-button,
-  .button-container .button-group .el-button {
+  .dialog-footer .el-button {
     &:not(.is-link):not(.is-text) {
       border: 1px solid #cfd8e3 !important;
       background: #eef2f6 !important;

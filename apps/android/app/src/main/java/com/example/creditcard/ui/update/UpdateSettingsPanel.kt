@@ -96,7 +96,6 @@ fun UpdateSettingsPanel(onBack: () -> Unit) {
     val state by updater.state.collectAsStateWithLifecycle()
     val currentIcon by AppIconManager.currentIcon.collectAsState()
     val isDark by ThemeManager.isDarkTheme.collectAsState()
-    val context = LocalContext.current
 
     Column(
         modifier = Modifier
@@ -216,7 +215,7 @@ fun UpdateSettingsPanel(onBack: () -> Unit) {
                 }
             }
 
-            // 更新偏好与官方发布页（统一分组卡片）
+            // 更新偏好（统一分组卡片）
             Surface(
                 shape = RoundedCornerShape(20.dp),
                 color = MaterialTheme.colorScheme.surface,

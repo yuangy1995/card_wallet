@@ -17,7 +17,67 @@ concurrency:
   group: platform-quality-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 jobs:
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      web: ${{ steps.filter.outputs.web }}
+      android: ${{ steps.filter.outputs.android }}
+      apple: ${{ steps.filter.outputs.apple }}
+      apple_matrix: ${{ steps.filter.outputs.apple_matrix }}
+    steps:
+      - uses: actions/checkout@v4
+        if: github.event_name == 'pull_request'
+        with:
+          ref: ${{ inputs.checkout_ref || github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Detect affected platforms
+        id: filter
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          python3 - <<'PY'
+          import json, os, subprocess
+
+          event = os.environ["EVENT_NAME"]
+          web = android = ios = macos = False
+          if event != "pull_request":
+              web = android = ios = macos = True
+          else:
+              base = os.environ.get("BASE_REF", "")
+              result = subprocess.run(
+                  ["git", "diff", "--name-only", f"origin/{base}...HEAD"],
+                  capture_output=True, text=True, check=False,
+              )
+              if result.returncode != 0 or not base:
+                  web = android = ios = macos = True
+              else:
+                  for path in result.stdout.splitlines():
+                      if (path.startswith(("contracts/", "scripts/"))
+                              or path == ".github/workflows/platform-quality.yml"):
+                          web = android = ios = macos = True
+                          break
+                      if path.startswith("apps/web/"):
+                          web = True
+                      elif path.startswith("apps/android/"):
+                          android = True
+                      elif path.startswith("apps/ios/"):
+                          ios = True
+                      elif path.startswith("apps/macos/"):
+                          macos = True
+
+          apple_platforms = [p for p, enabled in (("ios", ios), ("macos", macos)) if enabled]
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+              out.write(f"web={str(web).lower()}\n")
+              out.write(f"android={str(android).lower()}\n")
+              out.write(f"apple={str(bool(apple_platforms)).lower()}\n")
+              out.write(f"apple_matrix={json.dumps(apple_platforms)}\n")
+          PY
   web:
+    needs: changes
+    if: needs.changes.outputs.web == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -56,6 +116,8 @@ jobs:
           retention-days: 7
           path: apps/web/browser-results/
   android:
+    needs: changes
+    if: needs.changes.outputs.android == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -101,6 +163,8 @@ jobs:
             apps/android/app/build/reports/
             apps/android/app/build/outputs/ui-review/
   android-keystore:
+    needs: changes
+    if: needs.changes.outputs.android == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -145,10 +209,12 @@ jobs:
             apps/android/app/build/outputs/androidTest-results/
             apps/android/app/build/reports/androidTests/
   apple:
+    needs: changes
+    if: needs.changes.outputs.apple == 'true'
     strategy:
       fail-fast: false
       matrix:
-        platform: [ios, macos]
+        platform: ${{ fromJson(needs.changes.outputs.apple_matrix) }}
     runs-on: macos-latest
     timeout-minutes: 35
     steps:
@@ -170,6 +236,7 @@ jobs:
         run: |
           set -o pipefail
           if [ "$PLATFORM" = macos ]; then
+            swift scripts/test-verify-update.swift
             xcodebuild test -project CreditCardMac.xcodeproj -scheme CreditCardMac -configuration Release ENABLE_TESTABILITY=YES -destination 'platform=macOS' -derivedDataPath build/DerivedData -resultBundlePath build/Parity.xcresult CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= ENABLE_APP_SANDBOX=NO WALLET_CODE_SIGN_ENTITLEMENTS=Resources/CreditCardMacAdHoc.entitlements 2>&1 | tee build/tests.log
           else
             DEVICE=$(xcrun simctl list devices available --json | python3 -c 'import sys,json; d=json.load(sys.stdin); print(next(x["udid"] for devices in d["devices"].values() for x in devices if x["name"].startswith("iPhone")))')

@@ -70,7 +70,6 @@ public final class WebDAVBridgeService: ObservableObject {
     @Published public private(set) var lastConvergenceAt: Date?
     @Published public private(set) var isSyncing = false
     @Published public private(set) var syncElapsedSeconds: TimeInterval = 0
-    @Published public private(set) var lastSyncDurationSeconds: TimeInterval?
     @Published public private(set) var syncProgress = SyncFileProgress()
     @Published public private(set) var syncHistory: [SyncHistoryEntry] = []
 
@@ -108,7 +107,7 @@ public final class WebDAVBridgeService: ObservableObject {
 
     init(readLock: @escaping @MainActor () -> Bool = { AutoLockManager.shared.isLocked },
          readHistory: @escaping @Sendable () throws -> [SyncHistoryEntry] = {
-             try LocalSyncHistory.read([SyncHistoryEntry].self, legacyKey: "webdav_bridge_sync_history_v1") ?? []
+             try LocalSyncHistory.read([SyncHistoryEntry].self, legacyKey: WebDAVBridgeService.syncHistoryKey) ?? []
          },
          bridgeEnabled: @escaping () -> Bool = {
              UserDefaults.standard.object(forKey: "enable_webdav_bridge") as? Bool ?? true
@@ -142,7 +141,6 @@ public final class WebDAVBridgeService: ObservableObject {
         syncProgress = SyncFileProgress()
         statusDescription = "云同步还未设置"
         lastConvergenceAt = nil
-        lastSyncDurationSeconds = nil
         syncStartedAt = nil
         syncElapsedSeconds = 0
         // Deliberately do not save the empty in-memory history.
@@ -911,7 +909,6 @@ public final class WebDAVBridgeService: ObservableObject {
     private func startSyncTiming() {
         syncStartedAt = Date()
         syncElapsedSeconds = 0
-        lastSyncDurationSeconds = nil
         elapsedTimer?.invalidate()
         elapsedTimer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
             Task { @MainActor in
@@ -929,7 +926,6 @@ public final class WebDAVBridgeService: ObservableObject {
         elapsedTimer = nil
         syncStartedAt = nil
         syncElapsedSeconds = 0
-        lastSyncDurationSeconds = duration
         return duration
     }
 

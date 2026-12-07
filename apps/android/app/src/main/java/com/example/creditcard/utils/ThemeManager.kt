@@ -41,7 +41,6 @@ object ThemeManager {
         val prefs = context.getSharedPreferences("credit_card_theme_prefs", Context.MODE_PRIVATE)
         prefs.edit()
             .putString("theme_mode", mode.name)
-            .putBoolean("is_dark_theme", _isDarkTheme.value)
             .apply()
     }
 

@@ -9,6 +9,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: signing-security-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 jobs:
   check:
     runs-on: ubuntu-latest
@@ -19,11 +23,9 @@ jobs:
           persist-credentials: false
       - name: Reject committed signing material and common credentials
         run: python3 scripts/check-signing-secrets.py
-      - name: Test signing safety helpers
-        run: python3 -m unittest discover -s scripts -p 'test_*security.py'
-      - name: Test complete scan scope from client directories
-        run: python3 -m unittest discover -s scripts -p 'test_signing_scan_scope.py'
+      - name: Verify shared offline brand assets
+        run: python3 scripts/sync-wallet-brand-assets.py --check
+      - name: Test repository security and release scripts
+        run: python3 -m unittest discover -s scripts -p 'test_*.py'
       - name: Test release certificate verification
         run: python3 -m unittest discover -s apps/android/scripts -p 'test_*.py'
-      - name: Test public release channel configuration
-        run: python3 -m unittest discover -s scripts -p 'test_public_release_migration.py'

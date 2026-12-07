@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// 液态玻璃风格银行卡组件（1:1.586 黄金比例，iOS 26 原生 glassEffect）
+/// 卡片视图组件（1:1.586 比例）
 struct CreditCardView: View {
     let card: SharedCard
     var onTap: (() -> Void)?
@@ -81,7 +81,7 @@ struct CreditCardView: View {
                     )
                 )
 
-            // 4. 底部装饰流光横条
+            // 3. 底部装饰流光横条
             VStack {
                 Spacer()
                 Rectangle()

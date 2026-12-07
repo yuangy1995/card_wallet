@@ -7,7 +7,7 @@ SwiftUI 的 macOS 原生卡包客户端，用于本地管理信用卡和储蓄�
 ## 当前架构
 
 - **平台与工程**：macOS 14+，SwiftUI，XcodeGen 管理 `CreditCardMac.xcodeproj`（结构变更优先修改 `project.yml` 后执行 `xcodegen generate`）。
-- **界面与交互**：侧栏、卡片列表与详情三栏布局；默认冰蓝皮肤，支持森绿、浅色/深色、紧凑列表、减少透明及系统减少动态效果设置。侧栏隐藏滚动条，保留优惠用卡、卡片统计、检查卡片入口与底部云同步入口。
+- **界面与交互**：侧栏、卡片列表与详情三栏布局；默认冰蓝皮肤，支持森绿、浅色/深色、四套应用图标切换、紧凑列表、启动提醒弹窗开关、减少透明及系统减少动态效果设置。侧栏隐藏滚动条，保留优惠用卡、卡片统计、检查卡片入口与底部云同步入口。
 - **业务与性能**：`WalletTheme` 统一外观，`CardCatalog`、`CardStatistics`、`CardEditing` 分离筛选、统计与编辑规则；附件缩略图异步缓存；本地修改 0.8 秒防抖上传，通知排程 0.4 秒防抖并在后台计算，锁屏后立即取消在途任务并释放内存明文引用。
 - **本地化**：`Resources/Localizable.xcstrings` 维护界面文案。
 - **云同步**：`SyncCoordinator` 仅协调本地账本与 `WebDAVBridgeService`，使用 SyncV4 自动快照（`[SyncV4][Mac][自]`），不依赖 Apple 私有云同步。
@@ -46,7 +46,7 @@ xcodebuild -project CreditCardMac.xcodeproj -scheme CreditCardMac \
 源码、工作流与正式安装包统一在 `yuangy1995/card_wallet`（Sparkle 更新源为本仓库 `releases/latest/download/appcast.xml`，Android 发布保持 `--latest=false`）。
 
 - 递增 `project.yml` 版本号与构建号，运行 `xcodegen generate`，新增 `releases/<版本>.md` 并提交至 `main`。
-- 手动触发发布工作流（详情与 Secrets 配置见 [签名与公开发布](../../docs/signing-security.md) 与 [CI 与正式发布](../../docs/ci-and-releases.md)）：
+- 手动触发发布工作流（详情与 Secrets 配置见 [CI、签名安全与正式发布](../../docs/signing-security.md)）：
 
 ```bash
 gh workflow run macos-release.yml --repo yuangy1995/card_wallet --ref main -f version=<版本> -f publish=true

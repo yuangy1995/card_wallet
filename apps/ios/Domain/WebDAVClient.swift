@@ -586,10 +586,6 @@ public final class WebDAVClient: Sendable {
         return clean
     }
 
-    private func sanitizeBaseURL(_ value: String) -> String {
-        Self.sanitizeBaseURL(value)
-    }
-
     private static func encodedPathSegment(_ value: String) -> String {
         var allowed = CharacterSet.urlPathAllowed
         allowed.remove(charactersIn: "/?#[]@!$&'()*+,;=:")
@@ -623,7 +619,6 @@ private final class WebDAVDirectoryParser: NSObject, XMLParserDelegate {
     private let data: Data
     private var files: [WebDAVBackupFile] = []
     private var inResponse = false
-    private var currentElement = ""
     private var currentText = ""
     private var href = ""
     private var size: Int64 = 0
@@ -641,7 +636,6 @@ private final class WebDAVDirectoryParser: NSObject, XMLParserDelegate {
 
     func parser(_ parser: XMLParser, didStartElement elementName: String, namespaceURI: String?, qualifiedName qName: String?, attributes attributeDict: [String: String] = [:]) {
         let normalizedName = localName(elementName)
-        currentElement = normalizedName
         currentText = ""
         if normalizedName == "response" {
             inResponse = true

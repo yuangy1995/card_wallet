@@ -7,7 +7,7 @@ from html.parser import HTMLParser
 import hashlib, io, json, re, time, urllib.error, urllib.request, zipfile
 import xml.etree.ElementTree as ET
 import cairosvg
-from PIL import Image, ImageDraw
+from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
 BRAND = ROOT / 'branding'
@@ -188,8 +188,15 @@ for i,chunk in enumerate(chunks):
         code+=f'        WalletIssuerLogo({quote(r["id"])}, {quote(r["name"])}, R.drawable.{r["resource"]}, R.drawable.{r["resource"]}_card, 0xFF{r["accent"]}, listOf('+', '.join(quote(a) for a in sorted(r['aliases']))+')),\n'
     code+='    )\n'
 (JAVA/'WalletLogoCatalogData.kt').write_text(code+'}\n')
+expected_res = {f'{a["resource"]}.webp' for a in assets} | {f'{r["resource"]}_card.webp' for r in rows}
+expected_sources = {f'{a["resource"]}.svg' for a in assets}
+for stale in RES.glob('wallet_*.webp'):
+    if stale.name not in expected_res:
+        stale.unlink()
+for stale in SOURCES.glob('wallet_*.svg'):
+    if stale.name not in expected_sources:
+        stale.unlink()
 manifest={'asset_revision':3,'upstreams':UPSTREAMS,'issuers':[dict(r,aliases=sorted(r['aliases'])) for r in rows],'assets':assets,'excluded':excluded,
  'issuer_count':len(rows),'network_count':7,'resource_bytes':sum(p.stat().st_size for p in RES.glob('wallet_issuer_*.webp'))}
 (BRAND/'catalog.json').write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+'\n')
-(BRAND/'COVERAGE.md').write_text('# 实际离线标识覆盖\n\n'+str(len(rows))+' 个去重机构条目、7 类卡组织。包含历史名称，不代表所有地区全部在营银行。未覆盖或匹配有歧义时显示通用银行卡图标。\n\n| 机构 | 别名 | 来源 |\n|---|---|---|\n'+''.join('| '+r['name']+' | '+' / '.join(sorted(r['aliases']))+' | '+r['origin']+' |\n' for r in rows))
 print(json.dumps({k:manifest[k] for k in ['issuer_count','network_count','resource_bytes','excluded']},ensure_ascii=False))

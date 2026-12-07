@@ -423,13 +423,6 @@ enum CardFutureFields {
         }
         return fields
     }
-    static func fromJSONObject(_ object: [String: Any], known: Set<String>) -> [String: CardJSONValue] {
-        let fields = object.filter { !known.contains($0.key) && allowed($0.key) }
-        guard JSONSerialization.isValidJSONObject(fields),
-              let data = try? JSONSerialization.data(withJSONObject: fields),
-              let decoded = try? JSONDecoder().decode([String: CardJSONValue].self, from: data) else { return [:] }
-        return decoded
-    }
     static func encode(_ fields: [String: CardJSONValue], to encoder: Encoder, known: Set<String>) throws {
         var container = encoder.container(keyedBy: CardJSONKey.self)
         for (name, value) in fields where !known.contains(name) && allowed(name) {

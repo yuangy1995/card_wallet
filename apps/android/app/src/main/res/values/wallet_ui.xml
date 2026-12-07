@@ -10,8 +10,6 @@
   <string name="wallet_empty_add_first">Add your first card</string>
   <string name="wallet_empty_sync_hint">Have a backup? Set up cloud sync</string>
   <string name="wallet_add_sheet_title">Add a new card</string>
-  <string name="wallet_add_credit_desc">Track limits, billing dates, and annual fee reminders</string>
-  <string name="wallet_add_debit_desc">Keep card numbers, currency, and card photos handy</string>
   <string name="wallet_manage_sheet_title">Organize and filter</string>
   <string name="wallet_manage_group_title">Group by</string>
   <string name="wallet_manage_sort_title">Sort by</string>
@@ -25,7 +23,6 @@
   <string name="wallet_theme_mode_title">Appearance mode</string>
   <string name="wallet_theme_auto_short">Auto</string>
   <string name="wallet_card_chip_title">Card metal chip</string>
-  <string name="wallet_card_chip_desc">Show chip and contactless mark on cards</string>
   <string name="wallet_credit_short">Credit</string>
   <string name="wallet_debit_short">Debit</string>
   <string name="wallet_empty_count_subtitle">0 cards · Encrypted on device</string>
@@ -35,7 +32,6 @@
   <string name="wallet_detail_expiry_cvv">Expiry / CVV</string>
   <string name="wallet_detail_interest_free_today">%1$d interest-free days</string>
   <string name="wallet_detail_media_summary">%1$d photos · %2$s</string>
-  <string name="wallet_detail_media_swipe">Swipe to view</string>
   <string name="wallet_detail_media_load_failed">Could not load image</string>
   <string name="wallet_detail_media_unavailable">Preview unavailable</string>
   <string name="wallet_detail_copy_empty">No card number to copy</string>
@@ -71,14 +67,12 @@
   <string name="wallet_settings_lock_badge_off">Off</string>
   <string name="wallet_settings_lock_on_short">PIN &amp; biometric lock</string>
   <string name="wallet_settings_lock_off_short">Protect your cards</string>
-  <string name="wallet_tools_reorder_hint">Long-press to reorder, or tap Customize to hide tools</string>
   <string name="wallet_tools_empty">No tools shown. Tap Customize above to restore them.</string>
   <string name="wallet_tools_badge_days">%1$dd</string>
   <string name="wallet_tools_badge_overview">Stats</string>
   <string name="wallet_tools_badge_ok">OK</string>
   <string name="wallet_tools_badge_issues">%1$d</string>
   <string name="wallet_tools_badge_latest">Latest</string>
-  <string name="security_long_pin_hint">Longer than 6 digits? Keep typing then tap to unlock</string>
 
   <!-- Card detail -->
   <string name="wallet_detail_action_reveal">Show</string>
@@ -91,13 +85,8 @@
   <string name="wallet_detail_basic_info">Basic information</string>
   <string name="wallet_detail_bank">Issuing bank</string>
   <string name="wallet_detail_category">Card type</string>
-  <string name="wallet_detail_expiry">Expiry</string>
-  <string name="wallet_detail_country">Country / region</string>
-  <string name="wallet_detail_cvv">Security code (CVV)</string>
   <string name="wallet_detail_alias">Card nickname</string>
   <string name="wallet_detail_level">Card tier</string>
-  <string name="wallet_detail_currency">Currency</string>
-  <string name="wallet_detail_billing_currency">Billing currency</string>
   <string name="wallet_detail_modified">Last updated</string>
   <string name="wallet_detail_media">Photos &amp; attachments</string>
   <string name="wallet_detail_billing_section">Billing &amp; annual fee</string>
@@ -150,15 +139,12 @@
 
   <!-- Security settings & lock screen -->
   <string name="security_title">App lock</string>
-  <string name="security_subtitle">Passcode and biometric unlock</string>
   <string name="security_status_section">Lock status</string>
   <string name="security_status_on">App lock is on</string>
   <string name="security_status_off">App lock is off</string>
   <string name="security_status_on_bio">Unlock with passcode or biometrics</string>
   <string name="security_status_on_pin">Unlock with passcode</string>
-  <string name="security_status_off_desc">Off by default. Set a numeric passcode to turn it on.</string>
   <string name="security_enable_section">Turn on app lock</string>
-  <string name="security_enable_hint">Set a passcode of at least 6 digits. You will be asked to unlock when returning to the app.</string>
   <string name="security_pin_label">Passcode</string>
   <string name="security_pin_confirm_label">Confirm passcode</string>
   <string name="security_enable_action">Turn on app lock</string>
@@ -173,7 +159,6 @@
   <string name="security_lock_now">Lock now</string>
   <string name="security_locked_toast">App locked</string>
   <string name="security_disable_action">Turn off app lock</string>
-  <string name="security_disable_hint">Keep your passcode safe. If forgotten, back up via cloud sync before clearing app data in system settings.</string>
   <string name="security_disable_dialog_body">Enter your current passcode to turn off app lock.</string>
   <string name="security_pin_current_label">Current passcode</string>
   <string name="security_disable_confirm">Turn off</string>
@@ -198,7 +183,6 @@
   <string name="wallet_language_title">Language</string>
   <string name="wallet_language_sheet_title">Choose language</string>
   <string name="wallet_language_system">Follow system</string>
-  <string name="wallet_language_system_desc">Match your device language automatically</string>
   <string name="wallet_language_zh">简体中文</string>
   <string name="wallet_language_en">English</string>
 </resources>

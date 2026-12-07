@@ -144,7 +144,6 @@
                   <CreditCardPhysicsCard
                     :card="card"
                     :ref="el => setCardRef(card.id, el)"
-                    @edit="(c) => $emit('edit', c)"
                     @delete="(c) => $emit('delete', c)"
                     @view-details="(c) => $emit('view-details', c)"
                     @annual-fee-qualified="(id) => $emit('annual-fee-qualified', id)"

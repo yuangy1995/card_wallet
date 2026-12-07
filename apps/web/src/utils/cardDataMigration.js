@@ -324,7 +324,7 @@ export function migrateCardData(oldCard, trackChanges = false) {
  * @param {boolean} trackChanges - 是否追踪字段变化
  * @returns {Object} { data: 迁移后的数据, errors: 错误列表, details: 详细信息 }
  */
-export function migrateCardDataBatch(oldCards, trackChanges = false) {
+function migrateCardDataBatch(oldCards, trackChanges = false) {
   if (!Array.isArray(oldCards)) {
     console.error('输入数据必须是数组')
     return { data: [], errors: ['输入数据必须是数组'], details: [] }
@@ -418,10 +418,9 @@ export function needsMigration(card) {
 /**
  * 自动迁移本地存储的数据
  * @param {Array} cards - 卡片数据数组
- * @param {boolean} trackChanges - 是否追踪详细变化
  * @returns {Object} { migrated: boolean, data: Array, summary: Object, details: Array }
  */
-export function autoMigrateLocalData(cards, trackChanges = false) {
+export function autoMigrateLocalData(cards) {
   if (!Array.isArray(cards) || cards.length === 0) {
     return { 
       migrated: false, 

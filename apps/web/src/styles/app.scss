@@ -52,10 +52,6 @@ body.dark,
     --cc-search-icon-focus: #00f2fe;
     --cc-search-placeholder: rgba(226, 232, 240, 0.38);
 
-    .toolbar-left .panel-title .el-icon {
-      color: #00f2fe;
-    }
-
     .toolbar-center {
       .sync-status-pill {
         &.is-success {
@@ -167,21 +163,6 @@ body.dark,
     .toolbar-left {
       flex: 1 1 0;
       min-width: 0;
-
-      .panel-title {
-        font-size: 14px;
-        font-weight: 700;
-        color: var(--cc-title-color);
-        display: flex;
-        align-items: center;
-        gap: 6px;
-        user-select: none;
-
-        .el-icon {
-          font-size: 16px;
-          color: #2563eb;
-        }
-      }
 
       .divider-line {
         width: 1px;
@@ -552,33 +533,13 @@ body.dark,
 @media screen and (min-width: 3840px) {
   .main_body {
     padding: 30px;
-
-    .headers {
-      padding: 20px;
-    }
-
-    .button-container {
-      padding: 15px;
-    }
   }
 }
 
 @media screen and (max-width: 1920px) {
   .main_body {
     padding: 15px;
-
-    .headers {
-      padding: 12px;
-    }
-
-    .button-container {
-      padding: 8px;
-    }
   }
-}
-
-.dialog-footer {
-  text-align: center;
 }
 
 .el-descriptions {
@@ -615,8 +576,8 @@ body.dark,
 /* 对话框底部样式 */
 .dialog-footer {
   border-top: none;
-  padding: 15px 20px;
-  text-align: right;
+  padding: 10px 20px 15px;
+  text-align: center;
   margin: 0 -20px -20px;
 
   .el-button {
@@ -625,11 +586,6 @@ body.dark,
     border-radius: 4px;
     margin-left: 10px;
   }
-}
-
-.dialog-footer {
-  text-align: center;
-  padding-top: 10px;
 }
 
 /* 年费提醒弹窗样式 */
@@ -757,16 +713,8 @@ body.dark,
 
 @media (max-width: 1260px) {
   .control-center-panel {
-    /* 1. 隐藏控制中心标题及它后面的第一根分隔线，瞬间腾出 100px 宽度 */
     .toolbar-left {
-      .panel-title {
-        display: none !important;
-      }
-      .panel-title + .divider-line {
-        display: none !important;
-      }
-
-      /* 2. 缩窄万能检索框的宽度，从 250px 极致瘦身为 130px，依然支持呼吸灯 */
+      /* 缩窄万能检索框的宽度，从 250px 极致瘦身为 130px，依然支持呼吸灯 */
       .omni-search-box {
         width: 130px !important;
 
@@ -867,16 +815,6 @@ body.dark,
       }
     }
   }
-}
-
-/* ==========================================================================
-   ⚡ 胶囊单选按钮高端半透明微光选中态重塑 (Premium Translucent Radio Buttons)
-   ========================================================================== */
-.el-radio-button__original-radio:checked + .el-radio-button__inner {
-  background-color: rgba(0, 168, 180, 0.08) !important;
-  border-color: rgba(0, 168, 180, 0.35) !important;
-  color: #007780 !important;
-  box-shadow: -1px 0 0 0 rgba(0, 168, 180, 0.35) !important;
 }
 
 /* 统计分析弹窗：全设备固定视口居中，外层遮罩永不上下滚动，仅内部看板区域滚动 */

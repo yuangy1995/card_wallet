@@ -78,11 +78,6 @@ public class DateCalculator {
         return self.timestamp(from: nextYearDate)
     }
 
-    public static func formatTimestampDate(_ timestamp: Double?) -> String {
-        guard let date = date(fromTimestamp: timestamp) else { return "" }
-        return isoFormatter.string(from: date)
-    }
-
     public static func formatDate(_ date: Date) -> String {
         isoFormatter.string(from: date)
     }
@@ -138,20 +133,6 @@ public class DateCalculator {
         let offset = dateType == "next" ? 1 : 0
         guard let date = completeDay(dayString: accountBillDate, monthOffset: offset) else { return "" }
         return isoFormatter.string(from: date)
-    }
-    
-    /// 还款日补全（返回 YYYY-MM-DD 字符串）
-    public static func completeDueDate(accountBillDate: String, dueDate: String, dateType: String = "current") -> String {
-        guard let billDayNum = dayNumber(accountBillDate), let dueDayNum = dayNumber(dueDate) else { return "" }
-        
-        let offset = dateType == "next" ? 1 : 0
-        guard completeDay(dayString: accountBillDate, monthOffset: offset) != nil else { return "" }
-        
-        // 还款日数字如果小于等于账单日数字，说明还款日在账单日跨月的下一月
-        let dueMonthOffset = dueDayNum <= billDayNum ? offset + 1 : offset
-        guard let dueDateObj = completeDay(dayString: dueDate, monthOffset: dueMonthOffset) else { return "" }
-        
-        return isoFormatter.string(from: dueDateObj)
     }
     
     /// 计算最长免息期天数 (100% 完美对齐并同步 Web 端/移动端 CardUtils.calculateInterestFreePeriod 算法)

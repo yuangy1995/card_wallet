@@ -1,4 +1,13 @@
-# 公开仓库签名与发布
+# CI、签名安全与正式发布
+
+## 四个工作流
+
+| 工作流 | 用途与触发 |
+| --- | --- |
+| `platform-quality.yml` | PR、主线变更及手动检查；PR 按改动路径精准触发受影响端（共享契约、脚本、工作流变动或主线推送/手动触发时全量运行），覆盖 Web 构建与三套浏览器回归、Android 测试/Lint/设备密钥测试、iOS/macOS 原生测试与 macOS 更新校验脚本测试；PR 与手动运行附带独立包名（`com.applist.cardwallet.preview`）的 Android 预览 APK。 |
+| `signing-security.yml` | PR、主线推送及手动检查；阻止签名材料进入源码，校验四端离线品牌资源零漂移，并验证证书、发布地址和标签安全逻辑，不读取发布私钥。 |
+| `android-release.yml` | 仅维护者从 `main` 手动发布 Android 正式版（`publish=false` 可演练）。 |
+| `macos-release.yml` | 仅维护者从 `main` 手动发布 macOS 正式版（`publish=false` 可演练）。 |
 
 ## 信任边界
 
@@ -20,10 +29,13 @@ python3 scripts/upload-release-secrets.py --directory /仓库之外/私有签名
 
 脚本验证本地签名材料与仓库公开信任基准一致后，通过标准输入上传六项 Secrets：`ANDROID_KEYSTORE_BASE64`、`ANDROID_KEYSTORE_PASSWORD`、`ANDROID_KEY_ALIAS`、`ANDROID_KEY_PASSWORD`、`ANDROID_SIGNING_CERT_SHA256`、`SPARKLE_PRIVATE_KEY`。
 
-## 发布说明
+## 发布说明与标签固定规则
 
-- Android Releases 保持 `--latest=false`，不抢占 macOS 的 `Latest` 及 `appcast.xml` 更新入口。
+- 两端使用同一并发组串行发布。Android Releases 保持 `--latest=false`，不抢占 macOS 的 `Latest` 及 `appcast.xml` 更新入口。
 - 正式发布从 `main` 手动触发 `android-release.yml` 或 `macos-release.yml`，递增版本/构建号并提交对应发布说明；关闭 `publish` 可演练构建（公开仓库 Actions 附件不具备私密性）。
+- 编译前通过 `scripts/release-tag.py pin` 将版本标签固定到实际检出的 `GITHUB_SHA`；仅允许在尚未移动的 `main` 创建新标签，同 SHA 重跑可复用，不同提交或不同类型已有标签一律拒绝覆盖。
+- 上传使用 `gh release create --verify-tag`，上传前与公开前两次校验远端标签与构建源码一致；仅需仓库自带 `GITHUB_TOKEN` 的 `contents: write` 权限。
+- 标签固定后构建失败可重跑同一提交；修改源码必须递增版本/构建号，不得自动移动已固定标签。`publish=false` 不创建标签或 Release。
 - 旧 Android 签名版本不可直接覆盖新签名安装，需先备份数据再卸载重装；旧 macOS 更新公钥版本需手动替换一次应用。
 
 ## 历史清理备案
@@ -38,7 +50,7 @@ python3 scripts/upload-release-secrets.py --directory /仓库之外/私有签名
 
 ```bash
 python3 scripts/check-signing-secrets.py
-python3 -m unittest discover -s scripts -p 'test_*security.py'
-python3 -m unittest discover -s scripts -p 'test_public_release_migration.py'
+python3 scripts/sync-wallet-brand-assets.py --check
+python3 -m unittest discover -s scripts -p 'test_*.py'
 python3 -m unittest discover -s apps/android/scripts -p 'test_*.py'
 ```

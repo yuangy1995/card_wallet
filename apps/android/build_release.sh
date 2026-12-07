@@ -44,7 +44,7 @@ echo -e "\n📦 正在编译打包 Release 版本的安装包 (assembleRelease).
 ./gradlew assembleRelease
 
 # 4. 建立独立的 releases 目录并拷贝打包出的 APK 文件
-APK_PATH="app/build/outputs/apk/release/app-release-unsigned.apk"
+APK_PATH="app/build/outputs/apk/release/app-release.apk"
 
 # 兼容有些 Gradle 升级后输出带签名或不带签名的变体情况
 if [ ! -f "$APK_PATH" ]; then

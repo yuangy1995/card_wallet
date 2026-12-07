@@ -3,14 +3,12 @@ import Security
 
 public enum KeychainError: Error, LocalizedError, Sendable {
     case duplicateItem
-    case itemNotFound
     case unexpectedStatus(OSStatus)
     case conversionError
 
     public var errorDescription: String? {
         switch self {
         case .duplicateItem: return "钥匙串中已存在相同的记录"
-        case .itemNotFound: return "未能在系统钥匙串中找到指定的记录"
         case .unexpectedStatus(let status): return "系统钥匙串返回未知错误，错误码: \(status)"
         case .conversionError: return "数据转换失败"
         }
@@ -77,8 +75,6 @@ public final class KeychainManager {
         }
     }
 
-    public static func loadData(key: String) -> Data? { try? loadDataResult(key: key).get() }
-
     static func loadDataResult(key: String) -> Result<Data?, Error> {
         var query = baseQuery(key: key)
         query[kSecMatchLimit as String] = kSecMatchLimitOne
@@ -89,11 +85,5 @@ public final class KeychainManager {
         guard status == errSecSuccess else { return .failure(KeychainError.unexpectedStatus(status)) }
         guard let data = item as? Data else { return .failure(KeychainError.conversionError) }
         return .success(data)
-    }
-
-    @discardableResult
-    public static func delete(key: String) -> Bool {
-        let status = SecItemDelete(baseQuery(key: key) as CFDictionary)
-        return status == errSecSuccess || status == errSecItemNotFound
     }
 }

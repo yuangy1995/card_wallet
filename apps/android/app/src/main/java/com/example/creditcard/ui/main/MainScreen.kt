@@ -35,10 +35,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.FactCheck
-import androidx.compose.material.icons.automirrored.filled.EventNote
 import androidx.compose.material.icons.automirrored.filled.HelpOutline
-import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.BarChart
@@ -60,7 +57,6 @@ import androidx.compose.material.icons.outlined.Storage
 import androidx.compose.material.icons.outlined.SystemUpdate
 import androidx.compose.material.icons.outlined.VerifiedUser
 import androidx.compose.material.icons.outlined.Vibration
-import androidx.compose.material.icons.rounded.AccountBalanceWallet
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.CloudDone
@@ -90,9 +86,7 @@ import com.example.creditcard.ui.update.UpdateSettingsPanel
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -1867,7 +1861,6 @@ fun ToolsPanel(
             items = orderedTools,
             order = toolOrder,
             hiddenIds = hiddenToolIds,
-            isDark = isDark,
             onMove = { fromIndex, toIndex ->
                 updateToolMenu(nextOrder = moveToolMenuItem(toolOrder, fromIndex, toIndex))
             },
@@ -1889,7 +1882,6 @@ private fun ToolMenuCustomizeDialog(
     items: List<ToolMenuItem>,
     order: List<String>,
     hiddenIds: Set<String>,
-    isDark: Boolean,
     onMove: (fromIndex: Int, toIndex: Int) -> Unit,
     onVisibilityChange: (id: String, visible: Boolean) -> Unit,
     onReset: () -> Unit,
@@ -3503,12 +3495,7 @@ private fun SettingsPanel(
             )
         }
         SettingsMode.UPDATES -> UpdateSettingsPanel(onBack = { onSettingsModeChange(SettingsMode.MAIN) })
-        SettingsMode.WEBDAV -> {
-            SettingsWebDAVPanel(
-                isDark = isDark,
-                onBack = { onSettingsModeChange(SettingsMode.MAIN) }
-            )
-        }
+        SettingsMode.WEBDAV -> WalletSyncSettings(onBack = { onSettingsModeChange(SettingsMode.MAIN) })
         SettingsMode.SECURITY -> {
             SettingsSecurityPanel(
                 isDark = isDark,
@@ -3517,13 +3504,11 @@ private fun SettingsPanel(
         }
         SettingsMode.HELP -> {
             SettingsHelpPanel(
-                isDark = isDark,
                 onBack = { onSettingsModeChange(SettingsMode.MAIN) }
             )
         }
         SettingsMode.ABOUT -> {
             SettingsAboutPanel(
-                isDark = isDark,
                 onBack = { onSettingsModeChange(SettingsMode.MAIN) }
             )
         }
@@ -4154,11 +4139,11 @@ fun SettingsStoragePanel(
                                 val androidSize = cloudSizes["Android"] ?: 0L
                                 val otherSize = cloudSizes["Other"] ?: 0L
 
-                                if (iosSize > 0L) CloudUsageRow(Icons.Filled.PhoneIphone, stringResource(R.string.storage_cloud_ios), iosSize, isDark)
-                                if (macSize > 0L) CloudUsageRow(Icons.Filled.Laptop, stringResource(R.string.storage_cloud_mac), macSize, isDark)
-                                if (webSize > 0L) CloudUsageRow(Icons.Filled.Language, stringResource(R.string.storage_cloud_web), webSize, isDark)
-                                if (androidSize > 0L) CloudUsageRow(Icons.Filled.PhoneAndroid, stringResource(R.string.storage_cloud_android), androidSize, isDark)
-                                if (otherSize > 0L) CloudUsageRow(Icons.Filled.MoreHoriz, stringResource(R.string.storage_cloud_other), otherSize, isDark)
+                                if (iosSize > 0L) CloudUsageRow(Icons.Filled.PhoneIphone, stringResource(R.string.storage_cloud_ios), iosSize)
+                                if (macSize > 0L) CloudUsageRow(Icons.Filled.Laptop, stringResource(R.string.storage_cloud_mac), macSize)
+                                if (webSize > 0L) CloudUsageRow(Icons.Filled.Language, stringResource(R.string.storage_cloud_web), webSize)
+                                if (androidSize > 0L) CloudUsageRow(Icons.Filled.PhoneAndroid, stringResource(R.string.storage_cloud_android), androidSize)
+                                if (otherSize > 0L) CloudUsageRow(Icons.Filled.MoreHoriz, stringResource(R.string.storage_cloud_other), otherSize)
 
                                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f))
 
@@ -4366,8 +4351,8 @@ fun StorageTotalCard(
                     )
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    StorageMetricChip(stringResource(R.string.storage_chip_cards, snapshot.cardCount), isDark)
-                    StorageMetricChip(stringResource(R.string.storage_chip_images, snapshot.imageCount), isDark)
+                    StorageMetricChip(stringResource(R.string.storage_chip_cards, snapshot.cardCount))
+                    StorageMetricChip(stringResource(R.string.storage_chip_images, snapshot.imageCount))
                 }
             }
 
@@ -4431,8 +4416,7 @@ private fun StorageLegendDot(label: String, color: Color) {
 
 @Composable
 fun StorageMetricChip(
-    text: String,
-    isDark: Boolean
+    text: String
 ) {
     Surface(
         shape = CircleShape,
@@ -4496,8 +4480,7 @@ fun StorageUsageRow(
 fun CloudUsageRow(
     icon: ImageVector,
     title: String,
-    bytes: Long,
-    isDark: Boolean
+    bytes: Long
 ) {
     Row(
         modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
@@ -4550,11 +4533,6 @@ private fun formatStorageBytes(bytes: Long): String {
     } else {
         String.format(java.util.Locale.US, "%.1f %s", value, units[unitIndex])
     }
-}
-
-@Composable
-fun SettingsWebDAVPanel(isDark: Boolean, onBack: () -> Unit) {
-    WalletSyncSettings(onBack)
 }
 
 @Composable
@@ -4928,23 +4906,8 @@ fun DetailSection(
         if (isCollapsible) ({ expanded = it }) else null, content)
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun getOutlinedTextFieldColors(isDark: Boolean) = OutlinedTextFieldDefaults.colors(
-    focusedBorderColor = if (isDark) NeonCyan else GoldPrimary,
-    focusedLabelColor = if (isDark) NeonCyan else GoldPrimary,
-    unfocusedBorderColor = (if (isDark) TextGray else TextMuted).copy(alpha = 0.3f),
-    focusedContainerColor = if (isDark) DarkBg else Color.White,
-    unfocusedContainerColor = if (isDark) DarkBg else Color.White,
-    focusedTextColor = MaterialTheme.colorScheme.onSurface,
-    unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
-    focusedPlaceholderColor = (if (isDark) TextGray else TextMuted).copy(alpha = 0.75f),
-    unfocusedPlaceholderColor = (if (isDark) TextGray else TextMuted).copy(alpha = 0.75f),
-    cursorColor = if (isDark) NeonCyan else GoldPrimary
-)
-
 // =============================================================================
-// 🛡️ 智能高保真卡组织徽标与安全芯片绘制系统
+// 🛡️ 智能高保真卡组织徽标绘制系统
 // =============================================================================
 
 /**
@@ -5001,9 +4964,6 @@ private fun formatWalletCurrencyAmount(currency: String, value: Double): String 
     return listOf(currencyCode, amountText).filter { it.isNotBlank() }.joinToString(" ")
 }
 
-/**
- * 安全芯片 (EMV Chip) 的高保真精细绘制
- */
 /**
  * 卡组织标识使用统一的低对比文字徽标，避免伪造官方标识的视觉误差。
  */
@@ -5621,7 +5581,6 @@ fun InvalidCardsCollapseSection(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsHelpPanel(
-    isDark: Boolean,
     onBack: () -> Unit
 ) {
     val faqs = listOf(
@@ -5756,7 +5715,7 @@ fun SettingsHelpPanel(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsAboutPanel(isDark: Boolean, onBack: () -> Unit) {
+fun SettingsAboutPanel(onBack: () -> Unit) {
     val context = LocalContext.current
     val version = remember { context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty() }
     val currentIcon by AppIconManager.currentIcon.collectAsState()

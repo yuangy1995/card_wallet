@@ -100,6 +100,8 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+          cache: gradle
+          cache-dependency-path: apps/android/**/*.gradle.kts
 
       - uses: android-actions/setup-android@v3
         with:

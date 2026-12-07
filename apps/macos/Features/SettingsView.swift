@@ -1,5 +1,4 @@
 import SwiftUI
-import LocalAuthentication
 
 enum WalletSettingsSection: String, CaseIterable, Identifiable {
     case appearance = "外观"

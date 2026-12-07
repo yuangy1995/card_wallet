@@ -50,8 +50,6 @@ if [ -f "$ICON_PNG" ]; then
     sips -s format png -z 512 512   "$ICON_PNG" --out "$ICON_SET/icon_256x256@2x.png" > /dev/null 2>&1
     sips -s format png -z 512 512   "$ICON_PNG" --out "$ICON_SET/icon_512x512.png" > /dev/null 2>&1
     sips -s format png -z 1024 1024 "$ICON_PNG" --out "$ICON_SET/icon_512x512@2x.png" > /dev/null 2>&1
-    sips -s format png -z 64 64 "$ICON_PNG" --out "Resources/Assets.xcassets/WalletLogo.imageset/wallet-logo.png" > /dev/null 2>&1
-    sips -s format png -z 128 128 "$ICON_PNG" --out "Resources/Assets.xcassets/WalletLogo.imageset/wallet-logo@2x.png" > /dev/null 2>&1
     echo -e "${GREEN}Asset Catalog 图标刷新完成。${NC}"
 fi
 

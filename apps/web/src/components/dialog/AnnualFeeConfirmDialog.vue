@@ -478,11 +478,6 @@ const handleClosed = () => {
   gap: 12px;
 }
 
-.footer-note {
-  font-size: 12px;
-  color: var(--el-text-color-secondary);
-}
-
 .footer-actions {
   display: flex;
   align-items: center;

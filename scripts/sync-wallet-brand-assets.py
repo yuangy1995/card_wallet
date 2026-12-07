@@ -65,6 +65,12 @@ def main():
     else:
         for path in stale:
             path.unlink()
+        for folder in generated:
+            for directory in sorted((p for p in folder.rglob('*') if p.is_dir()), reverse=True):
+                try:
+                    directory.rmdir()
+                except OSError:
+                    pass
         for path in changed:
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(expected[path])

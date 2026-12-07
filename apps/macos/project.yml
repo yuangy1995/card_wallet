@@ -32,7 +32,6 @@ targets:
       - path: Resources
         excludes:
           - AppIcon.png
-          - "**/.gitkeep"
     dependencies:
       - package: CryptoSwift
       - package: Sparkle

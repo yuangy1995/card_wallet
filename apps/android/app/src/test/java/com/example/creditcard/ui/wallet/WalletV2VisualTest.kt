@@ -124,15 +124,16 @@ class WalletV2VisualTest {
     @Test
     @Config(qualifiers = "zh-rCN-w320dp-h700dp-xhdpi")
     fun nineteenDigitNumberDoesNotWrapAtLargeFont() {
+        DatabaseHelper(context).use {
+            it.saveCard(sample(2).copy(id = "demo-19", cardNumber = "4000000000000000001"))
+        }
+        ThemeManager.setThemeMode(context, AppThemeMode.LIGHT)
         compose.setContent {
             CompositionLocalProvider(LocalDensity provides Density(2f, 1.6f)) {
-                CreditCardTheme(false) {
-                    Surface { Column(Modifier.width(288.dp).padding(16.dp)) {
-                        WalletCardNumber("4000000000000000001", true, 0.7f, {}, {})
-                    } }
-                }
+                CreditCardTheme(false) { CardDetailScreen("demo-19", {}, {}) }
             }
         }
+        compose.onNodeWithText("看卡号").performClick()
         val layouts = mutableListOf<TextLayoutResult>()
         compose.onNodeWithTag("wallet_detail_number").performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
         assertEquals(1, layouts.single().lineCount)

@@ -806,10 +806,9 @@ struct AppIconSelectionView: View {
 
 struct KeyboardButtonStyle: ButtonStyle {
     let isFeatureButton: Bool
-    var forcePressed: Bool = false
     
     func makeBody(configuration: Configuration) -> some View {
-        let isPressed = configuration.isPressed || forcePressed
+        let isPressed = configuration.isPressed
         configuration.label
             .frame(width: 78, height: 78)
             .background(

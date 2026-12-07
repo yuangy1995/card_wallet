@@ -108,7 +108,6 @@ struct WalletPalette {
     var glow: Color {
         skin == .ice ? Color(hex: dark ? 0x284263 : 0xC8DFF4) : Color(hex: dark ? 0x345043 : 0xC5DECD)
     }
-    var secondaryGlow: Color { Color(hex: dark ? 0x353055 : 0xD9D1F5) }
     var cardGradient: [Color] {
         skin == .ice ? [Color(hex: 0x5686C1), Color(hex: 0x1D375C)] : [Color(hex: 0x487D67), Color(hex: 0x18372D)]
     }

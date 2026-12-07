@@ -38,7 +38,7 @@ struct RootView: View {
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
             refreshNotifications()
         }
-        .onReceive(syncCoordinator.$cards) { cards in
+        .onReceive(syncCoordinator.$cards) { _ in
             refreshNotifications()
         }
         .onChange(of: syncCoordinator.localLoadState) { _, _ in refreshNotifications() }
