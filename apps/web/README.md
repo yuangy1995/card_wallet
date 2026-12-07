@@ -56,6 +56,7 @@ DISABLE_TELEMETRY=1 npx -y modern-web-guidance@latest legacy-scan .
 - 单元测试：`pnpm test:run`（覆盖本地加密、并发、迁移与分页）。
 - 生产构建：`pnpm build`。
 - 浏览器回归：CI 额外运行 `scripts/browser-regression.py`、`scripts/parity-browser-regression.py` 和 `scripts/table-controls-regression.py`（Playwright + Chromium），均使用合成卡片，不连接真实账户。
+- 自动发布：`main` 分支更新 `apps/web/**` 时由 `.github/workflows/web-pages.yml` 自动测试、构建并部署到 GitHub Pages（也支持在 Actions 页面手动触发）；自定义域名在仓库 `Settings → Pages` 配置即可，无需提交 `CNAME` 文件。
 - 部署要求：必须通过 HTTPS 或 localhost 部署；服务器需提供可信证书及 WebDAV CORS 设置。
 - 本地密码和同步密钥独立；忘记本地密码只能确认重置本地密文后，使用原云端配置与同步密钥恢复。不要回退旧版本 1 的数据库代码。
 

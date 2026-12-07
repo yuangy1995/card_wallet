@@ -1,11 +1,12 @@
 # CI、签名安全与正式发布
 
-## 四个工作流
+## 五个工作流
 
 | 工作流 | 用途与触发 |
 | --- | --- |
 | `platform-quality.yml` | PR、主线变更及手动检查；PR 按改动路径精准触发受影响端（共享契约、脚本、工作流变动或主线推送/手动触发时全量运行），覆盖 Web 构建与三套浏览器回归、Android 测试/Lint/设备密钥测试、iOS/macOS 原生测试与 macOS 更新校验脚本测试；PR 与手动运行附带独立包名（`com.applist.cardwallet.preview`）的 Android 预览 APK。 |
 | `signing-security.yml` | PR、主线推送及手动检查；阻止签名材料进入源码，校验四端离线品牌资源零漂移，并验证证书、发布地址和标签安全逻辑，不读取发布私钥。 |
+| `web-pages.yml` | 推送 `main`（改动 `apps/web/**` 或共享契约）自动触发，亦支持手动触发；运行单测与生产构建后发布到 GitHub Pages，仅使用 `pages: write` / `id-token: write`，不读取任何签名私钥。 |
 | `android-release.yml` | 仅维护者从 `main` 手动发布 Android 正式版（`publish=false` 可演练）。 |
 | `macos-release.yml` | 仅维护者从 `main` 手动发布 macOS 正式版（`publish=false` 可演练）。 |
 

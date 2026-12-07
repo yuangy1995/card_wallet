@@ -58,12 +58,13 @@ class PublicReleaseMigrationTests(unittest.TestCase):
         self.assertNotEqual(value, 'e09a2af6d581dd247df0d4ae3ba08b957fee69cfbdd1b0b89dc37c958559a1cf')
         self.assertFalse((ROOT / 'apps/android/app/release.jks').exists())
 
-    def test_only_four_readonly_quality_and_manual_release_entries_remain(self):
+    def test_only_five_expected_workflows_remain_with_scoped_permissions(self):
         workflows = ROOT / '.github/workflows'
         self.assertEqual({p.name for p in workflows.iterdir() if p.is_file()}, {
-            'platform-quality.yml', 'signing-security.yml', 'android-release.yml', 'macos-release.yml'
+            'platform-quality.yml', 'signing-security.yml', 'web-pages.yml',
+            'android-release.yml', 'macos-release.yml'
         })
-        for name in ('platform-quality.yml', 'signing-security.yml'):
+        for name in ('platform-quality.yml', 'signing-security.yml', 'web-pages.yml'):
             text = (workflows / name).read_text()
             self.assertNotIn('contents: write', text)
             self.assertNotIn('actions: write', text)
@@ -71,6 +72,14 @@ class PublicReleaseMigrationTests(unittest.TestCase):
         security = (workflows / 'signing-security.yml').read_text()
         self.assertNotIn('verify-stage-', security)
         self.assertNotIn('Export reviewed stage three source', security)
+
+    def test_web_pages_workflow_is_scoped_to_main_and_tested(self):
+        text = (ROOT / '.github/workflows/web-pages.yml').read_text()
+        for required in ('branches: [main]', 'workflow_dispatch:', 'persist-credentials: false',
+                         'pnpm test:run', 'pnpm build', 'pages: write', 'id-token: write',
+                         'actions/deploy-pages@v4',
+                         f"github.repository == '{REPOSITORY}' && github.ref == 'refs/heads/main'"):
+            self.assertIn(required, text)
 
     def test_consolidated_quality_keeps_regressions_and_preview(self):
         text = (ROOT / '.github/workflows/platform-quality.yml').read_text()
