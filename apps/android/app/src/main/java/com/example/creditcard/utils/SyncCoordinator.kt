@@ -40,6 +40,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.UUID
+import java.util.concurrent.atomic.AtomicLong
 
 /**
  * WebDAV 配置信息实体
@@ -99,15 +100,6 @@ data class SyncProgress(
     val transferredBytes: Long = 0L
 )
 
-private data class SnapshotReadResult(
-    val filename: String,
-    val snapshot: SyncSnapshot? = null,
-    val failureStage: String? = null,
-    val failureMessage: String? = null
-) {
-    val failed: Boolean get() = snapshot == null
-}
-
 /**
  * 云端同步协调器
  * 负责本地 SQLite 与云端 WebDAV 的 CRDT 合流同步核心业务调度
@@ -159,6 +151,7 @@ object SyncCoordinator {
     private val dbWriteLock = Any()
     private val backgroundSyncLock = Any()
     private val activeSyncJobs = mutableSetOf<Job>()
+    private val syncRunEpoch = AtomicLong(0L)
     private var lastNetworkCapabilitiesState: Triple<Boolean, Boolean, Boolean>? = null
     @Volatile private var cancelRequested = false
     @Volatile private var backgroundSyncScheduled = false
@@ -382,12 +375,6 @@ object SyncCoordinator {
         return next
     }
 
-    private fun ensureSyncNotCancelled() {
-        if (isSuspended || SecurityLockManager.state.value.locked || cancelRequested) {
-            throw CancellationException("同步已被手动终止")
-        }
-    }
-
     private fun updateStatus(
         msg: String,
         type: String,
@@ -514,22 +501,29 @@ object SyncCoordinator {
             .commit()
     }
 
-    internal fun snapshotUtcTimestamp(file: BackupFile): Long {
-        val match = SNAPSHOT_UTC_PREFIX.find(file.filename)
-        if (match != null) {
-            val date = match.groupValues[1]
-            val hour = match.groupValues[2]
-            val minute = match.groupValues[3]
-            val second = match.groupValues[4]
-            val millis = match.groupValues[5].takeIf { it.isNotEmpty() }?.padEnd(3, '0')
-            val iso = if (millis != null) {
-                "${date}T${hour}:${minute}:${second}.${millis}Z"
-            } else {
-                "${date}T${hour}:${minute}:${second}Z"
-            }
-            SyncTime.parseMillis(iso)?.let { return it }
+    private fun hasInitializedProcessedSnapshots(context: Context): Boolean {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        return !prefs.getString(KEY_PROCESSED_SNAPSHOTS, "").isNullOrBlank()
+    }
+
+    internal fun snapshotUtcTimestampFromName(filename: String): Long {
+        val match = SNAPSHOT_UTC_PREFIX.find(filename) ?: return 0L
+        val date = match.groupValues[1]
+        val hour = match.groupValues[2]
+        val minute = match.groupValues[3]
+        val second = match.groupValues[4]
+        val millis = match.groupValues[5].takeIf { it.isNotEmpty() }?.padEnd(3, '0')
+        val iso = if (millis != null) {
+            "${date}T${hour}:${minute}:${second}.${millis}Z"
+        } else {
+            "${date}T${hour}:${minute}:${second}Z"
         }
-        return file.lastModified
+        return SyncTime.parseMillis(iso) ?: 0L
+    }
+
+    internal fun snapshotUtcTimestamp(file: BackupFile): Long {
+        val parsed = snapshotUtcTimestampFromName(file.filename)
+        return if (parsed > 0L) parsed else file.lastModified
     }
 
     private fun safeLoadPendingMutations(context: Context): List<CardChangeDetail> {
@@ -821,7 +815,27 @@ object SyncCoordinator {
                 }
             }
 
+            currentCoroutineContext().ensureActive()
             cancelRequested = false
+            val myRunEpoch = syncRunEpoch.incrementAndGet()
+            fun isRunCancelled(): Boolean =
+                isSuspended || SecurityLockManager.state.value.locked || cancelRequested || syncRunEpoch.get() != myRunEpoch
+            fun ensureRunActive() {
+                if (isRunCancelled()) {
+                    throw CancellationException("同步已被手动终止")
+                }
+            }
+            fun updateRunProgress(
+                phase: String,
+                step: Int,
+                total: Int,
+                detail: String = "",
+                totalBytes: Long = 0L,
+                transferredBytes: Long = 0L
+            ) {
+                if (isRunCancelled()) return
+                updateProgress(phase, step, total, detail, totalBytes, transferredBytes)
+            }
             val startedAtMillis = SyncTime.nowMillis()
             val startedAt = SyncTime.isoFromMillis(startedAtMillis)
             startSyncElapsedTicker(startedAtMillis)
@@ -838,22 +852,25 @@ object SyncCoordinator {
                 localChangesForHistory = pendingLocalChangesAtStart
 
                 withContext(Dispatchers.Main) {
-                    updateStatus("正在同步云端数据...", "info", isPending(appContext), isSyncing = true, elapsedMs = 0L, lastDurationMs = 0L)
-                    updateProgress("准备同步", 1, 6, "正在整理本机修改")
+                    if (!isRunCancelled()) {
+                        updateStatus("正在同步云端数据...", "info", isPending(appContext), isSyncing = true, elapsedMs = 0L, lastDurationMs = 0L)
+                        updateRunProgress("准备同步", 1, 6, "正在整理本机修改")
+                    }
                 }
 
-                val localRecordsAtStart = synchronized(dbWriteLock) {
-                    loadMergedLocalRecords(db)
+                // 仅做 O(1) 存在性探测，避免在检查云端是否有变化前整表解密全部卡片与图片。
+                val hasLocalRecords = synchronized(dbWriteLock) {
+                    db.hasAnyLocalData()
                 }
-                ensureSyncNotCancelled()
+                ensureRunActive()
 
                 withContext(Dispatchers.Main) {
-                    updateProgress("读取云端", 2, 6, "正在查找云同步文件")
+                    updateRunProgress("读取云端", 2, 6, "正在查找云同步文件")
                 }
 
                 // 2. 从云端拉取备份列表并筛选自动同步文件
-                val rawFiles = WebDAVClient.getBackupList(config.url, config.user, config.pass)
-                ensureSyncNotCancelled()
+                val rawFiles = WebDAVClient.getBackupList(config.url, config.user, config.pass, isCancelled = ::isRunCancelled)
+                ensureRunActive()
                 val automaticFiles = rawFiles.filter { file ->
                     file.filename.contains("[SyncV4]") && file.filename.contains("[自]")
                 }.sortedWith(
@@ -862,23 +879,38 @@ object SyncCoordinator {
                         .thenByDescending { it.filename }
                 )
                 val recentAutomaticFiles = automaticFiles.take(MAX_SNAPSHOTS_TO_MERGE)
-                val processedSet = loadProcessedSnapshotFilenames(appContext).toSet()
-                val filesToRead = if (localRecordsAtStart.isEmpty()) {
-                    // 空库首次恢复读取最近 5 份，确保并发修改完整收敛
-                    recentAutomaticFiles
-                } else {
-                    recentAutomaticFiles.filter { it.filename !in processedSet }
-                }
-                val isFreshSingleSnapshotRestore = localRecordsAtStart.isEmpty() &&
-                    pendingLocalChangesAtStart.isEmpty() &&
-                    filesToRead.size == 1
-                downloadedFilenames = filesToRead.map { it.filename }
                 val newestFilename = automaticFiles.firstOrNull()?.filename.orEmpty()
+                val lastSnapshotFilename = lastWebDAVSnapshotFilename(appContext)
+                val newestAlreadySynced = newestFilename.isNotBlank() && newestFilename == lastSnapshotFilename
+                val processedSet = loadProcessedSnapshotFilenames(appContext).toSet()
+                val processedInitialized = hasInitializedProcessedSnapshots(appContext)
+                val lastSnapshotUtc = if (!processedInitialized && lastSnapshotFilename.isNotBlank()) {
+                    snapshotUtcTimestampFromName(lastSnapshotFilename)
+                } else {
+                    0L
+                }
+                val hasPendingAtStart = isPending(appContext)
+                val unreadRecentFiles = when {
+                    !hasLocalRecords -> recentAutomaticFiles
+                    newestAlreadySynced -> emptyList()
+                    else -> recentAutomaticFiles.filter { file ->
+                        if (file.filename in processedSet) return@filter false
+                        // 兼容 1.5.0 升 1.6.0 首次迁移：旧版只记录过 lastSnapshotFilename，更早的历史快照已合并过无需重下。
+                        if (lastSnapshotUtc > 0L && snapshotUtcTimestamp(file) < lastSnapshotUtc) return@filter false
+                        true
+                    }
+                }
+                val filesToRead = if (unreadRecentFiles.isEmpty() && publishLocalChanges && !hasPendingAtStart && !newestAlreadySynced && recentAutomaticFiles.isNotEmpty()) {
+                    recentAutomaticFiles.take(1)
+                } else {
+                    unreadRecentFiles
+                }
+                downloadedFilenames = filesToRead.map { it.filename }
                 val canSkipSnapshotDownload = !publishLocalChanges &&
-                    !isPending(appContext) &&
-                    localRecordsAtStart.isNotEmpty() &&
-                    filesToRead.isEmpty() &&
-                    newestFilename.isNotBlank()
+                    !hasPendingAtStart &&
+                    hasLocalRecords &&
+                    newestFilename.isNotBlank() &&
+                    (newestAlreadySynced || filesToRead.isEmpty())
 
                 val totalFilesText = if (automaticFiles.size > filesToRead.size) {
                     "，云端共有 ${automaticFiles.size} 份，仅读取最近 ${filesToRead.size} 份"
@@ -909,6 +941,7 @@ object SyncCoordinator {
                 }
 
                 if (canSkipSnapshotDownload) {
+                    rememberProcessedSnapshotFilenames(appContext, recentAutomaticFiles.map { it.filename })
                     appendSyncHistory(
                         appContext,
                         SyncHistoryEntry(
@@ -941,7 +974,7 @@ object SyncCoordinator {
                 var downloadedBytes = 0L
                 var lastDownloadProgressReportAt = 0L
                 fun reportDownloadDelta(delta: Long, force: Boolean = false) {
-                    if (delta == 0L || totalDownloadBytes <= 0L) return
+                    if (isRunCancelled() || delta == 0L || totalDownloadBytes <= 0L) return
                     val now = SyncTime.nowMillis()
                     val (currentBytes, shouldReport) = synchronized(downloadProgressLock) {
                         downloadedBytes = (downloadedBytes + delta).coerceIn(0L, totalDownloadBytes)
@@ -953,8 +986,8 @@ object SyncCoordinator {
                         }
                         downloadedBytes to canReport
                     }
-                    if (!shouldReport) return
-                    updateProgress(
+                    if (!shouldReport || isRunCancelled()) return
+                    updateRunProgress(
                         "读取文件",
                         3,
                         6,
@@ -964,23 +997,29 @@ object SyncCoordinator {
                     )
                 }
 
-                withContext(Dispatchers.Main) {
-                    updateProgress(
-                        "读取文件",
-                        3,
-                        6,
-                        downloadDetail,
-                        totalBytes = totalDownloadBytes,
-                        transferredBytes = 0L
-                    )
+                if (filesToRead.isNotEmpty()) {
+                    withContext(Dispatchers.Main) {
+                        updateRunProgress(
+                            "读取文件",
+                            3,
+                            6,
+                            downloadDetail,
+                            totalBytes = totalDownloadBytes,
+                            transferredBytes = 0L
+                        )
+                    }
                 }
 
-                // 3. 下载并解密选中的自动同步文件。每个文件的下载请求都支持慢网重试
-                // 和 Range 续传，避免大文件还在传输时被总时长限制误判失败。
-                suspend fun readSnapshot(index: Int, file: BackupFile): SnapshotReadResult {
-                    ensureSyncNotCancelled()
+                // 3. 下载并解密选中的自动同步文件，边解码边增量合并以降低峰值内存占用，
+                //    并发上限设为 2 避免触发常见 WebDAV 服务端并发限流与断连。
+                val remoteMergeLock = Any()
+                var remoteRecords = emptyList<CardSyncRecord>()
+                var newestSnapshotRecords: List<CardSyncRecord>? = null
+
+                suspend fun readAndMergeSnapshot(index: Int, file: BackupFile): String? {
+                    ensureRunActive()
                     withContext(Dispatchers.Main) {
-                        updateProgress(
+                        updateRunProgress(
                             "读取文件",
                             3,
                             6,
@@ -1006,24 +1045,19 @@ object SyncCoordinator {
                                 if (delta != 0L) {
                                     reportDownloadDelta(delta)
                                 }
-                            }
+                            },
+                            isCancelled = ::isRunCancelled
                         )
+                    } catch (_: WebDAVClient.TransferCancelledException) {
+                        throw CancellationException("同步已被手动终止")
                     } catch (e: IOException) {
-                        if (cancelRequested) throw CancellationException("同步已被手动终止")
+                        if (isRunCancelled()) throw CancellationException("同步已被手动终止")
                         e.printStackTrace()
-                        return SnapshotReadResult(
-                            filename = file.filename,
-                            failureStage = "download",
-                            failureMessage = "同步文件下载失败：${e.message ?: "网络超时或连接中断"}"
-                        )
+                        return "同步文件下载失败：${e.message ?: "网络超时或连接中断"}"
                     }
-                    ensureSyncNotCancelled()
+                    ensureRunActive()
                     if (fileContent.isEmpty()) {
-                        return SnapshotReadResult(
-                            filename = file.filename,
-                            failureStage = "download",
-                            failureMessage = "同步文件下载失败：响应为空"
-                        )
+                        return "同步文件下载失败：响应为空"
                     }
                     val remainingBytes = file.size - fileDownloadedBytes
                     if (remainingBytes > 0L) {
@@ -1033,56 +1067,43 @@ object SyncCoordinator {
                         CryptoManager.decryptSyncEnvelopeV4(fileContent, config.syncPassword)
                     } catch (e: Exception) {
                         e.printStackTrace()
-                        return SnapshotReadResult(
-                            filename = file.filename,
-                            failureStage = "decrypt",
-                            failureMessage = "同步文件无法解密，请检查同步密钥：${file.filename}"
-                        )
+                        return "同步文件无法解密，请检查同步密钥：${file.filename}"
                     }
                     val snapshot = try {
                         AppJson.json.decodeFromString<SyncSnapshot>(decryptedJson)
                     } catch (e: Exception) {
                         e.printStackTrace()
-                        return SnapshotReadResult(
-                            filename = file.filename,
-                            failureStage = "parse",
-                            failureMessage = "同步文件已解密但快照格式无法解析：${file.filename}"
-                        )
+                        return "同步文件已解密但快照格式无法解析：${file.filename}"
                     }
-                    return if (snapshot.schemaVersion == "4.0.0") {
-                        SnapshotReadResult(filename = file.filename, snapshot = snapshot)
-                    } else {
-                        SnapshotReadResult(
-                            filename = file.filename,
-                            failureStage = "parse",
-                            failureMessage = "同步文件版本不支持：${file.filename}"
-                        )
+                    if (snapshot.schemaVersion != "4.0.0") {
+                        return "同步文件版本不支持：${file.filename}"
                     }
+                    synchronized(remoteMergeLock) {
+                        if (file.filename == newestFilename) {
+                            newestSnapshotRecords = SyncMergeEngine.merge(snapshot.records)
+                        }
+                        remoteRecords = SyncMergeEngine.merge(remoteRecords, snapshot.records)
+                    }
+                    return null
                 }
-                var remoteRecords = emptyList<CardSyncRecord>()
                 if (filesToRead.isNotEmpty()) {
-                    val downloadSemaphore = Semaphore(3)
-                    val results = coroutineScope {
+                    val downloadSemaphore = Semaphore(2)
+                    val errors = coroutineScope {
                         filesToRead.mapIndexed { index, file ->
                             async(Dispatchers.IO) {
                                 downloadSemaphore.withPermit {
-                                    readSnapshot(index, file)
+                                    readAndMergeSnapshot(index, file)
                                 }
                             }
                         }.awaitAll()
                     }
-                    results.forEach { result ->
-                        if (result.failed) {
-                            throw IllegalArgumentException(result.failureMessage ?: "云同步文件读取失败，请稍后重试")
-                        }
-                        result.snapshot?.let { remote ->
-                            remoteRecords = SyncMergeEngine.merge(remoteRecords, remote.records)
-                        }
+                    errors.firstOrNull { it != null }?.let { failureMessage ->
+                        throw IllegalArgumentException(failureMessage)
                     }
                 }
 
                 withContext(Dispatchers.Main) {
-                    updateProgress("合并数据", 4, 6, "正在合并本机和云端修改")
+                    updateRunProgress("合并数据", 4, 6, "正在合并本机和云端修改")
                 }
 
                 lateinit var mergedRecords: List<CardSyncRecord>
@@ -1090,9 +1111,9 @@ object SyncCoordinator {
                 var changedByRemote = false
                 var snapshotRevision = 0L
 
-                // 4/5. 落库前重新读取最新本地账本，仅在云端产生差异时增量写入数据库，避免无改动全量覆写。
+                // 4/5. 落库前读取一次最新本地账本，仅在云端产生差异时增量写入数据库，避免无改动全量覆写。
                 synchronized(dbWriteLock) {
-                    ensureSyncNotCancelled()
+                    ensureRunActive()
                     val latestLocalRecords = loadMergedLocalRecords(db)
                     val localById = latestLocalRecords.associateBy { it.cardId }
                     mergedRecords = if (remoteRecords.isEmpty()) {
@@ -1104,7 +1125,7 @@ object SyncCoordinator {
 
                     activeCards = SyncMergeEngine.extractActiveCards(mergedRecords)
                         .sortedWith(compareBy<SharedCard> { it.bank }.thenBy { it.alias }.thenBy { it.id })
-                    ensureSyncNotCancelled()
+                    ensureRunActive()
                     if (changedByRemote) {
                         val beforeActiveCards = SyncMergeEngine.extractActiveCards(latestLocalRecords)
                         val changedRecords = mergedRecords.filter { rec -> localById[rec.cardId] != rec }
@@ -1116,20 +1137,23 @@ object SyncCoordinator {
                     snapshotRevision = mutationRevision(appContext)
                     localChangesForHistory = safeLoadPendingMutations(appContext)
                 }
-                ensureSyncNotCancelled()
+                ensureRunActive()
 
                 withContext(Dispatchers.Main) {
-                    updateProgress("保存云端", 5, 6, "检查是否需要把最新内容保存到云端")
+                    updateRunProgress("保存云端", 5, 6, "检查是否需要把最新内容保存到云端")
                 }
 
                 // 6. 是否需要把最新合流数据发布回云端？
-                // 空本地首次恢复单个最新快照时只落库，不重复上传同一份完整快照。
+                // 当无本地待上传变更且云端最新快照已经完全等于合流结果时，无需重复加密并整份回传。
                 val hasPending = isPending(appContext)
+                val cloudAlreadyMatchesMerged = newestFilename.isNotBlank() &&
+                    ((newestSnapshotRecords != null && mergedRecords == newestSnapshotRecords) ||
+                        (filesToRead.isEmpty() && newestAlreadySynced && !hasPending))
                 val shouldUploadMergedSnapshot =
                     hasPending ||
-                        (changedByRemote && !isFreshSingleSnapshotRestore) ||
                         (automaticFiles.isEmpty() && mergedRecords.isNotEmpty()) ||
-                        (publishLocalChanges && mergedRecords != remoteRecords && mergedRecords.isNotEmpty())
+                        (changedByRemote && !cloudAlreadyMatchesMerged) ||
+                        (publishLocalChanges && !cloudAlreadyMatchesMerged && mergedRecords.isNotEmpty())
                 if (shouldUploadMergedSnapshot) {
                     val isoNow = SyncTime.nowIso()
                     val snapshot = SyncSnapshot(
@@ -1141,32 +1165,33 @@ object SyncCoordinator {
                     val filename = "${timeFilename}---($activeCount)[SyncV4][Android][自].json"
                     val uploadSuccess = SyncUpload.prepare(
                         File(appContext.cacheDir, "sync-upload"), snapshot, config.syncPassword,
-                        checkpoint = ::ensureSyncNotCancelled
+                        checkpoint = ::ensureRunActive
                     ).use { upload ->
                         val uploadBytes = upload.size
-                        updateProgress("保存云端", 5, 6, "正在写入 WebDAV 加密快照",
+                        updateRunProgress("保存云端", 5, 6, "正在写入 WebDAV 加密快照",
                             totalBytes = uploadBytes, transferredBytes = 0L)
                         var lastUploadProgressReportAt = 0L
                         WebDAVClient.uploadSyncSnapshot(
                             config.url, config.user, config.pass, filename, upload,
                             onProgress = { bytesSent ->
-                                ensureSyncNotCancelled()
+                                ensureRunActive()
                                 val currentBytes = bytesSent.coerceIn(0L, uploadBytes)
                                 val now = SyncTime.nowMillis()
                                 if (currentBytes == uploadBytes || now - lastUploadProgressReportAt >= PROGRESS_UI_INTERVAL_MS) {
                                     lastUploadProgressReportAt = now
-                                    updateProgress("保存云端", 5, 6, "正在写入 WebDAV 加密快照",
+                                    updateRunProgress("保存云端", 5, 6, "正在写入 WebDAV 加密快照",
                                         totalBytes = uploadBytes, transferredBytes = currentBytes)
                                 }
-                            }
+                            },
+                            isCancelled = ::isRunCancelled
                         )
                     }
-                    ensureSyncNotCancelled()
+                    ensureRunActive()
                     if (uploadSuccess) {
                         uploadedFilename = filename
                         synchronized(dbWriteLock) {
                             saveLastWebDAVSnapshotFilename(appContext, filename)
-                            rememberProcessedSnapshotFilenames(appContext, downloadedFilenames + filename)
+                            rememberProcessedSnapshotFilenames(appContext, recentAutomaticFiles.map { it.filename } + filename)
                             if (mutationRevision(appContext) == snapshotRevision) {
                                 markPending(appContext, false)
                                 clearPendingMutations(appContext)
@@ -1178,8 +1203,8 @@ object SyncCoordinator {
 
                         // 7. 冗余文件清理：显式排除本次刚上传文件，仅按 UTC 时间戳保留最新 5 份且不误删并发新上传
                         val knownAtStart = automaticFiles.mapTo(HashSet()) { it.filename }
-                        val updatedFiles = WebDAVClient.getBackupList(config.url, config.user, config.pass)
-                        ensureSyncNotCancelled()
+                        val updatedFiles = WebDAVClient.getBackupList(config.url, config.user, config.pass, isCancelled = ::isRunCancelled)
+                        ensureRunActive()
                         val oldAutoFiles = updatedFiles.filter { file ->
                             file.filename.contains("[SyncV4]") && file.filename.contains("[自]")
                         }.sortedWith(
@@ -1204,8 +1229,8 @@ object SyncCoordinator {
                             coroutineScope {
                                 filesToDelete.map { fileDel ->
                                     async(Dispatchers.IO) {
-                                        ensureSyncNotCancelled()
-                                        WebDAVClient.deleteBackup(config.url, config.user, config.pass, fileDel.filename)
+                                        ensureRunActive()
+                                        WebDAVClient.deleteBackup(config.url, config.user, config.pass, fileDel.filename, isCancelled = ::isRunCancelled)
                                     }
                                 }.awaitAll()
                             }
@@ -1215,7 +1240,7 @@ object SyncCoordinator {
                     }
                 } else {
                     synchronized(dbWriteLock) {
-                        rememberProcessedSnapshotFilenames(appContext, downloadedFilenames)
+                        rememberProcessedSnapshotFilenames(appContext, recentAutomaticFiles.map { it.filename })
                         if (mutationRevision(appContext) != snapshotRevision) {
                             needsFollowUpSync = true
                         } else if (newestFilename.isNotBlank()) {
@@ -1274,6 +1299,29 @@ object SyncCoordinator {
                     requestBackgroundSync(appContext, publishLocalChanges = true)
                 }
 
+            } catch (e: WebDAVClient.TransferCancelledException) {
+                withContext(NonCancellable) {
+                    appendSyncHistory(
+                        appContext,
+                        SyncHistoryEntry(
+                            id = UUID.randomUUID().toString(),
+                            startedAt = startedAt,
+                            finishedAt = SyncTime.nowIso(),
+                            status = "warning",
+                            message = "同步已终止：本机未同步修改已保留",
+                            durationMs = syncDurationSince(startedAtMillis),
+                            uploadedFile = uploadedFilename,
+                            downloadedFiles = downloadedFilenames,
+                            localChanges = safeLoadPendingMutations(appContext),
+                            remoteChanges = remoteChangeDetails
+                        )
+                    )
+                    withContext(Dispatchers.Main) {
+                        val durationMs = stopSyncElapsedTicker(syncDurationSince(startedAtMillis))
+                        updateStatus("同步已终止，本机未同步修改已保留", "warning", isPending(appContext), lastDurationMs = durationMs)
+                        updateProgress("已终止", 0, 0, "本次已运行 ${formatDurationText(durationMs)}，可重新点击立即同步")
+                    }
+                }
             } catch (e: CancellationException) {
                 withContext(NonCancellable) {
                     appendSyncHistory(
@@ -1537,6 +1585,7 @@ object SyncCoordinator {
             syncElapsedJob?.isActive == true ||
             hadScheduled ||
             syncMutex.isLocked
+        syncRunEpoch.incrementAndGet()
         cancelRequested = true
         WebDAVClient.cancelAll()
         jobsToCancel.forEach { it.cancel(CancellationException("用户手动终止同步")) }

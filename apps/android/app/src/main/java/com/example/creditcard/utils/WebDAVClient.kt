@@ -1,7 +1,10 @@
 package com.example.creditcard.utils
 
 import android.util.Xml
+import okhttp3.Call
+import okhttp3.ConnectionPool
 import okhttp3.Credentials
+import okhttp3.Dns
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -12,13 +15,18 @@ import org.xmlpull.v1.XmlPullParser
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.io.StringReader
+import java.net.Inet4Address
+import java.net.InetAddress
 import java.net.SocketTimeoutException
 import java.net.URLEncoder
 import java.security.MessageDigest
 import java.text.SimpleDateFormat
+import java.util.Collections
 import java.util.Locale
 import java.util.TimeZone
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicLong
 
 /**
  * 备份文件描述模型
@@ -37,22 +45,42 @@ object WebDAVClient {
 
     private const val MAX_TRANSFER_RETRIES = 4
     private const val TRANSFER_RETRY_DELAY_MS = 1_500L
+    private const val TRANSFER_BUFFER_BYTES = 32 * 1024
     internal const val MAX_BACKUP_RESPONSE_BYTES = 100L * 1024L * 1024L
     private const val MAX_PROPFIND_RESPONSE_BYTES = 16L * 1024L * 1024L
     private val CONTENT_RANGE_PATTERN = Regex("^bytes\\s+(\\d+)-(\\d+)/(\\d+|\\*)$", RegexOption.IGNORE_CASE)
 
+    /** 移动双栈 Wi-Fi 下优先尝试 IPv4，保留 IPv6 回退，避免 OkHttp 串行卡在不可达的 IPv6 地址上。 */
+    internal val ipv4FirstDns = object : Dns {
+        override fun lookup(hostname: String): List<InetAddress> {
+            val addresses = Dns.SYSTEM.lookup(hostname)
+            if (addresses.size <= 1) return addresses
+            val ipv4 = ArrayList<InetAddress>(addresses.size)
+            val others = ArrayList<InetAddress>(addresses.size)
+            for (address in addresses) {
+                if (address is Inet4Address) ipv4.add(address) else others.add(address)
+            }
+            return if (ipv4.isEmpty() || others.isEmpty()) addresses else ipv4 + others
+        }
+    }
+
+    private val sharedPool = ConnectionPool(5, 2, TimeUnit.MINUTES)
+
     private val client = OkHttpClient.Builder()
-        .connectTimeout(20, TimeUnit.SECONDS)
-        .readTimeout(90, TimeUnit.SECONDS)
-        .writeTimeout(90, TimeUnit.SECONDS)
-        .callTimeout(120, TimeUnit.SECONDS)
+        .dns(ipv4FirstDns)
+        .connectionPool(sharedPool)
+        .connectTimeout(15, TimeUnit.SECONDS)
+        .readTimeout(30, TimeUnit.SECONDS)
+        .writeTimeout(30, TimeUnit.SECONDS)
+        .callTimeout(60, TimeUnit.SECONDS)
         .retryOnConnectionFailure(true)
         .build()
 
+    // 断点续传下载/上传：read/writeTimeout 为单包静默断流超时，45 秒无字节即快速重连续传，不再干等 5 分钟。
     private val transferClient = client.newBuilder()
-        .connectTimeout(30, TimeUnit.SECONDS)
-        .readTimeout(5, TimeUnit.MINUTES)
-        .writeTimeout(5, TimeUnit.MINUTES)
+        .connectTimeout(15, TimeUnit.SECONDS)
+        .readTimeout(45, TimeUnit.SECONDS)
+        .writeTimeout(45, TimeUnit.SECONDS)
         .callTimeout(0, TimeUnit.MILLISECONDS)
         .retryOnConnectionFailure(true)
         .build()
@@ -61,6 +89,57 @@ object WebDAVClient {
     private const val BACKUP_DIR = "credit-card-backup"
     private val ensureBackupDirLock = Any()
     @Volatile private var ensuredBackupDirKey: String? = null
+    private val cancelEpoch = AtomicLong(0L)
+    private val activeCalls: MutableSet<Call> = Collections.newSetFromMap(ConcurrentHashMap())
+
+    internal class TransferCancelledException : IOException("同步请求已取消")
+
+    private fun <T> executeTrackedCall(
+        httpClient: OkHttpClient,
+        request: Request,
+        epoch: Long,
+        isCancelled: () -> Boolean,
+        handle: (okhttp3.Response) -> T
+    ): T {
+        if (cancelEpoch.get() != epoch || isCancelled()) {
+            throw TransferCancelledException()
+        }
+        val call = httpClient.newCall(request)
+        activeCalls.add(call)
+        try {
+            if (cancelEpoch.get() != epoch || isCancelled()) {
+                call.cancel()
+                throw TransferCancelledException()
+            }
+            call.execute().use { response ->
+                return handle(response)
+            }
+        } catch (e: IOException) {
+            if (call.isCanceled() || cancelEpoch.get() != epoch || isCancelled()) {
+                throw TransferCancelledException()
+            }
+            throw e
+        } finally {
+            activeCalls.remove(call)
+        }
+    }
+
+    private fun sleepWithCancel(delayMs: Long, epoch: Long, isCancelled: () -> Boolean) {
+        var remaining = delayMs
+        while (remaining > 0L) {
+            if (cancelEpoch.get() != epoch || isCancelled()) {
+                throw TransferCancelledException()
+            }
+            val step = minOf(remaining, 100L)
+            try {
+                Thread.sleep(step)
+            } catch (_: InterruptedException) {
+                Thread.currentThread().interrupt()
+                throw TransferCancelledException()
+            }
+            remaining -= step
+        }
+    }
 
     fun clearCachedDirState() {
         synchronized(ensureBackupDirLock) {
@@ -103,10 +182,16 @@ object WebDAVClient {
     /**
      * 获取云端备份目录下的所有 JSON 备份文件列表
      */
-    fun getBackupList(url: String, user: String, pass: String): List<BackupFile> {
+    fun getBackupList(
+        url: String,
+        user: String,
+        pass: String,
+        isCancelled: () -> Boolean = { false }
+    ): List<BackupFile> {
+        val epoch = cancelEpoch.get()
         val cleanUrl = sanitizeUrl(url)
         val credential = Credentials.basic(user, pass)
-        ensureBackupDirExists(cleanUrl, credential)
+        ensureBackupDirExists(cleanUrl, credential, epoch, isCancelled)
 
         val dirUrl = backupDirUrl(cleanUrl)
         val request = Request.Builder()
@@ -117,7 +202,7 @@ object WebDAVClient {
             .build()
 
         return try {
-            client.newCall(request).execute().use { response ->
+            executeTrackedCall(client, request, epoch, isCancelled) { response ->
                 if (!response.isSuccessful && response.code != 207) {
                     throw IOException("备份列表读取失败，HTTP ${response.code}")
                 }
@@ -125,6 +210,8 @@ object WebDAVClient {
                 val body = readUtf8WithLimit(responseBody, MAX_PROPFIND_RESPONSE_BYTES)
                 parseBackupListXml(body)
             }
+        } catch (e: TransferCancelledException) {
+            throw e
         } catch (e: Exception) {
             e.printStackTrace()
             throw IOException("备份列表读取失败: ${e.message ?: "未知网络错误"}", e)
@@ -258,29 +345,40 @@ object WebDAVClient {
     }
 
     fun cancelAll() {
+        cancelEpoch.incrementAndGet()
+        activeCalls.toList().forEach { call -> runCatching { call.cancel() } }
         client.dispatcher.cancelAll()
         transferClient.dispatcher.cancelAll()
     }
 
     internal fun uploadSyncSnapshot(
         url: String, user: String, pass: String, filename: String,
-        upload: SyncUpload, onProgress: ((Long) -> Unit)? = null
+        upload: SyncUpload,
+        onProgress: ((Long) -> Unit)? = null,
+        isCancelled: () -> Boolean = { false }
     ): Boolean {
+        val epoch = cancelEpoch.get()
         val cleanUrl = sanitizeUrl(url)
         val credential = Credentials.basic(user, pass)
-        ensureBackupDirExists(cleanUrl, credential)
-        return uploadRequest(backupFileUrl(cleanUrl, filename), credential, upload.requestBody(onProgress))
+        ensureBackupDirExists(cleanUrl, credential, epoch, isCancelled)
+        return uploadRequest(backupFileUrl(cleanUrl, filename), credential, upload.requestBody(onProgress), epoch, isCancelled)
     }
 
-    private fun uploadRequest(fileUrl: String, credential: String, requestBody: RequestBody): Boolean {
+    private fun uploadRequest(
+        fileUrl: String,
+        credential: String,
+        requestBody: RequestBody,
+        epoch: Long,
+        isCancelled: () -> Boolean
+    ): Boolean {
         val request = Request.Builder()
             .url(fileUrl)
             .put(requestBody)
             .header("Authorization", credential)
             .build()
 
-        return executeTransferWithRetry {
-            transferClient.newCall(request).execute().use { response ->
+        return executeTransferWithRetry(epoch, isCancelled) {
+            executeTrackedCall(transferClient, request, epoch, isCancelled) { response ->
                 response.isSuccessful || response.code == 201 || response.code == 204
             }
         }
@@ -291,8 +389,10 @@ object WebDAVClient {
         user: String,
         pass: String,
         filename: String,
-        onProgress: ((Long) -> Unit)? = null
+        onProgress: ((Long) -> Unit)? = null,
+        isCancelled: () -> Boolean = { false }
     ): String {
+        val epoch = cancelEpoch.get()
         val cleanUrl = sanitizeUrl(url)
         val credential = Credentials.basic(user, pass)
 
@@ -304,6 +404,9 @@ object WebDAVClient {
         onProgress?.invoke(0L)
 
         while (attempt < MAX_TRANSFER_RETRIES) {
+            if (cancelEpoch.get() != epoch || isCancelled()) {
+                throw TransferCancelledException()
+            }
             val startAt = totalRead
             val requestBuilder = Request.Builder()
                 .url(fileUrl)
@@ -314,7 +417,7 @@ object WebDAVClient {
             }
 
             try {
-                transferClient.newCall(requestBuilder.build()).execute().use { response ->
+                return executeTrackedCall(transferClient, requestBuilder.build(), epoch, isCancelled) { response ->
                     if (startAt > 0L) {
                         when (response.code) {
                             200 -> {
@@ -340,9 +443,12 @@ object WebDAVClient {
                         throw IOException("同步文件超出安全大小限制: $filename")
                     }
 
-                    val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+                    val buffer = ByteArray(TRANSFER_BUFFER_BYTES)
                     body.byteStream().use { input ->
                         while (true) {
+                            if (cancelEpoch.get() != epoch || isCancelled()) {
+                                throw TransferCancelledException()
+                            }
                             val read = input.read(buffer)
                             if (read == -1) break
                             if (totalRead + read > MAX_BACKUP_RESPONSE_BYTES) {
@@ -353,21 +459,21 @@ object WebDAVClient {
                             onProgress?.invoke(totalRead)
                         }
                     }
-                    return output.toString(Charsets.UTF_8.name())
+                    output.toString(Charsets.UTF_8.name())
                 }
+            } catch (e: TransferCancelledException) {
+                throw e
             } catch (e: IOException) {
+                if (cancelEpoch.get() != epoch || isCancelled()) {
+                    throw TransferCancelledException()
+                }
                 lastError = e
                 attempt += 1
                 if (attempt >= MAX_TRANSFER_RETRIES || !isRetriableTransferError(e)) {
                     e.printStackTrace()
                     throw IOException("同步文件下载失败（已重试 ${attempt} 次）: ${e.message ?: "未知网络错误"}", e)
                 }
-                try {
-                    Thread.sleep(TRANSFER_RETRY_DELAY_MS * attempt)
-                } catch (interrupted: InterruptedException) {
-                    Thread.currentThread().interrupt()
-                    throw IOException("同步文件下载被中断", interrupted)
-                }
+                sleepWithCancel(TRANSFER_RETRY_DELAY_MS * attempt, epoch, isCancelled)
             }
         }
 
@@ -396,7 +502,14 @@ object WebDAVClient {
     /**
      * 从云端删除指定的备份文件
      */
-    fun deleteBackup(url: String, user: String, pass: String, filename: String): Boolean {
+    fun deleteBackup(
+        url: String,
+        user: String,
+        pass: String,
+        filename: String,
+        isCancelled: () -> Boolean = { false }
+    ): Boolean {
+        val epoch = cancelEpoch.get()
         val cleanUrl = sanitizeUrl(url)
         val credential = Credentials.basic(user, pass)
 
@@ -408,9 +521,11 @@ object WebDAVClient {
             .build()
 
         return try {
-            client.newCall(request).execute().use { response ->
+            executeTrackedCall(client, request, epoch, isCancelled) { response ->
                 response.isSuccessful || response.code == 204
             }
+        } catch (e: TransferCancelledException) {
+            throw e
         } catch (e: Exception) {
             e.printStackTrace()
             false
@@ -451,23 +566,30 @@ object WebDAVClient {
             .replace("%29", ")")
     }
 
-    private fun executeTransferWithRetry(block: () -> Boolean): Boolean {
+    private fun executeTransferWithRetry(
+        epoch: Long,
+        isCancelled: () -> Boolean,
+        block: () -> Boolean
+    ): Boolean {
         var attempt = 0
         while (attempt < MAX_TRANSFER_RETRIES) {
+            if (cancelEpoch.get() != epoch || isCancelled()) {
+                throw TransferCancelledException()
+            }
             try {
                 return block()
+            } catch (e: TransferCancelledException) {
+                throw e
             } catch (e: IOException) {
+                if (cancelEpoch.get() != epoch || isCancelled()) {
+                    throw TransferCancelledException()
+                }
                 attempt += 1
                 if (attempt >= MAX_TRANSFER_RETRIES || !isRetriableTransferError(e)) {
                     e.printStackTrace()
                     return false
                 }
-                try {
-                    Thread.sleep(TRANSFER_RETRY_DELAY_MS * attempt)
-                } catch (interrupted: InterruptedException) {
-                    Thread.currentThread().interrupt()
-                    return false
-                }
+                sleepWithCancel(TRANSFER_RETRY_DELAY_MS * attempt, epoch, isCancelled)
             } catch (e: Exception) {
                 e.printStackTrace()
                 return false
@@ -477,8 +599,10 @@ object WebDAVClient {
     }
 
     private fun isRetriableTransferError(error: IOException): Boolean {
+        if (error is TransferCancelledException) return false
         if (error is SocketTimeoutException) return true
         val message = error.message?.lowercase(Locale.ROOT).orEmpty()
+        if ("canceled" in message || "cancelled" in message) return false
         return listOf(
             "timeout",
             "timed out",
@@ -494,7 +618,12 @@ object WebDAVClient {
     /**
      * 自动检测并确保云端的 /credit-card-backup 目录存在，如果不存在则进行 MKCOL 创建
      */
-    private fun ensureBackupDirExists(baseUrl: String, credential: String) {
+    private fun ensureBackupDirExists(
+        baseUrl: String,
+        credential: String,
+        epoch: Long = cancelEpoch.get(),
+        isCancelled: () -> Boolean = { false }
+    ) {
         val cacheKey = ensureCacheKey(baseUrl, credential)
         if (ensuredBackupDirKey == cacheKey) return
 
@@ -513,7 +642,7 @@ object WebDAVClient {
             .build()
 
         try {
-            client.newCall(checkRequest).execute().use { response ->
+            executeTrackedCall(client, checkRequest, epoch, isCancelled) { response ->
                 if (response.code == 404) {
                     // 发送 MKCOL 请求创建目录
                     val mkcolRequest = Request.Builder()
@@ -521,7 +650,7 @@ object WebDAVClient {
                         .method("MKCOL", null)
                         .header("Authorization", credential)
                         .build()
-                    client.newCall(mkcolRequest).execute().use { mkcolRes ->
+                    executeTrackedCall(client, mkcolRequest, epoch, isCancelled) { mkcolRes ->
                         if (mkcolRes.isSuccessful || mkcolRes.code == 201 || mkcolRes.code == 405) {
                             synchronized(ensureBackupDirLock) {
                                 ensuredBackupDirKey = cacheKey
@@ -534,6 +663,8 @@ object WebDAVClient {
                     }
                 }
             }
+        } catch (e: TransferCancelledException) {
+            throw e
         } catch (e: Exception) {
             e.printStackTrace()
         }

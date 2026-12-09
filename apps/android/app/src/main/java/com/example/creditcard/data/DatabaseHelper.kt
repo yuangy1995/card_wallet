@@ -93,6 +93,15 @@ class DatabaseHelper(
         }
     }
 
+    fun hasAnyLocalData(): Boolean = readTransaction { db ->
+        db.rawQuery(
+            "SELECT EXISTS(SELECT 1 FROM $TABLE_SYNC_RECORDS LIMIT 1) OR EXISTS(SELECT 1 FROM $TABLE_CARDS LIMIT 1)",
+            null
+        ).use { cursor ->
+            cursor.moveToFirst() && cursor.getInt(0) == 1
+        }
+    }
+
     fun getAllCards(checkCancelled: () -> Unit = {}): List<SharedCard> = readTransaction { db ->
         db.query(TABLE_CARDS, arrayOf(KEY_ID, KEY_FORMAT), null, null, null, null, null).use { cursor ->
             buildList {

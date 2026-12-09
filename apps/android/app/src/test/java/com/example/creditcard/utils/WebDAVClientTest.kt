@@ -1,12 +1,18 @@
 package com.example.creditcard.utils
 
+import okhttp3.mockwebserver.MockResponse
+import okhttp3.mockwebserver.MockWebServer
+import okhttp3.mockwebserver.SocketPolicy
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.io.IOException
+import java.util.concurrent.TimeUnit
+import kotlin.concurrent.thread
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
@@ -76,6 +82,33 @@ class WebDAVClientTest {
         }
         assertThrows(IOException::class.java) {
             WebDAVClient.validateContentRange("bytes 100-200/200", 100L, "sample.json")
+        }
+    }
+
+    @Test
+    fun cancelAllImmediatelyAbortsBlockedDownloadWithoutRetrying() {
+        val server = MockWebServer()
+        server.enqueue(
+            MockResponse()
+                .setSocketPolicy(SocketPolicy.NO_RESPONSE)
+        )
+        server.start()
+        try {
+            val baseUrl = server.url("/dav").toString()
+            val start = System.nanoTime()
+            val canceller = thread(start = true) {
+                Thread.sleep(250)
+                WebDAVClient.cancelAll()
+            }
+            assertThrows(WebDAVClient.TransferCancelledException::class.java) {
+                WebDAVClient.restoreBackupOrThrow(baseUrl, "u", "p", "sample.json")
+            }
+            canceller.join(2_000)
+            val elapsedMs = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - start)
+            assertTrue("Cancel should abort quickly without retrying, took ${elapsedMs}ms", elapsedMs < 3_000)
+            assertEquals("Cancelled download must not retry", 1, server.requestCount)
+        } finally {
+            server.shutdown()
         }
     }
 }
