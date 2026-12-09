@@ -252,4 +252,183 @@ class WebDAVClientTest {
             server.shutdown()
         }
     }
+
+    @Test
+    fun restoreBackupPersistsPartialFileAcrossCallsAndResumesFromDisk() {
+        val payload = "X".repeat(32 * 1024) + "Y".repeat(32 * 1024)
+        val payloadBytes = payload.toByteArray(Charsets.UTF_8)
+        val firstChunkLen = 32 * 1024
+        val cacheDir = java.nio.file.Files.createTempDirectory("webdav-part-test").toFile()
+        val server = MockWebServer()
+        val recordedRanges = mutableListOf<String?>()
+        var callIndex = 0
+        server.dispatcher = object : okhttp3.mockwebserver.Dispatcher() {
+            override fun dispatch(request: okhttp3.mockwebserver.RecordedRequest): MockResponse {
+                recordedRanges += request.getHeader("Range")
+                callIndex += 1
+                return if (callIndex == 1) {
+                    val partial = okio.Buffer().write(payloadBytes, 0, firstChunkLen)
+                    MockResponse()
+                        .setResponseCode(200)
+                        .setBody(partial)
+                        .setHeader("Content-Length", payloadBytes.size.toString())
+                        .setSocketPolicy(SocketPolicy.DISCONNECT_DURING_RESPONSE_BODY)
+                } else if (callIndex == 2) {
+                    // Fail cleanly on second attempt inside first call to simulate aborted sync
+                    MockResponse().setResponseCode(503)
+                } else {
+                    val start = request.getHeader("Range")!!.removePrefix("bytes=").substringBefore("-").toInt()
+                    val rest = okio.Buffer().write(payloadBytes, start, payloadBytes.size - start)
+                    MockResponse()
+                        .setResponseCode(206)
+                        .setHeader("Content-Range", "bytes $start-${payloadBytes.size - 1}/${payloadBytes.size}")
+                        .setBody(rest)
+                }
+            }
+        }
+        server.start()
+        try {
+            val baseUrl = server.url("/dav").toString()
+            var firstFailed = false
+            try {
+                WebDAVClient.restoreBackupOrThrow(
+                    baseUrl, "u", "p", "snap.json",
+                    partialCacheDir = cacheDir,
+                    expectedSize = payloadBytes.size.toLong(),
+                    expectedLastModified = 123456L
+                )
+            } catch (_: IOException) {
+                firstFailed = true
+            }
+            assertTrue(firstFailed)
+            val partFilesAfterFailure = cacheDir.listFiles()?.filter { it.name.endsWith(".part") }.orEmpty()
+            assertEquals(1, partFilesAfterFailure.size)
+            val savedBytes = partFilesAfterFailure.single().length()
+            assertTrue("expected persisted partial bytes > 0, got $savedBytes", savedBytes > 0L)
+
+            val downloaded = WebDAVClient.restoreBackupOrThrow(
+                baseUrl, "u", "p", "snap.json",
+                partialCacheDir = cacheDir,
+                expectedSize = payloadBytes.size.toLong(),
+                expectedLastModified = 123456L
+            )
+            assertEquals(payload, downloaded)
+            assertEquals("bytes=$savedBytes-", recordedRanges.last())
+            assertTrue(cacheDir.listFiles()?.none { it.name.endsWith(".part") } == true)
+        } finally {
+            server.shutdown()
+            cacheDir.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun adaptiveDualStackDnsFallsBackToCachedAddressesOnUnknownHost() {
+        WebDAVClient.AdaptiveDualStackDns.clearCache()
+        WebDAVClient.AdaptiveDualStackDns.preferIpv6 = false
+        val v4 = InetAddress.getByName("192.168.8.10")
+        val v6 = InetAddress.getByName("2408:8459:2c70::1")
+        val first = WebDAVClient.AdaptiveDualStackDns.lookupWithFallback(
+            hostname = "example.test",
+            nowMs = 1_000L,
+            resolver = { listOf(v6, v4) }
+        )
+        assertEquals(listOf(v4, v6), first)
+        val fallback = WebDAVClient.AdaptiveDualStackDns.lookupWithFallback(
+            hostname = "example.test",
+            nowMs = 2_000L,
+            resolver = { throw java.net.UnknownHostException("temporary dns drop") }
+        )
+        assertEquals(listOf(v4, v6), fallback)
+        WebDAVClient.AdaptiveDualStackDns.clearCache()
+    }
+
+    @Test
+    fun restoreBackupDownloadsLargeFileInParallelChunksAndResumesCompletedChunks() {
+        val chunkSize = 256 * 1024
+        val totalSize = chunkSize * 4 + 12_345
+        val payload = buildString(totalSize) {
+            repeat(totalSize) { i -> append(('A'.code + (i % 26)).toChar()) }
+        }
+        val payloadBytes = payload.toByteArray(Charsets.UTF_8)
+        val cacheDir = java.nio.file.Files.createTempDirectory("webdav-chunk-test").toFile()
+        val server = MockWebServer()
+        val failChunk2 = java.util.concurrent.atomic.AtomicBoolean(true)
+        val rangeRequests = java.util.Collections.synchronizedList(mutableListOf<String>())
+        server.dispatcher = object : okhttp3.mockwebserver.Dispatcher() {
+            override fun dispatch(request: okhttp3.mockwebserver.RecordedRequest): MockResponse {
+                val range = request.getHeader("Range") ?: return MockResponse().setResponseCode(400)
+                rangeRequests.add(range)
+                val bounds = range.removePrefix("bytes=").split("-")
+                val start = bounds[0].toInt()
+                val end = bounds[1].toInt()
+                if (start == chunkSize * 2 && failChunk2.get()) {
+                    return MockResponse().setResponseCode(500)
+                }
+                val slice = okio.Buffer().write(payloadBytes, start, end - start + 1)
+                return MockResponse()
+                    .setResponseCode(206)
+                    .setHeader("Content-Range", "bytes $start-$end/${payloadBytes.size}")
+                    .setBody(slice)
+            }
+        }
+        server.start()
+        try {
+            val baseUrl = server.url("/dav").toString()
+            var failedFirst = false
+            try {
+                WebDAVClient.restoreBackupOrThrow(
+                    baseUrl, "u", "p", "large.json",
+                    partialCacheDir = cacheDir,
+                    expectedSize = payloadBytes.size.toLong(),
+                    expectedLastModified = 999L
+                )
+            } catch (_: IOException) {
+                failedFirst = true
+            }
+            assertTrue(failedFirst)
+            val chunkDir = cacheDir.listFiles()?.firstOrNull { it.isDirectory && it.name.startsWith("chunks-") }
+            assertTrue(chunkDir != null)
+            val savedChunks = chunkDir!!.listFiles()?.filter { it.name.endsWith(".chk") }.orEmpty()
+            assertTrue("expected completed chunks persisted on disk, got ${savedChunks.size}", savedChunks.isNotEmpty())
+
+            failChunk2.set(false)
+            rangeRequests.clear()
+            val downloaded = WebDAVClient.restoreBackupOrThrow(
+                baseUrl, "u", "p", "large.json",
+                partialCacheDir = cacheDir,
+                expectedSize = payloadBytes.size.toLong(),
+                expectedLastModified = 999L
+            )
+            assertEquals(payload, downloaded)
+            assertTrue("expected resumed download to fetch fewer than 5 chunks, fetched ${rangeRequests.size}", rangeRequests.size < 5)
+            assertTrue(cacheDir.listFiles()?.none { it.name.startsWith("chunks-") } == true)
+        } finally {
+            server.shutdown()
+            cacheDir.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun restoreBackupChunkedFallsBackToSingleStreamWhenServerReturns200() {
+        val totalSize = 600 * 1024
+        val payload = "Z".repeat(totalSize)
+        val cacheDir = java.nio.file.Files.createTempDirectory("webdav-chunk-200-test").toFile()
+        val server = MockWebServer()
+        server.enqueue(MockResponse().setResponseCode(200).setBody(payload))
+        server.start()
+        try {
+            val baseUrl = server.url("/dav").toString()
+            val downloaded = WebDAVClient.restoreBackupOrThrow(
+                baseUrl, "u", "p", "norange.json",
+                partialCacheDir = cacheDir,
+                expectedSize = totalSize.toLong(),
+                expectedLastModified = 100L
+            )
+            assertEquals(payload, downloaded)
+            assertEquals(1, server.requestCount)
+        } finally {
+            server.shutdown()
+            cacheDir.deleteRecursively()
+        }
+    }
 }

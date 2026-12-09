@@ -33,6 +33,7 @@ data class AppStorageCleanupResult(
 object AppStorageManager {
     private const val DATABASE_NAME = "card_wallet.db"
     private const val SYNC_UPLOAD_CACHE_DIR = "sync-upload"
+    private const val SYNC_DOWNLOAD_CACHE_DIR = "sync-download"
     private const val APP_UPDATES_CACHE_DIR = "app_updates"
 
     private val knownPreferenceNames = listOf(
@@ -123,6 +124,7 @@ object AppStorageManager {
             add(APP_UPDATES_CACHE_DIR)
             if (SyncCoordinator.syncStatus.value.isSyncing) {
                 add(SYNC_UPLOAD_CACHE_DIR)
+                add(SYNC_DOWNLOAD_CACHE_DIR)
             }
         }
         addDeleted(appContext.cacheDir.deleteChildrenWithStats(excludeNames = protectedCacheDirs))

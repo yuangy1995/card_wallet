@@ -58,7 +58,9 @@ import androidx.compose.material.icons.outlined.SystemUpdate
 import androidx.compose.material.icons.outlined.VerifiedUser
 import androidx.compose.material.icons.outlined.Vibration
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.RadioButtonUnchecked
 import androidx.compose.material.icons.rounded.CloudDone
 import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.material.icons.rounded.CloudQueue
@@ -97,12 +99,15 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.zIndex
 import androidx.navigation3.runtime.NavKey
 import java.time.LocalDate
@@ -121,7 +126,9 @@ import com.example.creditcard.utils.AppLanguageManager
 import com.example.creditcard.utils.AppStorageManager
 import com.example.creditcard.utils.AppStorageSnapshot
 import com.example.creditcard.utils.AnnualFeeDetectionKind
+import com.example.creditcard.utils.AnnualFeeDetectionResult
 import com.example.creditcard.utils.BillingCycleReminderKind
+import com.example.creditcard.utils.BillingCycleReminderResult
 import com.example.creditcard.utils.CardExpiryStatus
 import com.example.creditcard.utils.CardReminderRules
 import com.example.creditcard.utils.CardSystemNotifier
@@ -231,6 +238,15 @@ fun MainScreen(
     // 监听全局核心状态
     val cards by SyncCoordinator.cardsFlow.collectAsState()
     val syncStatus by SyncCoordinator.syncStatus.collectAsState()
+    val hostView = LocalView.current
+    DisposableEffect(hostView, syncStatus.isSyncing) {
+        if (syncStatus.isSyncing) {
+            hostView.keepScreenOn = true
+        }
+        onDispose {
+            hostView.keepScreenOn = false
+        }
+    }
     val syncConfigured by SyncCoordinator.syncConfigured.collectAsState()
     val needsCellularSyncConfirmation by SyncCoordinator.needsCellularSyncConfirmation.collectAsState()
     val securityState by SecurityLockManager.state.collectAsState()
@@ -308,24 +324,42 @@ fun MainScreen(
 
     val creditCardCount = remember(searchFilteredCards) { searchFilteredCards.count { it.cardCategory != "debit" } }
     val debitCardCount = remember(searchFilteredCards) { searchFilteredCards.count { it.cardCategory == "debit" } }
-    val annualReminderCount = remember(cards, calendarDay, reminderPrefs.annual) {
-        if (reminderPrefs.annual) cards.count { CardReminderRules.annualFeeDetection(it) != null } else 0
-    }
-    val billingReminderCount = remember(cards, calendarDay, reminderPrefs.bill) {
-        if (reminderPrefs.bill) cards.sumOf { CardReminderRules.billingCycleReminders(it, today = calendarDay).size } else 0
-    }
-    val expiryReminderCount = remember(cards, calendarDay, reminderPrefs.expiry) {
-        if (reminderPrefs.expiry) {
-            cards.count { card ->
-                when (CardReminderRules.cardExpiryStatus(card.valid, today = calendarDay)) {
-                    CardExpiryStatus.EXPIRED, CardExpiryStatus.SOON_EXPIRING -> true
-                    else -> false
+    val startupBillingItems = remember(cards, calendarDay, reminderPrefs.bill) {
+        if (reminderPrefs.bill) {
+            cards.flatMap { card ->
+                CardReminderRules.billingCycleReminders(card, today = calendarDay).map { reminder -> card to reminder }
+            }.sortedWith(compareBy<Pair<SharedCard, BillingCycleReminderResult>> {
+                when (it.second.kind) {
+                    BillingCycleReminderKind.REPAYMENT -> 0
+                    BillingCycleReminderKind.BILL -> 1
                 }
-            }
+            }.thenBy { it.second.days }.thenBy { it.first.bank })
         } else {
-            0
+            emptyList()
         }
     }
+    val startupAnnualItems = remember(cards, calendarDay, reminderPrefs.annual) {
+        if (reminderPrefs.annual) CardReminderRules.annualFeeAlerts(cards) else emptyList()
+    }
+    val startupExpiryItems = remember(cards, calendarDay, reminderPrefs.expiry) {
+        if (reminderPrefs.expiry) {
+            cards.mapNotNull { card ->
+                val status = CardReminderRules.cardExpiryStatus(card.valid, today = calendarDay) ?: return@mapNotNull null
+                if (status == CardExpiryStatus.NORMAL) null else card to status
+            }.sortedWith(compareBy<Pair<SharedCard, CardExpiryStatus>> {
+                when (it.second) {
+                    CardExpiryStatus.EXPIRED -> 0
+                    CardExpiryStatus.SOON_EXPIRING -> 1
+                    CardExpiryStatus.NORMAL -> 2
+                }
+            }.thenBy { it.first.bank })
+        } else {
+            emptyList()
+        }
+    }
+    val annualReminderCount = startupAnnualItems.size
+    val billingReminderCount = startupBillingItems.size
+    val expiryReminderCount = startupExpiryItems.size
 
     LaunchedEffect(cards, securityState.locked, calendarDay, reminderPrefs) {
         if (!securityState.locked) {
@@ -501,80 +535,26 @@ fun MainScreen(
                 )
             }
         }
-        AlertDialog(
-            onDismissRequest = {
+        StartupReminderDialog(
+            billingItems = startupBillingItems,
+            annualItems = startupAnnualItems,
+            expiryItems = startupExpiryItems,
+            isDark = isDark,
+            dontShowAgain = dontShowStartupReminderAgain,
+            onDontShowAgainChange = { dontShowStartupReminderAgain = it },
+            onCardClick = { cardId ->
+                applyDontShowAgainIfChecked()
+                showStartupReminderDialog = false
+                onItemClick(CardDetail(cardId))
+            },
+            onDismiss = {
                 applyDontShowAgainIfChecked()
                 showStartupReminderDialog = false
             },
-            title = { Text(stringResource(R.string.wallet_startup_reminder_dialog_title)) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(
-                        text = stringResource(R.string.wallet_startup_reminder_dialog_subtitle),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
-                    ) {
-                        Column(
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            if (billingReminderCount > 0) {
-                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                    Text(stringResource(R.string.wallet_reminders_billing_short), style = MaterialTheme.typography.bodyMedium)
-                                    Text(stringResource(R.string.wallet_reminders_items_count, billingReminderCount), color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Medium)
-                                }
-                            }
-                            if (annualReminderCount > 0) {
-                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                    Text(stringResource(R.string.wallet_reminders_annual_short), style = MaterialTheme.typography.bodyMedium)
-                                    Text(stringResource(R.string.wallet_reminders_items_count, annualReminderCount), color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Medium)
-                                }
-                            }
-                            if (expiryReminderCount > 0) {
-                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                    Text(stringResource(R.string.wallet_reminders_expiry_short), style = MaterialTheme.typography.bodyMedium)
-                                    Text(stringResource(R.string.wallet_reminders_items_count, expiryReminderCount), color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Medium)
-                                }
-                            }
-                        }
-                    }
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { dontShowStartupReminderAgain = !dontShowStartupReminderAgain },
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Checkbox(
-                            checked = dontShowStartupReminderAgain,
-                            onCheckedChange = { dontShowStartupReminderAgain = it }
-                        )
-                        Text(
-                            text = stringResource(R.string.wallet_startup_reminder_dont_show_again),
-                            style = MaterialTheme.typography.bodyMedium
-                        )
-                    }
-                }
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        applyDontShowAgainIfChecked()
-                        showStartupReminderDialog = false
-                        onItemClick(CardReminders)
-                    }
-                ) { Text(stringResource(R.string.wallet_startup_reminder_view)) }
-            },
-            dismissButton = {
-                TextButton(
-                    onClick = {
-                        applyDontShowAgainIfChecked()
-                        showStartupReminderDialog = false
-                    }
-                ) { Text(stringResource(R.string.wallet_startup_reminder_later)) }
+            onViewReminders = {
+                applyDontShowAgainIfChecked()
+                showStartupReminderDialog = false
+                onItemClick(CardReminders)
             }
         )
     }
@@ -1323,6 +1303,279 @@ private fun ReminderCountCard(
                 textAlign = TextAlign.Center,
                 maxLines = 1
             )
+        }
+    }
+}
+
+@Composable
+private fun StartupReminderDialog(
+    billingItems: List<Pair<SharedCard, BillingCycleReminderResult>>,
+    annualItems: List<Pair<SharedCard, AnnualFeeDetectionResult>>,
+    expiryItems: List<Pair<SharedCard, CardExpiryStatus>>,
+    isDark: Boolean,
+    dontShowAgain: Boolean,
+    onDontShowAgainChange: (Boolean) -> Unit,
+    onCardClick: (String) -> Unit,
+    onDismiss: () -> Unit,
+    onViewReminders: () -> Unit
+) {
+    val totalCount = billingItems.size + annualItems.size + expiryItems.size
+    val highColor = if (isDark) Color(0xFFFCA5A5) else Color(0xFFDC2626)
+    val highBg = if (isDark) Color(0xFF3B191E) else Color(0xFFFEF2F2)
+    val warnColor = if (isDark) Color(0xFFFDBA74) else Color(0xFFC2410C)
+    val warnBg = if (isDark) Color(0xFF3B2A12) else Color(0xFFFFF7ED)
+
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp),
+            shape = RoundedCornerShape(24.dp),
+            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            tonalElevation = 0.dp,
+            shadowElevation = 12.dp
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 18.dp, vertical = 18.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Notifications,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        Text(
+                            text = stringResource(R.string.wallet_startup_reminder_dialog_title),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = stringResource(R.string.wallet_startup_reminder_dialog_subtitle),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Surface(
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
+                    ) {
+                        Text(
+                            text = stringResource(R.string.wallet_reminders_items_count, totalCount),
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
+                        )
+                    }
+                }
+
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 340.dp)
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    if (billingItems.isNotEmpty()) {
+                        StartupReminderSection(
+                            title = stringResource(R.string.wallet_reminders_billing_short),
+                            count = billingItems.size
+                        ) {
+                            billingItems.forEachIndexed { idx, (card, reminder) ->
+                                val isRepay = reminder.kind == BillingCycleReminderKind.REPAYMENT
+                                val badge = when {
+                                    isRepay && reminder.days == 0 -> stringResource(R.string.wallet_reminders_repay_today)
+                                    isRepay && reminder.days == 1 -> stringResource(R.string.wallet_reminders_repay_tomorrow)
+                                    isRepay -> stringResource(R.string.wallet_reminders_repay_in_days, reminder.days)
+                                    reminder.days == 0 -> stringResource(R.string.wallet_reminders_bill_today)
+                                    reminder.days == 1 -> stringResource(R.string.wallet_reminders_bill_tomorrow)
+                                    else -> stringResource(R.string.wallet_reminders_bill_in_days, reminder.days)
+                                }
+                                ReminderCardItemRow(
+                                    card = card,
+                                    subtitle = "${card.alias.ifBlank { stringResource(R.string.credit_cards) }} · ${reminder.date}",
+                                    badgeText = badge,
+                                    badgeColor = if (isRepay) highColor else warnColor,
+                                    badgeBg = if (isRepay) highBg else warnBg,
+                                    showDivider = idx < billingItems.lastIndex,
+                                    onClick = { onCardClick(card.id) }
+                                )
+                            }
+                        }
+                    }
+
+                    if (annualItems.isNotEmpty()) {
+                        StartupReminderSection(
+                            title = stringResource(R.string.wallet_reminders_annual_short),
+                            count = annualItems.size
+                        ) {
+                            annualItems.forEachIndexed { idx, (card, result) ->
+                                val (fg, bg) = when (result.kind) {
+                                    AnnualFeeDetectionKind.OVERDUE -> highColor to highBg
+                                    AnnualFeeDetectionKind.UNQUALIFIED -> warnColor to warnBg
+                                    AnnualFeeDetectionKind.WARNING -> MaterialTheme.colorScheme.onSurface to MaterialTheme.colorScheme.surfaceVariant
+                                }
+                                val badge = when (result.kind) {
+                                    AnnualFeeDetectionKind.OVERDUE -> stringResource(R.string.wallet_reminders_fee_overdue, result.days)
+                                    AnnualFeeDetectionKind.UNQUALIFIED -> stringResource(R.string.wallet_reminders_fee_left, result.days)
+                                    AnnualFeeDetectionKind.WARNING -> stringResource(R.string.wallet_reminders_fee_confirm, result.days)
+                                }
+                                ReminderCardItemRow(
+                                    card = card,
+                                    subtitle = "${card.alias.ifBlank { stringResource(R.string.credit_cards) }} · ${card.type} ${card.annualFee}",
+                                    badgeText = badge,
+                                    badgeColor = fg,
+                                    badgeBg = bg,
+                                    showDivider = idx < annualItems.lastIndex,
+                                    onClick = { onCardClick(card.id) }
+                                )
+                            }
+                        }
+                    }
+
+                    if (expiryItems.isNotEmpty()) {
+                        StartupReminderSection(
+                            title = stringResource(R.string.wallet_reminders_expiry_short),
+                            count = expiryItems.size
+                        ) {
+                            expiryItems.forEachIndexed { idx, (card, status) ->
+                                val expired = status == CardExpiryStatus.EXPIRED
+                                val fallbackLabel = stringResource(if (card.cardCategory == "debit") R.string.debit_cards else R.string.credit_cards)
+                                ReminderCardItemRow(
+                                    card = card,
+                                    subtitle = "${card.alias.ifBlank { fallbackLabel }} · ${card.valid.ifBlank { "--/--" }}",
+                                    badgeText = stringResource(if (expired) R.string.wallet_reminders_expired else R.string.wallet_reminders_expiring_soon),
+                                    badgeColor = if (expired) highColor else warnColor,
+                                    badgeBg = if (expired) highBg else warnBg,
+                                    showDivider = idx < expiryItems.lastIndex,
+                                    onClick = { onCardClick(card.id) }
+                                )
+                            }
+                        }
+                    }
+                }
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .clickable { onDontShowAgainChange(!dontShowAgain) }
+                        .padding(horizontal = 4.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Icon(
+                        imageVector = if (dontShowAgain) Icons.Rounded.CheckCircle else Icons.Rounded.RadioButtonUnchecked,
+                        contentDescription = null,
+                        tint = if (dontShowAgain) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Text(
+                        text = stringResource(R.string.wallet_startup_reminder_dont_show_again),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    OutlinedButton(
+                        onClick = onDismiss,
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(44.dp),
+                        shape = CircleShape,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                    ) {
+                        Text(
+                            text = stringResource(R.string.wallet_startup_reminder_later),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+                    Button(
+                        onClick = onViewReminders,
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(44.dp),
+                        shape = CircleShape,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.primary,
+                            contentColor = MaterialTheme.colorScheme.onPrimary
+                        )
+                    ) {
+                        Text(
+                            text = stringResource(R.string.wallet_startup_reminder_view),
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun StartupReminderSection(
+    title: String,
+    count: Int,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 4.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Text(
+                text = stringResource(R.string.wallet_reminders_items_count, count),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        Surface(
+            shape = RoundedCornerShape(18.dp),
+            color = MaterialTheme.colorScheme.background,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        ) {
+            Column(Modifier.fillMaxWidth(), content = content)
         }
     }
 }

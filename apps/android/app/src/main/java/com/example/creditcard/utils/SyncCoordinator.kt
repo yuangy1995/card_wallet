@@ -1090,14 +1090,18 @@ object SyncCoordinator {
                                     reportDownloadDelta(delta)
                                 }
                             },
-                            isCancelled = ::isRunCancelled
+                            isCancelled = ::isRunCancelled,
+                            partialCacheDir = File(appContext.cacheDir, "sync-download"),
+                            expectedSize = file.size,
+                            expectedLastModified = file.lastModified
                         )
                     } catch (_: WebDAVClient.TransferCancelledException) {
                         throw CancellationException("同步已被手动终止")
                     } catch (e: IOException) {
                         if (isRunCancelled()) throw CancellationException("同步已被手动终止")
                         e.printStackTrace()
-                        return "同步文件下载失败：${e.message ?: "网络超时或连接中断"}"
+                        val msg = e.message?.trim().orEmpty()
+                        return if (msg.startsWith("同步文件下载失败")) msg else "同步文件下载失败：${msg.ifEmpty { "网络超时或连接中断" }}"
                     }
                     ensureRunActive()
                     if (fileContent.isEmpty()) {
@@ -1654,6 +1658,7 @@ object SyncCoordinator {
             clearLastWebDAVSnapshotFilename(appContext)
         }
         WebDAVClient.clearCachedDirState()
+        WebDAVClient.clearPartialDownloadCache(File(appContext.cacheDir, "sync-download"))
         synchronized(backgroundSyncLock) {
             lastNetworkCapabilitiesState = null
         }

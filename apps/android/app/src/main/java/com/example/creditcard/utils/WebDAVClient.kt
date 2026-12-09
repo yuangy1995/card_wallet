@@ -14,21 +14,33 @@ import okhttp3.RequestBody
 import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.ResponseBody
 import org.xmlpull.v1.XmlPullParser
+import java.io.BufferedOutputStream
 import java.io.ByteArrayOutputStream
+import java.io.EOFException
+import java.io.File
+import java.io.FileOutputStream
 import java.io.IOException
 import java.io.StringReader
+import java.net.ConnectException
 import java.net.Inet4Address
 import java.net.InetAddress
+import java.net.SocketException
 import java.net.SocketTimeoutException
 import java.net.URLEncoder
+import java.net.UnknownHostException
+import javax.net.ssl.SSLException
 import java.security.MessageDigest
 import java.text.SimpleDateFormat
 import java.util.Collections
 import java.util.Locale
 import java.util.TimeZone
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.ConcurrentLinkedQueue
+import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicLong
+import java.util.concurrent.atomic.AtomicReference
 
 /**
  * 备份文件描述模型
@@ -47,14 +59,21 @@ object WebDAVClient {
 
     private const val LOG_TAG = "CardWalletSync"
     private const val MAX_METADATA_RETRIES = 3
-    private const val MAX_TRANSFER_RETRIES = 4
-    private const val MAX_TOTAL_DOWNLOAD_ATTEMPTS = 60
-    private const val TRANSFER_RETRY_DELAY_MS = 1_500L
+    private const val MAX_TRANSFER_RETRIES = 6
+    private const val MAX_TOTAL_DOWNLOAD_ATTEMPTS = 80
+    private const val TRANSFER_RETRY_DELAY_MS = 2_000L
     private const val TRANSFER_BUFFER_BYTES = 32 * 1024
     private const val STALL_CHECK_INTERVAL_MS = 10_000L
     private const val STALL_MIN_BYTES_PER_WINDOW = 64L * 1024L
     private const val STALL_CHECK_MAX_PROBES = 2
+    private const val STALL_CHECK_MAX_OFFSET_BYTES = 1024L * 1024L
     private const val RESUME_PROGRESS_RESET_BYTES = 16L * 1024L
+    private const val PARTIAL_CACHE_TTL_MS = 24L * 60L * 60L * 1000L
+    private const val PARTIAL_CACHE_MAX_FILES = 4
+    private const val PARALLEL_CHUNK_BYTES = 256L * 1024L
+    private const val PARALLEL_CHUNK_WORKERS = 6
+    private const val MAX_CHUNK_RETRIES = 8
+    private const val CHUNK_SLOW_RECONNECT_MS = 10_000L
     internal const val MAX_BACKUP_RESPONSE_BYTES = 100L * 1024L * 1024L
     private const val MAX_PROPFIND_RESPONSE_BYTES = 16L * 1024L * 1024L
     private const val PROPFIND_ALLPROP_XML =
@@ -63,13 +82,20 @@ object WebDAVClient {
 
     /**
      * 双栈自适应 DNS：默认 IPv4 优先并保留 IPv6 自动回退（避免移动双栈 Wi-Fi 命中的 IPv6 慢路由/MTU 黑洞）；
-     * 若下载触发低速假死检测，自动切换地址族并断点续传。
+     * 短期缓存最近成功解析结果，在息屏唤醒或短暂 DNS 抖动时回退缓存地址避免中断长时间续传。
      */
     internal object AdaptiveDualStackDns : Dns {
+        private const val CACHE_TTL_MS = 30L * 60L * 1000L
+        private data class CachedEntry(val addresses: List<InetAddress>, val resolvedAtMs: Long)
+        private val cache = ConcurrentHashMap<String, CachedEntry>()
         @Volatile var preferIpv6: Boolean = false
 
         fun flipPreference() {
             preferIpv6 = !preferIpv6
+        }
+
+        fun clearCache() {
+            cache.clear()
         }
 
         internal fun reorder(addresses: List<InetAddress>, ipv6First: Boolean = preferIpv6): List<InetAddress> {
@@ -83,7 +109,29 @@ object WebDAVClient {
             return if (ipv6First) ipv6 + ipv4 else ipv4 + ipv6
         }
 
-        override fun lookup(hostname: String): List<InetAddress> = reorder(Dns.SYSTEM.lookup(hostname))
+        internal fun lookupWithFallback(
+            hostname: String,
+            nowMs: Long = System.currentTimeMillis(),
+            resolver: (String) -> List<InetAddress> = { Dns.SYSTEM.lookup(it) }
+        ): List<InetAddress> {
+            return try {
+                val resolved = resolver(hostname)
+                if (resolved.isNotEmpty()) {
+                    cache[hostname] = CachedEntry(resolved, nowMs)
+                }
+                reorder(resolved)
+            } catch (e: UnknownHostException) {
+                val cached = cache[hostname]
+                if (cached != null && nowMs - cached.resolvedAtMs <= CACHE_TTL_MS && cached.addresses.isNotEmpty()) {
+                    logSync("dns: fallback cached addresses (${cached.addresses.size})", warn = true)
+                    reorder(cached.addresses)
+                } else {
+                    throw e
+                }
+            }
+        }
+
+        override fun lookup(hostname: String): List<InetAddress> = lookupWithFallback(hostname)
     }
 
     // 元数据与大文件传输使用完全独立的 HTTP/1.1 连接池：
@@ -91,7 +139,7 @@ object WebDAVClient {
     // 2. 双栈自适应 DNS 默认 IPv4 优先，纯 IPv6 站点自动回退 IPv6，遇低速假死自动翻转重试；
     // 3. 取消或超时时可单独清空连接池，防止后续请求复用僵死连接。
     private val metadataPool = ConnectionPool(3, 60, TimeUnit.SECONDS)
-    private val transferPool = ConnectionPool(3, 60, TimeUnit.SECONDS)
+    private val transferPool = ConnectionPool(8, 60, TimeUnit.SECONDS)
 
     private val client = OkHttpClient.Builder()
         .protocols(listOf(Protocol.HTTP_1_1))
@@ -104,15 +152,27 @@ object WebDAVClient {
         .retryOnConnectionFailure(true)
         .build()
 
-    // 断点续传下载/上传：read/writeTimeout 为单包静默断流超时，配合低速假死检测快速切栈并 Range 续传。
+    // 断点续传下载/上传：read/writeTimeout 设为 90 秒，减少弱直连链路上的无效重握手，同时保持断流恢复能力。
     private val transferClient = OkHttpClient.Builder()
+        .protocols(listOf(Protocol.HTTP_1_1))
+        .dns(AdaptiveDualStackDns)
+        .connectionPool(transferPool)
+        .connectTimeout(30, TimeUnit.SECONDS)
+        .readTimeout(90, TimeUnit.SECONDS)
+        .writeTimeout(90, TimeUnit.SECONDS)
+        .callTimeout(0, TimeUnit.MILLISECONDS)
+        .retryOnConnectionFailure(true)
+        .build()
+
+    // 并发分片下载客户端：单片仅 256 KB，45 秒单包读超时配合弱网自动降并发，兼顾高速吞吐与直连慢网稳态。
+    private val chunkClient = OkHttpClient.Builder()
         .protocols(listOf(Protocol.HTTP_1_1))
         .dns(AdaptiveDualStackDns)
         .connectionPool(transferPool)
         .connectTimeout(20, TimeUnit.SECONDS)
         .readTimeout(45, TimeUnit.SECONDS)
         .writeTimeout(45, TimeUnit.SECONDS)
-        .callTimeout(0, TimeUnit.MILLISECONDS)
+        .callTimeout(90, TimeUnit.SECONDS)
         .retryOnConnectionFailure(true)
         .build()
 
@@ -324,15 +384,15 @@ object WebDAVClient {
                 AdaptiveDualStackDns.flipPreference()
                 if (attempt >= MAX_METADATA_RETRIES || !isRetriableTransferError(e)) {
                     e.printStackTrace()
-                    throw IOException("备份列表读取失败: ${e.message ?: "未知网络错误"}", e)
+                    throw IOException("备份列表读取失败：${friendlyNetworkErrorMessage(e)}", e)
                 }
-                sleepWithCancel(1_000L * attempt, epoch, isCancelled)
+                sleepWithCancel(1_500L * attempt, epoch, isCancelled)
             } catch (e: Exception) {
                 e.printStackTrace()
-                throw IOException("备份列表读取失败: ${e.message ?: "未知网络错误"}", e)
+                throw IOException("备份列表读取失败：${friendlyNetworkErrorMessage(e)}", e)
             }
         }
-        throw IOException("备份列表读取失败: ${lastError?.message ?: "未知网络错误"}", lastError)
+        throw IOException("备份列表读取失败：${friendlyNetworkErrorMessage(lastError)}", lastError)
     }
 
     private fun createBackupDir(
@@ -488,6 +548,7 @@ object WebDAVClient {
         activeCalls.toList().forEach { call -> runCatching { call.cancel() } }
         client.dispatcher.cancelAll()
         transferClient.dispatcher.cancelAll()
+        chunkClient.dispatcher.cancelAll()
         metadataPool.evictAll()
         transferPool.evictAll()
     }
@@ -526,6 +587,446 @@ object WebDAVClient {
     }
 
     private class LowSpeedStallException(message: String) : SocketTimeoutException(message)
+    private class RangeResetException(message: String) : IOException(message)
+    private class RateLimitedException(val statusCode: Int) : IOException("HTTP $statusCode")
+
+    fun clearPartialDownloadCache(cacheDir: File?) {
+        if (cacheDir == null || !cacheDir.exists()) return
+        runCatching {
+            cacheDir.listFiles()?.forEach { entry ->
+                if (entry.isFile && entry.name.endsWith(".part")) {
+                    entry.delete()
+                } else if (entry.isDirectory && entry.name.startsWith("chunks-")) {
+                    entry.deleteRecursively()
+                }
+            }
+        }
+    }
+
+    private fun prunePartialCacheDir(partialCacheDir: File, keepName: String) {
+        val now = System.currentTimeMillis()
+        runCatching {
+            val entries = partialCacheDir.listFiles()
+                ?.filter { it.name != keepName && (it.name.endsWith(".part") || it.name.startsWith("chunks-")) }
+                .orEmpty()
+            entries.forEach { entry ->
+                if (now - entry.lastModified() > PARTIAL_CACHE_TTL_MS) {
+                    if (entry.isDirectory) entry.deleteRecursively() else entry.delete()
+                }
+            }
+            val remaining = partialCacheDir.listFiles()
+                ?.filter { it.name != keepName && (it.name.endsWith(".part") || it.name.startsWith("chunks-")) }
+                ?.sortedByDescending { it.lastModified() }
+                .orEmpty()
+            remaining.drop(PARTIAL_CACHE_MAX_FILES - 1).forEach { entry ->
+                if (entry.isDirectory) entry.deleteRecursively() else entry.delete()
+            }
+        }
+    }
+
+    private fun preparePartialCacheFile(
+        partialCacheDir: File?,
+        fileUrl: String,
+        expectedSize: Long,
+        expectedLastModified: Long
+    ): File? {
+        if (partialCacheDir == null) return null
+        if (!partialCacheDir.exists() && !partialCacheDir.mkdirs()) return null
+        val key = ensureCacheKey(fileUrl, "$expectedSize:$expectedLastModified").take(24)
+        val target = File(partialCacheDir, "$key.part")
+        prunePartialCacheDir(partialCacheDir, target.name)
+        return target
+    }
+
+    private fun prepareChunkCacheDir(
+        partialCacheDir: File,
+        fileUrl: String,
+        expectedSize: Long,
+        expectedLastModified: Long
+    ): File? {
+        if (!partialCacheDir.exists() && !partialCacheDir.mkdirs()) return null
+        val key = ensureCacheKey(fileUrl, "$expectedSize:$expectedLastModified").take(24)
+        val dir = File(partialCacheDir, "chunks-$key")
+        prunePartialCacheDir(partialCacheDir, dir.name)
+        if (!dir.exists() && !dir.mkdirs()) return null
+        return dir
+    }
+
+    private sealed interface ChunkProbeResult {
+        data class FullBody(val content: String) : ChunkProbeResult
+        data object SupportsBoundedRange : ChunkProbeResult
+        data object FallbackSingleStream : ChunkProbeResult
+    }
+
+    /**
+     * 多连接并发分段下载：将大快照切分为 256 KB 分片并用 6 条并发 HTTP/1.1 Range 连接并行拉取，
+     * 既绕开单条 TCP 拥塞/限速瓶颈，又能把每片落盘缓存实现跨次续传；若服务端不支持 Range 则无缝回退单流。
+     */
+    private fun downloadParallelChunksOrFallback(
+        fileUrl: String,
+        credential: String,
+        filename: String,
+        expectedSize: Long,
+        expectedLastModified: Long,
+        partialCacheDir: File,
+        epoch: Long,
+        onProgress: ((Long) -> Unit)?,
+        isCancelled: () -> Boolean
+    ): String? {
+        val chunkDir = prepareChunkCacheDir(partialCacheDir, fileUrl, expectedSize, expectedLastModified) ?: return null
+        val chunkCount = ((expectedSize + PARALLEL_CHUNK_BYTES - 1L) / PARALLEL_CHUNK_BYTES).toInt()
+        if (chunkCount < 2) return null
+
+        fun chunkStart(index: Int): Long = index.toLong() * PARALLEL_CHUNK_BYTES
+        fun chunkEnd(index: Int): Long = minOf(expectedSize - 1L, chunkStart(index) + PARALLEL_CHUNK_BYTES - 1L)
+        fun chunkLen(index: Int): Long = chunkEnd(index) - chunkStart(index) + 1L
+        fun chunkFile(index: Int): File = File(chunkDir, "%04d.chk".format(index))
+        fun chunkTempFile(index: Int): File = File(chunkDir, "%04d.tmp".format(index))
+
+        val downloadedBytes = AtomicLong(0L)
+        val pendingIndices = ArrayList<Int>(chunkCount)
+        for (i in 0 until chunkCount) {
+            val file = chunkFile(i)
+            val expectedLen = chunkLen(i)
+            if (file.isFile && file.length() == expectedLen) {
+                downloadedBytes.addAndGet(expectedLen)
+            } else {
+                if (file.exists()) file.delete()
+                pendingIndices.add(i)
+            }
+        }
+        val initialBytes = downloadedBytes.get()
+        onProgress?.invoke(initialBytes)
+        val startedMs = System.currentTimeMillis()
+        logSync("chunked: start chunks=$chunkCount pending=${pendingIndices.size} cachedBytes=$initialBytes totalBytes=$expectedSize")
+
+        fun downloadSingleChunk(
+            index: Int,
+            forceClose: Boolean,
+            allowFull200Fallback: Boolean,
+            enableStallCheck: Boolean = true
+        ): ChunkProbeResult {
+            val start = chunkStart(index)
+            val end = chunkEnd(index)
+            val expectedLen = chunkLen(index)
+            val requestBuilder = Request.Builder()
+                .url(fileUrl)
+                .get()
+                .header("Authorization", credential)
+                .header("Accept-Encoding", "identity")
+                .header("Range", "bytes=$start-$end")
+            if (forceClose) {
+                requestBuilder.header("Connection", "close")
+            }
+            return executeTrackedCall(chunkClient, requestBuilder.build(), epoch, isCancelled) { response ->
+                when (response.code) {
+                    200 -> {
+                        if (!allowFull200Fallback) {
+                            drainAndDiscard(response.body)
+                            return@executeTrackedCall ChunkProbeResult.FallbackSingleStream
+                        }
+                        val body = response.body ?: throw IOException("同步文件下载失败，服务端响应为空")
+                        val contentLength = body.contentLength()
+                        if (contentLength > 0L && contentLength > MAX_BACKUP_RESPONSE_BYTES) {
+                            throw IOException("同步文件超出安全大小限制")
+                        }
+                        val fullOut = ByteArrayOutputStream(expectedSize.coerceAtMost(32L * 1024L * 1024L).toInt())
+                        val buf = ByteArray(TRANSFER_BUFFER_BYTES)
+                        var readTotal = 0L
+                        body.byteStream().use { input ->
+                            while (true) {
+                                if (cancelEpoch.get() != epoch || isCancelled()) throw TransferCancelledException()
+                                val n = input.read(buf)
+                                if (n == -1) break
+                                readTotal += n
+                                if (readTotal > MAX_BACKUP_RESPONSE_BYTES) {
+                                    throw IOException("同步文件超出安全大小限制")
+                                }
+                                fullOut.write(buf, 0, n)
+                                onProgress?.invoke(readTotal)
+                            }
+                        }
+                        chunkDir.deleteRecursively()
+                        return@executeTrackedCall ChunkProbeResult.FullBody(fullOut.toString(Charsets.UTF_8.name()))
+                    }
+                    206 -> {
+                        val rangeHeader = response.header("Content-Range")?.trim().orEmpty()
+                        val match = CONTENT_RANGE_PATTERN.matchEntire(rangeHeader)
+                            ?: return@executeTrackedCall ChunkProbeResult.FallbackSingleStream
+                        val rangeStart = match.groupValues[1].toLongOrNull() ?: -1L
+                        val rangeEnd = match.groupValues[2].toLongOrNull() ?: -1L
+                        val totalToken = match.groupValues[3]
+                        val totalLen = if (totalToken == "*") null else totalToken.toLongOrNull()
+                        if (rangeStart != start || rangeEnd != end || (totalLen != null && totalLen != expectedSize)) {
+                            drainAndDiscard(response.body)
+                            return@executeTrackedCall ChunkProbeResult.FallbackSingleStream
+                        }
+                        val body = response.body ?: throw IOException("同步文件下载失败，服务端响应为空")
+                        val tmpFile = chunkTempFile(index)
+                        val targetFile = chunkFile(index)
+                        val buf = ByteArray(TRANSFER_BUFFER_BYTES)
+                        var localWritten = 0L
+                        var windowStartMs = System.currentTimeMillis()
+                        var windowBytes = 0L
+                        try {
+                            BufferedOutputStream(FileOutputStream(tmpFile, false), TRANSFER_BUFFER_BYTES).use { out ->
+                                body.byteStream().use { input ->
+                                    while (true) {
+                                        if (cancelEpoch.get() != epoch || isCancelled()) throw TransferCancelledException()
+                                        val n = input.read(buf)
+                                        if (n == -1) break
+                                        if (localWritten + n > expectedLen) {
+                                            throw IOException("分段数据超出预期长度")
+                                        }
+                                        out.write(buf, 0, n)
+                                        localWritten += n
+                                        windowBytes += n
+                                        onProgress?.invoke(downloadedBytes.addAndGet(n.toLong()))
+                                        val now = System.currentTimeMillis()
+                                        if (enableStallCheck && now - windowStartMs >= STALL_CHECK_INTERVAL_MS) {
+                                            if (windowBytes < STALL_MIN_BYTES_PER_WINDOW) {
+                                                throw LowSpeedStallException("网络下载速度过慢，正在切换连接重试")
+                                            }
+                                            windowStartMs = now
+                                            windowBytes = 0L
+                                        }
+                                    }
+                                }
+                                out.flush()
+                            }
+                            if (localWritten != expectedLen) {
+                                throw IOException("分段数据不完整 ($localWritten/$expectedLen)")
+                            }
+                            if (targetFile.exists()) targetFile.delete()
+                            if (!tmpFile.renameTo(targetFile)) {
+                                tmpFile.copyTo(targetFile, overwrite = true)
+                                tmpFile.delete()
+                            }
+                            ChunkProbeResult.SupportsBoundedRange
+                        } catch (t: Throwable) {
+                            tmpFile.delete()
+                            if (localWritten > 0L) {
+                                onProgress?.invoke(downloadedBytes.addAndGet(-localWritten).coerceAtLeast(0L))
+                            }
+                            throw t
+                        }
+                    }
+                    429, 503 -> {
+                        drainAndDiscard(response.body)
+                        throw RateLimitedException(response.code)
+                    }
+                    else -> {
+                        drainAndDiscard(response.body)
+                        throw IOException("同步文件分段下载失败，HTTP ${response.code}")
+                    }
+                }
+            }
+        }
+
+        // 若还没有已落盘分片，先用第 0 片探测服务端是否支持有界 Range（不支持则直接流式读完 200 响应）
+        if (pendingIndices.isNotEmpty() && initialBytes == 0L) {
+            val probeIndex = pendingIndices.first()
+            var probeAttempt = 0
+            var probeDone = false
+            while (!probeDone && probeAttempt < MAX_TRANSFER_RETRIES) {
+                if (cancelEpoch.get() != epoch || isCancelled()) throw TransferCancelledException()
+                probeAttempt += 1
+                try {
+                    when (val outcome = downloadSingleChunk(probeIndex, forceClose = probeAttempt > 1, allowFull200Fallback = true)) {
+                        is ChunkProbeResult.FullBody -> return outcome.content
+                        ChunkProbeResult.FallbackSingleStream -> {
+                            chunkDir.deleteRecursively()
+                            return null
+                        }
+                        ChunkProbeResult.SupportsBoundedRange -> {
+                            pendingIndices.removeAt(0)
+                            probeDone = true
+                        }
+                    }
+                } catch (e: TransferCancelledException) {
+                    throw e
+                } catch (e: IOException) {
+                    if (cancelEpoch.get() != epoch || isCancelled()) throw TransferCancelledException()
+                    transferPool.evictAll()
+                    AdaptiveDualStackDns.flipPreference()
+                    logSync("chunked: probe err attempt=$probeAttempt msg=${e.javaClass.simpleName}:${e.message}", warn = true)
+                    if (probeAttempt >= MAX_TRANSFER_RETRIES || !isRetriableTransferError(e)) {
+                        throw IOException("同步文件下载失败（已重试 $probeAttempt 次）：${friendlyNetworkErrorMessage(e)}", e)
+                    }
+                    sleepWithCancel(1_500L * probeAttempt, epoch, isCancelled)
+                }
+            }
+        }
+
+        if (pendingIndices.isNotEmpty()) {
+            val queue = ConcurrentLinkedQueue<Int>(pendingIndices)
+            val retriesByChunk = ConcurrentHashMap<Int, Int>()
+            val workerCount = minOf(PARALLEL_CHUNK_WORKERS, pendingIndices.size)
+            val maxActiveWorkers = AtomicInteger(workerCount)
+            val rateLimitUntilMs = AtomicLong(0L)
+            val fallbackSingleStream = AtomicReference<Boolean>(false)
+            val fatalError = AtomicReference<Throwable?>(null)
+            val stallCounter = AtomicInteger(0)
+            val pool = Executors.newFixedThreadPool(workerCount)
+            try {
+                val futures = (0 until workerCount).map { workerId ->
+                    pool.submit {
+                        var forceFreshNext = false
+                        while (fatalError.get() == null && !fallbackSingleStream.get()) {
+                            if (cancelEpoch.get() != epoch || isCancelled()) {
+                                fatalError.compareAndSet(null, TransferCancelledException())
+                                break
+                            }
+                            if (workerId >= maxActiveWorkers.get()) {
+                                break
+                            }
+                            val waitUntil = rateLimitUntilMs.get()
+                            val sleepNeed = waitUntil - System.currentTimeMillis()
+                            if (sleepNeed > 0L) {
+                                try {
+                                    sleepWithCancel(sleepNeed, epoch, isCancelled)
+                                } catch (c: TransferCancelledException) {
+                                    fatalError.compareAndSet(null, c)
+                                    break
+                                }
+                            }
+                            val index = queue.poll() ?: break
+                            val chunkStartMs = System.currentTimeMillis()
+                            try {
+                                when (
+                                    downloadSingleChunk(
+                                        index,
+                                        forceClose = forceFreshNext,
+                                        allowFull200Fallback = false,
+                                        enableStallCheck = maxActiveWorkers.get() > 1
+                                    )
+                                ) {
+                                    ChunkProbeResult.SupportsBoundedRange -> {
+                                        val elapsed = System.currentTimeMillis() - chunkStartMs
+                                        forceFreshNext = elapsed >= CHUNK_SLOW_RECONNECT_MS
+                                        stallCounter.set(0)
+                                    }
+                                    ChunkProbeResult.FallbackSingleStream -> {
+                                        fallbackSingleStream.set(true)
+                                        break
+                                    }
+                                    is ChunkProbeResult.FullBody -> break
+                                }
+                            } catch (c: TransferCancelledException) {
+                                fatalError.compareAndSet(null, c)
+                                break
+                            } catch (e: RateLimitedException) {
+                                val nextLimit = maxOf(1, maxActiveWorkers.get() / 2)
+                                maxActiveWorkers.set(nextLimit)
+                                rateLimitUntilMs.set(System.currentTimeMillis() + 2_000L)
+                                val attempt = (retriesByChunk[index] ?: 0) + 1
+                                retriesByChunk[index] = attempt
+                                logSync("chunked: http=${e.statusCode} reducing workers->$nextLimit chunk=$index attempt=$attempt", warn = true)
+                                if (attempt >= MAX_CHUNK_RETRIES) {
+                                    fatalError.compareAndSet(null, IOException("同步文件下载失败：服务端繁忙，请稍后重试", e))
+                                    break
+                                }
+                                forceFreshNext = true
+                                queue.offer(index)
+                            } catch (e: IOException) {
+                                if (cancelEpoch.get() != epoch || isCancelled()) {
+                                    fatalError.compareAndSet(null, TransferCancelledException())
+                                    break
+                                }
+                                val attempt = (retriesByChunk[index] ?: 0) + 1
+                                retriesByChunk[index] = attempt
+                                forceFreshNext = true
+                                if (e is SocketTimeoutException) {
+                                    val stalls = stallCounter.incrementAndGet()
+                                    if (stalls % 3 == 0) {
+                                        val currentWorkers = maxActiveWorkers.get()
+                                        val nextWorkers = when {
+                                            currentWorkers > 3 -> 3
+                                            currentWorkers > 1 -> 1
+                                            else -> 1
+                                        }
+                                        if (nextWorkers < currentWorkers && maxActiveWorkers.compareAndSet(currentWorkers, nextWorkers)) {
+                                            logSync("chunked: congestion step-down workers $currentWorkers->$nextWorkers", warn = true)
+                                        }
+                                        AdaptiveDualStackDns.flipPreference()
+                                    }
+                                } else {
+                                    AdaptiveDualStackDns.flipPreference()
+                                }
+                                logSync(
+                                    "chunked: err chunk=$index attempt=$attempt workers=${maxActiveWorkers.get()} bytes=${downloadedBytes.get()} msg=${e.javaClass.simpleName}:${e.message}",
+                                    warn = true
+                                )
+                                val canRetry = e is LowSpeedStallException || isRetriableTransferError(e)
+                                if (!canRetry || attempt >= MAX_CHUNK_RETRIES) {
+                                    fatalError.compareAndSet(
+                                        null,
+                                        IOException("同步文件下载失败（已重试 $attempt 次）：${friendlyNetworkErrorMessage(e)}", e)
+                                    )
+                                    break
+                                }
+                                try {
+                                    val backoff = if (e is LowSpeedStallException) 500L else minOf(8_000L, 1_500L * attempt)
+                                    sleepWithCancel(backoff, epoch, isCancelled)
+                                } catch (c: TransferCancelledException) {
+                                    fatalError.compareAndSet(null, c)
+                                    break
+                                }
+                                queue.offer(index)
+                            }
+                        }
+                    }
+                }
+                futures.forEach { future ->
+                    try {
+                        future.get()
+                    } catch (e: Exception) {
+                        fatalError.compareAndSet(null, e.cause ?: e)
+                    }
+                }
+            } finally {
+                pool.shutdownNow()
+            }
+            if (fallbackSingleStream.get()) {
+                chunkDir.deleteRecursively()
+                return null
+            }
+            val err = fatalError.get()
+            if (err != null) {
+                if (err is TransferCancelledException) throw err
+                if (err is IOException) throw err
+                throw IOException("同步文件下载失败：${friendlyNetworkErrorMessage(err)}", err)
+            }
+        }
+
+        // 所有分片落盘校验并拼接为完整 UTF-8 密文
+        val assembled = ByteArrayOutputStream(expectedSize.coerceAtMost(MAX_BACKUP_RESPONSE_BYTES).toInt())
+        val buf = ByteArray(TRANSFER_BUFFER_BYTES)
+        var assembledBytes = 0L
+        for (i in 0 until chunkCount) {
+            val file = chunkFile(i)
+            val expectedLen = chunkLen(i)
+            if (!file.isFile || file.length() != expectedLen) {
+                throw IOException("同步文件分段校验失败，请重试")
+            }
+            file.inputStream().use { input ->
+                while (true) {
+                    val n = input.read(buf)
+                    if (n == -1) break
+                    assembled.write(buf, 0, n)
+                    assembledBytes += n
+                }
+            }
+        }
+        if (assembledBytes != expectedSize) {
+            throw IOException("同步文件完整性校验失败，请重试")
+        }
+        val elapsedMs = (System.currentTimeMillis() - startedMs).coerceAtLeast(1L)
+        val kbps = ((assembledBytes - initialBytes).coerceAtLeast(0L) * 1000L) / (elapsedMs * 1024L)
+        logSync("chunked: ok chunks=$chunkCount bytes=$assembledBytes ms=$elapsedMs avgKBps=$kbps")
+        chunkDir.deleteRecursively()
+        return assembled.toString(Charsets.UTF_8.name())
+    }
 
     fun restoreBackupOrThrow(
         url: String,
@@ -533,26 +1034,69 @@ object WebDAVClient {
         pass: String,
         filename: String,
         onProgress: ((Long) -> Unit)? = null,
-        isCancelled: () -> Boolean = { false }
+        isCancelled: () -> Boolean = { false },
+        partialCacheDir: File? = null,
+        expectedSize: Long = -1L,
+        expectedLastModified: Long = 0L
     ): String {
         val epoch = cancelEpoch.get()
         val cleanUrl = sanitizeUrl(url)
         val credential = Credentials.basic(user, pass)
 
         val fileUrl = backupFileUrl(cleanUrl, filename)
-        val output = ByteArrayOutputStream(64 * 1024)
+        if (partialCacheDir != null &&
+            expectedSize >= 2L * PARALLEL_CHUNK_BYTES &&
+            expectedSize <= MAX_BACKUP_RESPONSE_BYTES
+        ) {
+            val chunked = downloadParallelChunksOrFallback(
+                fileUrl = fileUrl,
+                credential = credential,
+                filename = filename,
+                expectedSize = expectedSize,
+                expectedLastModified = expectedLastModified,
+                partialCacheDir = partialCacheDir,
+                epoch = epoch,
+                onProgress = onProgress,
+                isCancelled = isCancelled
+            )
+            if (chunked != null) {
+                return chunked
+            }
+        }
+        val partialFile = preparePartialCacheFile(partialCacheDir, fileUrl, expectedSize, expectedLastModified)
+        val memoryOutput = if (partialFile == null) ByteArrayOutputStream(64 * 1024) else null
         var totalRead = 0L
+        if (partialFile != null && partialFile.exists()) {
+            val existingLen = partialFile.length()
+            val validResume = existingLen > 0L &&
+                existingLen < MAX_BACKUP_RESPONSE_BYTES &&
+                (expectedSize <= 0L || existingLen < expectedSize)
+            if (validResume) {
+                totalRead = existingLen
+                logSync("download: resume cached part bytes=$totalRead")
+            } else {
+                partialFile.delete()
+            }
+        }
         var consecutiveNoProgressErrors = 0
         var stallProbeCount = 0
         var totalAttempts = 0
         var lastError: IOException? = null
-        onProgress?.invoke(0L)
+        onProgress?.invoke(totalRead)
 
         while (consecutiveNoProgressErrors < MAX_TRANSFER_RETRIES && totalAttempts < MAX_TOTAL_DOWNLOAD_ATTEMPTS) {
             if (cancelEpoch.get() != epoch || isCancelled()) {
                 throw TransferCancelledException()
             }
             totalAttempts += 1
+            if (partialFile != null && totalRead > 0L) {
+                val diskLen = if (partialFile.exists()) partialFile.length() else 0L
+                if (diskLen != totalRead) {
+                    partialFile.delete()
+                    totalRead = 0L
+                    onProgress?.invoke(0L)
+                }
+            }
             val startAt = totalRead
             val requestBuilder = Request.Builder()
                 .url(fileUrl)
@@ -565,63 +1109,104 @@ object WebDAVClient {
 
             try {
                 return executeTrackedCall(transferClient, requestBuilder.build(), epoch, isCancelled) { response ->
+                    var resetFromZero = false
                     if (startAt > 0L) {
                         when (response.code) {
                             200 -> {
-                                output.reset()
+                                resetFromZero = true
+                                memoryOutput?.reset()
                                 totalRead = 0L
                                 onProgress?.invoke(0L)
                             }
                             206 -> {
                                 validateContentRange(response.header("Content-Range"), startAt, filename)
                             }
+                            416 -> {
+                                drainAndDiscard(response.body)
+                                partialFile?.delete()
+                                memoryOutput?.reset()
+                                totalRead = 0L
+                                onProgress?.invoke(0L)
+                                throw RangeResetException("分段续传位置已重置")
+                            }
                             else -> {
-                                throw IOException("同步文件续传失败，HTTP ${response.code}: $filename")
+                                throw IOException("同步文件续传失败，HTTP ${response.code}")
                             }
                         }
                     } else if (!response.isSuccessful) {
-                        throw IOException("同步文件下载失败，HTTP ${response.code}: $filename")
+                        throw IOException("同步文件下载失败，HTTP ${response.code}")
                     }
 
                     val body = response.body
-                        ?: throw IOException("同步文件下载失败，响应为空: $filename")
+                        ?: throw IOException("同步文件下载失败，服务端响应为空")
                     val contentLength = body.contentLength()
                     if (contentLength > 0L && totalRead + contentLength > MAX_BACKUP_RESPONSE_BYTES) {
-                        throw IOException("同步文件超出安全大小限制: $filename")
+                        throw IOException("同步文件超出安全大小限制")
                     }
 
                     val buffer = ByteArray(TRANSFER_BUFFER_BYTES)
                     var windowStartMs = System.currentTimeMillis()
                     var windowBytes = 0L
-                    body.byteStream().use { input ->
-                        while (true) {
-                            if (cancelEpoch.get() != epoch || isCancelled()) {
-                                throw TransferCancelledException()
-                            }
-                            val read = input.read(buffer)
-                            if (read == -1) break
-                            if (totalRead + read > MAX_BACKUP_RESPONSE_BYTES) {
-                                throw IOException("同步文件超出安全大小限制: $filename")
-                            }
-                            output.write(buffer, 0, read)
-                            totalRead += read
-                            windowBytes += read
-                            onProgress?.invoke(totalRead)
-                            val now = System.currentTimeMillis()
-                            if (stallProbeCount < STALL_CHECK_MAX_PROBES && now - windowStartMs >= STALL_CHECK_INTERVAL_MS) {
-                                if (windowBytes < STALL_MIN_BYTES_PER_WINDOW) {
-                                    logSync("download: stall bytes=$windowBytes elapsedMs=${now - windowStartMs}", warn = true)
-                                    throw LowSpeedStallException("网络下载速度过慢，正在切换连接重试")
+                    val segmentStartMs = windowStartMs
+                    val appendMode = totalRead > 0L && !resetFromZero
+                    val targetOut = if (partialFile != null) {
+                        BufferedOutputStream(FileOutputStream(partialFile, appendMode), TRANSFER_BUFFER_BYTES)
+                    } else {
+                        null
+                    }
+                    try {
+                        body.byteStream().use { input ->
+                            while (true) {
+                                if (cancelEpoch.get() != epoch || isCancelled()) {
+                                    throw TransferCancelledException()
                                 }
-                                windowStartMs = now
-                                windowBytes = 0L
+                                val read = input.read(buffer)
+                                if (read == -1) break
+                                if (totalRead + read > MAX_BACKUP_RESPONSE_BYTES) {
+                                    throw IOException("同步文件超出安全大小限制")
+                                }
+                                if (targetOut != null) {
+                                    targetOut.write(buffer, 0, read)
+                                } else {
+                                    memoryOutput!!.write(buffer, 0, read)
+                                }
+                                totalRead += read
+                                windowBytes += read
+                                onProgress?.invoke(totalRead)
+                                val now = System.currentTimeMillis()
+                                if (totalRead < STALL_CHECK_MAX_OFFSET_BYTES &&
+                                    stallProbeCount < STALL_CHECK_MAX_PROBES &&
+                                    now - windowStartMs >= STALL_CHECK_INTERVAL_MS
+                                ) {
+                                    if (windowBytes < STALL_MIN_BYTES_PER_WINDOW) {
+                                        logSync("download: stall bytes=$windowBytes elapsedMs=${now - windowStartMs}", warn = true)
+                                        throw LowSpeedStallException("网络下载速度过慢，正在切换连接重试")
+                                    }
+                                    windowStartMs = now
+                                    windowBytes = 0L
+                                }
                             }
                         }
+                        targetOut?.flush()
+                    } finally {
+                        runCatching { targetOut?.close() }
                     }
-                    output.toString(Charsets.UTF_8.name())
+                    logSync(
+                        "download: ok proto=${response.protocol} http=${response.code} bytes=$totalRead ms=${System.currentTimeMillis() - segmentStartMs} attempts=$totalAttempts"
+                    )
+                    if (partialFile != null) {
+                        val content = partialFile.readText(Charsets.UTF_8)
+                        partialFile.delete()
+                        content
+                    } else {
+                        memoryOutput!!.toString(Charsets.UTF_8.name())
+                    }
                 }
             } catch (e: TransferCancelledException) {
                 throw e
+            } catch (e: RangeResetException) {
+                logSync("download: range reset (416), restarting from 0", warn = true)
+                sleepWithCancel(500L, epoch, isCancelled)
             } catch (e: IOException) {
                 if (cancelEpoch.get() != epoch || isCancelled()) {
                     throw TransferCancelledException()
@@ -645,23 +1230,23 @@ object WebDAVClient {
                 )
                 if (!isStallProbe && (consecutiveNoProgressErrors >= MAX_TRANSFER_RETRIES || !isRetriableTransferError(e))) {
                     e.printStackTrace()
-                    throw IOException("同步文件下载失败（已重试 ${totalAttempts} 次）: ${e.message ?: "未知网络错误"}", e)
+                    throw IOException("同步文件下载失败（已重试 ${totalAttempts} 次）：${friendlyNetworkErrorMessage(e)}", e)
                 }
                 if (totalAttempts >= MAX_TOTAL_DOWNLOAD_ATTEMPTS) {
                     e.printStackTrace()
-                    throw IOException("同步文件下载失败（网络波动次数过多，已重试 ${totalAttempts} 次）: ${e.message ?: "未知网络错误"}", e)
+                    throw IOException("同步文件下载失败（网络波动次数过多，已重试 ${totalAttempts} 次）：${friendlyNetworkErrorMessage(e)}", e)
                 }
-                val delayMs = if (isStallProbe || consecutiveNoProgressErrors == 0) {
-                    1_000L
-                } else {
-                    TRANSFER_RETRY_DELAY_MS * consecutiveNoProgressErrors
+                val delayMs = when {
+                    isStallProbe || consecutiveNoProgressErrors == 0 -> 1_000L
+                    e is UnknownHostException -> minOf(10_000L, 3_000L * consecutiveNoProgressErrors)
+                    else -> minOf(10_000L, TRANSFER_RETRY_DELAY_MS * consecutiveNoProgressErrors)
                 }
                 sleepWithCancel(delayMs, epoch, isCancelled)
             }
         }
 
         val error = lastError ?: IOException("未知网络错误")
-        throw IOException("同步文件下载失败（网络过慢或连接中断，已重试 $totalAttempts 次）: ${error.message}", error)
+        throw IOException("同步文件下载失败（网络过慢或连接中断，已重试 $totalAttempts 次）：${friendlyNetworkErrorMessage(error)}", error)
     }
 
     internal fun validateContentRange(contentRangeHeader: String?, expectedStart: Long, filename: String) {
@@ -784,14 +1369,37 @@ object WebDAVClient {
         return false
     }
 
+    private fun friendlyNetworkErrorMessage(error: Throwable?): String {
+        if (error == null) return "网络连接异常，请稍后重试"
+        val message = error.message?.trim().orEmpty()
+        val lower = message.lowercase(Locale.ROOT)
+        return when {
+            error is UnknownHostException || "unable to resolve host" in lower ->
+                "当前网络暂时无法解析服务器地址，请检查网络或切换网络后重试"
+            error is SocketTimeoutException || "timeout" in lower || "timed out" in lower ->
+                "网络连接超时，请检查网络状况后重试"
+            error is ConnectException || "failed to connect" in lower ->
+                "无法连接到云同步服务器，请检查网络或服务器地址"
+            error is SSLException ->
+                "安全连接中断，请稍后重试"
+            error is EOFException || error is SocketException ||
+                "unexpected end" in lower || "abort" in lower || "reset" in lower ->
+                "网络连接意外中断，进度已保留，请重试继续同步"
+            message.isNotEmpty() -> message
+            else -> "网络连接异常，请稍后重试"
+        }
+    }
+
     private fun isRetriableTransferError(error: IOException): Boolean {
         if (error is TransferCancelledException) return false
         val message = error.message?.lowercase(Locale.ROOT).orEmpty()
         if ("canceled" in message || "cancelled" in message) return false
         if (error is SocketTimeoutException ||
-            error is java.io.EOFException ||
-            error is java.net.SocketException ||
-            error is javax.net.ssl.SSLException
+            error is UnknownHostException ||
+            error is ConnectException ||
+            error is EOFException ||
+            error is SocketException ||
+            error is SSLException
         ) {
             return true
         }
