@@ -531,9 +531,8 @@ object SyncCoordinator {
     }
 
     /**
-     * 每份 SyncV4 都是全量快照；已有本地数据时，仅在最新未读快照之外补充“15 分钟并发窗口内来自不同端”的未读快照，
-     * 避免把同端连续上传或早已被最新快照覆盖的历史 5 份大文件（近百 MB）全部重复拉取；
-     * 空库首次恢复仍保留全部近期快照以确保跨端历史数据完整收敛。
+     * 每份 SyncV4 都是全量快照；无论空库首次恢复还是增量同步，均仅读取最新未读快照
+     * 以及“15 分钟并发窗口内来自不同端”的未读快照，避免把同端历史或已被新快照覆盖的 5 份大文件（近百 MB）全部重复拉取。
      */
     internal fun selectSnapshotsToRead(
         recentAutomaticFiles: List<BackupFile>,
@@ -543,12 +542,15 @@ object SyncCoordinator {
         lastSnapshotUtc: Long
     ): List<BackupFile> {
         if (recentAutomaticFiles.isEmpty()) return emptyList()
-        if (!hasLocalRecords) return recentAutomaticFiles
-        if (newestAlreadySynced) return emptyList()
-        val unread = recentAutomaticFiles.filter { file ->
-            if (file.filename in processedSet) return@filter false
-            if (lastSnapshotUtc > 0L && snapshotUtcTimestamp(file) < lastSnapshotUtc) return@filter false
-            true
+        if (hasLocalRecords && newestAlreadySynced) return emptyList()
+        val unread = if (!hasLocalRecords) {
+            recentAutomaticFiles
+        } else {
+            recentAutomaticFiles.filter { file ->
+                if (file.filename in processedSet) return@filter false
+                if (lastSnapshotUtc > 0L && snapshotUtcTimestamp(file) < lastSnapshotUtc) return@filter false
+                true
+            }
         }
         if (unread.size <= 1) return unread
         val newest = unread.first()
@@ -1002,6 +1004,12 @@ object SyncCoordinator {
                 }
 
                 val totalDownloadBytes = filesToRead.sumOf { it.size.coerceAtLeast(0L) }
+                runCatching {
+                    android.util.Log.i(
+                        "CardWalletSync",
+                        "plan: total=${automaticFiles.size} read=${filesToRead.size} bytes=$totalDownloadBytes hasLocal=$hasLocalRecords"
+                    )
+                }
                 val downloadDetail = if (filesToRead.size == 1) {
                     "正在下载最新云同步快照$totalFilesText，网络慢时会自动续传"
                 } else {

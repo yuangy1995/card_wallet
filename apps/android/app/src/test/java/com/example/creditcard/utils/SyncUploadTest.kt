@@ -162,7 +162,7 @@ class SyncUploadTest {
         SyncUpload.prepare(directory, snap1, key).use { upload ->
             dav.files["2026-09-15T00-00-00-000Z---(1)[SyncV4][Web][自].json"] = upload.file.readText()
         }
-        dav.files["2026-09-14T00-00-00-000Z---(1)[SyncV4][Web][自].json"] = "{corrupt-envelope}"
+        dav.files["2026-09-14T23-55-00-000Z---(1)[SyncV4][Mac][自].json"] = "{corrupt-envelope}"
 
         runBlocking { SyncCoordinator.synchronize(context, publishLocalChanges = false) }
         assertEquals(0, dav.puts.get())
@@ -184,11 +184,11 @@ class SyncUploadTest {
             )
         )
         val snap2 = SyncSnapshot(
-            generatedAt = "2026-09-14T00:00:00Z",
+            generatedAt = "2026-09-14T23:55:00Z",
             records = listOf(
                 CardSyncRecord(
                     cardId = "c2",
-                    changedAt = "2026-09-14T00:00:00Z",
+                    changedAt = "2026-09-14T23:55:00Z",
                     state = "active",
                     card = SharedCard(id = "c2", bank = "银行B", alias = "卡B")
                 )
@@ -198,7 +198,7 @@ class SyncUploadTest {
             dav.files["2026-09-15T00-00-00-000Z---(1)[SyncV4][Web][自].json"] = upload.file.readText()
         }
         SyncUpload.prepare(directory, snap2, key).use { upload ->
-            dav.files["2026-09-14T00-00-00-000Z---(1)[SyncV4][Mac][自].json"] = upload.file.readText()
+            dav.files["2026-09-14T23-55-00-000Z---(1)[SyncV4][Mac][自].json"] = upload.file.readText()
         }
 
         runBlocking { SyncCoordinator.synchronize(context, publishLocalChanges = false) }

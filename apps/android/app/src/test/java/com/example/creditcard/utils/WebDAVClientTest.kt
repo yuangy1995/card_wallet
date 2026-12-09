@@ -195,6 +195,61 @@ class WebDAVClientTest {
             processedSet = emptySet(),
             lastSnapshotUtc = 0L
         )
-        assertEquals(listOf(newestMac, recentWeb, olderMac, ancientIos), emptyDbSelected)
+        assertEquals(listOf(newestMac, recentWeb), emptyDbSelected)
+    }
+
+    @Test
+    fun restoreBackupResumesAcrossMoreThanFourPartialDisconnectsWhenMakingProgress() {
+        val chunkSize = 40 * 1024
+        val totalChunks = 6
+        val payload = buildString(chunkSize * totalChunks) {
+            repeat(totalChunks) { idx ->
+                append(('a' + idx).toString().repeat(chunkSize))
+            }
+        }
+        val payloadBytes = payload.toByteArray(Charsets.UTF_8)
+        val server = MockWebServer()
+        server.dispatcher = object : okhttp3.mockwebserver.Dispatcher() {
+            override fun dispatch(request: okhttp3.mockwebserver.RecordedRequest): MockResponse {
+                val rangeHeader = request.getHeader("Range")
+                val start = if (rangeHeader != null && rangeHeader.startsWith("bytes=")) {
+                    rangeHeader.removePrefix("bytes=").substringBefore("-").toLong()
+                } else {
+                    0L
+                }
+                val startInt = start.toInt()
+                val remaining = payloadBytes.size - startInt
+                return if (remaining > chunkSize) {
+                    val partial = okio.Buffer().write(payloadBytes, startInt, chunkSize)
+                    val response = MockResponse()
+                        .setResponseCode(if (startInt == 0) 200 else 206)
+                        .setBody(partial)
+                        .setHeader("Content-Length", remaining.toString())
+                        .setSocketPolicy(SocketPolicy.DISCONNECT_DURING_RESPONSE_BODY)
+                    if (startInt > 0) {
+                        response.setHeader("Content-Range", "bytes $startInt-${payloadBytes.size - 1}/${payloadBytes.size}")
+                    }
+                    response
+                } else {
+                    val rest = okio.Buffer().write(payloadBytes, startInt, remaining)
+                    val response = MockResponse()
+                        .setResponseCode(if (startInt == 0) 200 else 206)
+                        .setBody(rest)
+                    if (startInt > 0) {
+                        response.setHeader("Content-Range", "bytes $startInt-${payloadBytes.size - 1}/${payloadBytes.size}")
+                    }
+                    response
+                }
+            }
+        }
+        server.start()
+        try {
+            val baseUrl = server.url("/dav").toString()
+            val downloaded = WebDAVClient.restoreBackupOrThrow(baseUrl, "u", "p", "snap.json")
+            assertEquals(payload, downloaded)
+            assertTrue("expected more than 4 resumed requests, got ${server.requestCount}", server.requestCount > 4)
+        } finally {
+            server.shutdown()
+        }
     }
 }

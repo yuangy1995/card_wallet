@@ -48,11 +48,13 @@ object WebDAVClient {
     private const val LOG_TAG = "CardWalletSync"
     private const val MAX_METADATA_RETRIES = 3
     private const val MAX_TRANSFER_RETRIES = 4
+    private const val MAX_TOTAL_DOWNLOAD_ATTEMPTS = 60
     private const val TRANSFER_RETRY_DELAY_MS = 1_500L
     private const val TRANSFER_BUFFER_BYTES = 32 * 1024
     private const val STALL_CHECK_INTERVAL_MS = 10_000L
     private const val STALL_MIN_BYTES_PER_WINDOW = 64L * 1024L
-    private const val STALL_CHECK_MAX_ATTEMPTS = 2
+    private const val STALL_CHECK_MAX_PROBES = 2
+    private const val RESUME_PROGRESS_RESET_BYTES = 16L * 1024L
     internal const val MAX_BACKUP_RESPONSE_BYTES = 100L * 1024L * 1024L
     private const val MAX_PROPFIND_RESPONSE_BYTES = 16L * 1024L * 1024L
     private const val PROPFIND_ALLPROP_XML =
@@ -523,6 +525,8 @@ object WebDAVClient {
         }
     }
 
+    private class LowSpeedStallException(message: String) : SocketTimeoutException(message)
+
     fun restoreBackupOrThrow(
         url: String,
         user: String,
@@ -538,14 +542,17 @@ object WebDAVClient {
         val fileUrl = backupFileUrl(cleanUrl, filename)
         val output = ByteArrayOutputStream(64 * 1024)
         var totalRead = 0L
-        var attempt = 0
+        var consecutiveNoProgressErrors = 0
+        var stallProbeCount = 0
+        var totalAttempts = 0
         var lastError: IOException? = null
         onProgress?.invoke(0L)
 
-        while (attempt < MAX_TRANSFER_RETRIES) {
+        while (consecutiveNoProgressErrors < MAX_TRANSFER_RETRIES && totalAttempts < MAX_TOTAL_DOWNLOAD_ATTEMPTS) {
             if (cancelEpoch.get() != epoch || isCancelled()) {
                 throw TransferCancelledException()
             }
+            totalAttempts += 1
             val startAt = totalRead
             val requestBuilder = Request.Builder()
                 .url(fileUrl)
@@ -601,10 +608,10 @@ object WebDAVClient {
                             windowBytes += read
                             onProgress?.invoke(totalRead)
                             val now = System.currentTimeMillis()
-                            if (attempt < STALL_CHECK_MAX_ATTEMPTS && now - windowStartMs >= STALL_CHECK_INTERVAL_MS) {
+                            if (stallProbeCount < STALL_CHECK_MAX_PROBES && now - windowStartMs >= STALL_CHECK_INTERVAL_MS) {
                                 if (windowBytes < STALL_MIN_BYTES_PER_WINDOW) {
                                     logSync("download: stall bytes=$windowBytes elapsedMs=${now - windowStartMs}", warn = true)
-                                    throw SocketTimeoutException("网络下载速度过慢，正在切换连接重试")
+                                    throw LowSpeedStallException("网络下载速度过慢，正在切换连接重试")
                                 }
                                 windowStartMs = now
                                 windowBytes = 0L
@@ -620,20 +627,41 @@ object WebDAVClient {
                     throw TransferCancelledException()
                 }
                 lastError = e
-                attempt += 1
+                val advancedBytes = totalRead - startAt
+                val isStallProbe = e is LowSpeedStallException
+                if (isStallProbe) {
+                    stallProbeCount += 1
+                } else if (advancedBytes >= RESUME_PROGRESS_RESET_BYTES) {
+                    // 断点续传本段已有明显字节推进，重置连续无进展计数，避免弱网分段下载被提前中止
+                    consecutiveNoProgressErrors = 0
+                } else {
+                    consecutiveNoProgressErrors += 1
+                }
                 transferPool.evictAll()
                 AdaptiveDualStackDns.flipPreference()
-                logSync("download: err attempt=$attempt bytes=$totalRead ipv6First=${AdaptiveDualStackDns.preferIpv6} msg=${e.javaClass.simpleName}:${e.message}", warn = true)
-                if (attempt >= MAX_TRANSFER_RETRIES || !isRetriableTransferError(e)) {
+                logSync(
+                    "download: err total=$totalAttempts noProg=$consecutiveNoProgressErrors probes=$stallProbeCount bytes=$totalRead delta=$advancedBytes ipv6First=${AdaptiveDualStackDns.preferIpv6} msg=${e.javaClass.simpleName}:${e.message}",
+                    warn = true
+                )
+                if (!isStallProbe && (consecutiveNoProgressErrors >= MAX_TRANSFER_RETRIES || !isRetriableTransferError(e))) {
                     e.printStackTrace()
-                    throw IOException("同步文件下载失败（已重试 ${attempt} 次）: ${e.message ?: "未知网络错误"}", e)
+                    throw IOException("同步文件下载失败（已重试 ${totalAttempts} 次）: ${e.message ?: "未知网络错误"}", e)
                 }
-                sleepWithCancel(TRANSFER_RETRY_DELAY_MS * attempt, epoch, isCancelled)
+                if (totalAttempts >= MAX_TOTAL_DOWNLOAD_ATTEMPTS) {
+                    e.printStackTrace()
+                    throw IOException("同步文件下载失败（网络波动次数过多，已重试 ${totalAttempts} 次）: ${e.message ?: "未知网络错误"}", e)
+                }
+                val delayMs = if (isStallProbe || consecutiveNoProgressErrors == 0) {
+                    1_000L
+                } else {
+                    TRANSFER_RETRY_DELAY_MS * consecutiveNoProgressErrors
+                }
+                sleepWithCancel(delayMs, epoch, isCancelled)
             }
         }
 
         val error = lastError ?: IOException("未知网络错误")
-        throw IOException("同步文件下载失败（网络过慢或连接中断，已重试 $MAX_TRANSFER_RETRIES 次）: ${error.message}", error)
+        throw IOException("同步文件下载失败（网络过慢或连接中断，已重试 $totalAttempts 次）: ${error.message}", error)
     }
 
     internal fun validateContentRange(contentRangeHeader: String?, expectedStart: Long, filename: String) {
@@ -758,9 +786,15 @@ object WebDAVClient {
 
     private fun isRetriableTransferError(error: IOException): Boolean {
         if (error is TransferCancelledException) return false
-        if (error is SocketTimeoutException) return true
         val message = error.message?.lowercase(Locale.ROOT).orEmpty()
         if ("canceled" in message || "cancelled" in message) return false
+        if (error is SocketTimeoutException ||
+            error is java.io.EOFException ||
+            error is java.net.SocketException ||
+            error is javax.net.ssl.SSLException
+        ) {
+            return true
+        }
         return listOf(
             "timeout",
             "timed out",
