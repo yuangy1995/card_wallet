@@ -33,8 +33,8 @@ android {
         applicationId = "com.applist.cardwallet"
         minSdk = 23
         targetSdk = 36
-        versionCode = providers.gradleProperty("releaseVersionCode").orElse("7").get().toInt()
-        versionName = providers.gradleProperty("releaseVersionName").orElse("1.5.0").get()
+        versionCode = providers.gradleProperty("releaseVersionCode").orElse("8").get().toInt()
+        versionName = providers.gradleProperty("releaseVersionName").orElse("1.6.0").get()
     }
 
     signingConfigs {
@@ -165,4 +165,7 @@ dependencies {
 
   // ExifInterface 图片 Exif 物理方向识别
   implementation("androidx.exifinterface:exifinterface:1.3.7")
+
+  // WorkManager 离线每日卡片提醒后台任务
+  implementation("androidx.work:work-runtime-ktx:2.10.0")
 }

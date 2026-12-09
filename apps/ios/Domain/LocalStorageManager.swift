@@ -17,7 +17,6 @@ public class LocalStorageManager {
     public static func write(cards: [SharedCard]) -> Bool {
         do {
             let encoder = JSONEncoder()
-            encoder.outputFormatting = .prettyPrinted
             let jsonData = try encoder.encode(cards)
             let encryptedData = try CryptoManager.encryptLocalData(jsonData)
             let fileURL = getDocumentDirectory().appendingPathComponent(cardFileName)

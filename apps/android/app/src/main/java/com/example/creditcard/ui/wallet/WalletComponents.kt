@@ -1,5 +1,8 @@
 package com.example.creditcard.ui.wallet
 
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -13,6 +16,7 @@ import androidx.compose.material.icons.automirrored.rounded.FormatListBulleted
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -316,6 +320,54 @@ internal fun WalletCountdownRing(
                 color = color,
                 startAngle = -90f,
                 sweepAngle = 360f * progress.coerceIn(0f, 1f),
+                useCenter = false,
+                topLeft = Offset(inset, inset),
+                size = arcSize,
+                style = stroke
+            )
+        }
+        Text(
+            text = remainingSeconds.coerceAtLeast(1).toString(),
+            fontSize = 9.sp,
+            fontWeight = FontWeight.Bold,
+            color = color,
+            maxLines = 1
+        )
+    }
+}
+
+/** 每秒平滑推进的倒计时环：仅在秒数变化时插值，既避免 20Hz 整页重组，也不会阻塞测试时钟。 */
+@Composable
+internal fun WalletAnimatedCountdownRing(
+    remainingSeconds: Int,
+    totalSeconds: Int = 5,
+    color: Color,
+    size: Dp = 20.dp
+) {
+    val targetFraction = (remainingSeconds.toFloat() / totalSeconds.coerceAtLeast(1).toFloat()).coerceIn(0f, 1f)
+    val animatedProgress = animateFloatAsState(
+        targetValue = targetFraction,
+        animationSpec = tween(durationMillis = 300, easing = LinearEasing),
+        label = "countdown_arc"
+    )
+    Box(modifier = Modifier.size(size), contentAlignment = Alignment.Center) {
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val stroke = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round)
+            val inset = 1.5.dp.toPx()
+            val arcSize = Size(this.size.width - inset * 2, this.size.height - inset * 2)
+            drawArc(
+                color = color.copy(alpha = 0.24f),
+                startAngle = 0f,
+                sweepAngle = 360f,
+                useCenter = false,
+                topLeft = Offset(inset, inset),
+                size = arcSize,
+                style = stroke
+            )
+            drawArc(
+                color = color,
+                startAngle = -90f,
+                sweepAngle = 360f * animatedProgress.value.coerceIn(0f, 1f),
                 useCenter = false,
                 topLeft = Offset(inset, inset),
                 size = arcSize,

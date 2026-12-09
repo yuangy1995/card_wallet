@@ -1,5 +1,6 @@
 package com.example.creditcard.data
 
+import androidx.compose.runtime.Immutable
 import kotlinx.serialization.*
 import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.encoding.*
@@ -9,6 +10,7 @@ import java.util.UUID
 /**
  * 共享银行卡数据模型（与 Web/Mac 端 DEFAULT_CARD_DATA 100% 对齐）
  */
+@Immutable
 @Serializable(with = SharedCardSerializer::class)
 data class SharedCard(
     @Serializable(with = FlexibleStringSerializer::class)

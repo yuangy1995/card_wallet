@@ -22,9 +22,28 @@
           <el-descriptions-item v-if="isCreditCard" label="额度">{{ cardInfo.limit }}</el-descriptions-item>
           
           <!-- 卡片信息 -->
-          <el-descriptions-item label="卡号">{{ formatCardNumber(cardInfo.cardNumber) }}</el-descriptions-item>
+          <el-descriptions-item label="卡号">
+            <SecureField
+              v-if="cardInfo.cardNumber"
+              :value="String(cardInfo.cardNumber)"
+              :mask-start="0"
+              :mask-end="cardNumberMaskEnd"
+              type="cardNumber"
+              :id="`${cardInfo.id || 'detail'}-overview-number`"
+            />
+            <span v-else>-</span>
+          </el-descriptions-item>
           <el-descriptions-item label="有效期">{{ cardInfo.valid }}</el-descriptions-item>
-          <el-descriptions-item label="CVV码">{{ cardInfo.cvv }}</el-descriptions-item>
+          <el-descriptions-item label="CVV码">
+            <SecureField
+              v-if="cardInfo.cvv"
+              :value="String(cardInfo.cvv)"
+              :mask-all="true"
+              type="cvv"
+              :id="`${cardInfo.id || 'detail'}-overview-cvv`"
+            />
+            <span v-else>-</span>
+          </el-descriptions-item>
           <el-descriptions-item v-if="isCreditCard" label="账单日">{{ cardInfo.accountBillDate }}</el-descriptions-item>
           <el-descriptions-item v-if="isCreditCard" label="还款日">{{ cardInfo.dueDate }}</el-descriptions-item>
           <el-descriptions-item v-if="isCreditCard" label="年费">{{ cardInfo.annualFee }}</el-descriptions-item>
@@ -71,9 +90,28 @@
       <!-- 卡片信息标签页 -->
       <el-tab-pane label="卡片信息">
         <el-descriptions :column="2" border>
-          <el-descriptions-item label="卡号">{{ formatCardNumber(cardInfo.cardNumber) }}</el-descriptions-item>
+          <el-descriptions-item label="卡号">
+            <SecureField
+              v-if="cardInfo.cardNumber"
+              :value="String(cardInfo.cardNumber)"
+              :mask-start="0"
+              :mask-end="cardNumberMaskEnd"
+              type="cardNumber"
+              :id="`${cardInfo.id || 'detail'}-card-number`"
+            />
+            <span v-else>-</span>
+          </el-descriptions-item>
           <el-descriptions-item label="有效期">{{ cardInfo.valid }}</el-descriptions-item>
-          <el-descriptions-item label="CVV码">{{ cardInfo.cvv }}</el-descriptions-item>
+          <el-descriptions-item label="CVV码">
+            <SecureField
+              v-if="cardInfo.cvv"
+              :value="String(cardInfo.cvv)"
+              :mask-all="true"
+              type="cvv"
+              :id="`${cardInfo.id || 'detail'}-card-cvv`"
+            />
+            <span v-else>-</span>
+          </el-descriptions-item>
           <el-descriptions-item v-if="isCreditCard" label="账单日">{{ cardInfo.accountBillDate }}</el-descriptions-item>
           <el-descriptions-item v-if="isCreditCard" label="还款日">{{ cardInfo.dueDate }}</el-descriptions-item>
           <el-descriptions-item v-if="isCreditCard" label="年费">{{ cardInfo.annualFee }}</el-descriptions-item>
@@ -93,7 +131,8 @@
             <el-image
               :src="image.src"
               fit="contain"
-              :preview-src-list="normalizedCardImages.map(item => item.src)"
+              lazy
+              :preview-src-list="previewSrcList"
               preview-teleported
             />
             <div class="card-media-meta">
@@ -149,6 +188,7 @@
 
 <script>
 import { inject, watch } from 'vue'
+import SecureField from '../common/SecureField.vue'
 import WalletBrandMark from '../common/WalletBrandMark.vue'
 import { getDaysFromNow } from '../../utils/dateCalculator'
 import { useAutoLock } from '@/composables/useAutoLock'
@@ -157,7 +197,7 @@ import { resolveCardImageSrc, cardImageLabel } from '@/utils/cardImageDisplay'
 
 export default {
   name: 'CardDetailsDialog',
-  components: { WalletBrandMark },
+  components: { SecureField, WalletBrandMark },
   
   props: {
     visible: {
@@ -234,6 +274,13 @@ export default {
           }
         })
         .filter(Boolean)
+    },
+    cardNumberMaskEnd() {
+      const digits = String(this.cardInfo.cardNumber || '').replace(/\D/g, '')
+      return Math.max(4, digits.length - 4)
+    },
+    previewSrcList() {
+      return this.normalizedCardImages.map(item => item.src)
     },
     cardImagesTotalSize() {
       return this.normalizedCardImages.reduce((total, image) => total + this.dataUrlByteSize(image.src), 0)

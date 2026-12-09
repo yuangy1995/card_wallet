@@ -1,14 +1,14 @@
 <template>
-  <el-config-provider :locale="zhCn">
+  <el-config-provider :locale="elLocale">
     <WalletApp v-if="ready && unlocked" />
     <main v-else class="vault-entry">
-      <h1>卡包</h1>
-      <p v-if="!ready && !error">正在打开本地保险库…</p>
+      <h1>{{ t('卡包', 'Card Wallet') }}</h1>
+      <p v-if="!ready && !error">{{ t('正在打开本地保险库…', 'Opening local vault…') }}</p>
       <template v-if="error">
         <p role="alert">{{ error }}</p>
-        <el-button @click="boot">重试</el-button>
+        <el-button @click="boot">{{ t('重试', 'Retry') }}</el-button>
       </template>
-      <p v-else-if="ready">卡片与同步凭证使用本地密码加密。请妥善保存密码。</p>
+      <p v-else-if="ready">{{ t('卡片与同步凭证使用本地密码加密。请妥善保存密码。', 'Cards and sync credentials are encrypted with your local password. Keep it safe.') }}</p>
       <PasswordVerify v-if="ready && passwordExists" :model-value="true" @verified="openWallet" @forgot-password="resetVault" />
       <PasswordSetup v-if="ready && !passwordExists" :model-value="true" @password-set="openWallet" />
     </main>
@@ -18,14 +18,17 @@
 <script setup>
 import { ref, defineAsyncComponent, onMounted, onUnmounted, provide } from 'vue'
 import { ElMessage, ElMessageBox, ElNotification } from 'element-plus'
-import zhCn from 'element-plus/dist/locale/zh-cn.mjs'
 import { localDataStore } from './utils/indexedDbStorage'
 import { PasswordManager } from './utils/passwordManager'
 import { useTheme } from './composables/useTheme'
 import { useCalendarDay } from './composables/useCalendarDay'
+import { useLocale } from './composables/useLocale'
 const WalletApp = defineAsyncComponent(() => import('./App.vue'))
 const PasswordVerify = defineAsyncComponent(() => import('./components/security/PasswordVerify.vue'))
 const PasswordSetup = defineAsyncComponent(() => import('./components/security/PasswordSetup.vue'))
+const localeState = useLocale()
+const { elLocale, t } = localeState
+provide('locale', localeState)
 provide('theme', useTheme())
 provide('calendarDay', useCalendarDay())
 const ready = ref(false)

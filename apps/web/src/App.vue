@@ -11,17 +11,17 @@
             <!-- 表格模式/卡片模式选择器 -->
             <el-radio-group v-model="viewMode" size="small" class="view-mode-selector">
               <el-radio-button value="table">
-                <el-icon><Menu /></el-icon>表格
+                <el-icon><Menu /></el-icon>{{ t('表格', 'Table') }}
               </el-radio-button>
               <el-radio-button value="card">
-                <el-icon><CreditCard /></el-icon>卡片
+                <el-icon><CreditCard /></el-icon>{{ t('卡片', 'Cards') }}
               </el-radio-button>
             </el-radio-group>
 
             <el-radio-group v-model="cardCategoryFilter" size="small" class="view-mode-selector">
-              <el-radio-button value="all">全部 {{ categoryCounts.all }}</el-radio-button>
-              <el-radio-button value="credit">信用卡 {{ categoryCounts.credit }}</el-radio-button>
-              <el-radio-button value="debit">储蓄卡 {{ categoryCounts.debit }}</el-radio-button>
+              <el-radio-button value="all">{{ t('全部', 'All') }} {{ categoryCounts.all }}</el-radio-button>
+              <el-radio-button value="credit">{{ t('信用卡', 'Credit') }} {{ categoryCounts.credit }}</el-radio-button>
+              <el-radio-button value="debit">{{ t('储蓄卡', 'Debit') }} {{ categoryCounts.debit }}</el-radio-button>
             </el-radio-group>
 
             <div class="divider-line"></div>
@@ -35,10 +35,10 @@
                 @click="isSearchCollapsed = !isSearchCollapsed"
               >
                 <el-icon><Filter v-if="isSearchCollapsed" /><ArrowUp v-else /></el-icon>
-                {{ isSearchCollapsed ? '展开筛选' : '收起筛选' }}
+                {{ isSearchCollapsed ? t('展开筛选', 'Filters') : t('收起筛选', 'Hide') }}
               </el-button>
               <el-button type="danger" plain size="small" @click="resetSearchForm">
-                重置
+                {{ t('重置', 'Reset') }}
               </el-button>
             </el-button-group>
 
@@ -48,7 +48,7 @@
             <div class="omni-search-box">
               <el-input
                 v-model="quickSearchQuery"
-                placeholder="任意内容检索 (别名/银行/卡号/备注...)"
+                :placeholder="t('任意内容检索 (别名/银行/卡号/备注...)', 'Search bank, alias, card number, notes...')"
                 size="small"
                 clearable
                 class="omni-search-input"
@@ -91,7 +91,7 @@
               :loading="syncStatus.isSyncing"
               @click="handleImmediateSync"
             >
-              立即同步
+              {{ t('立即同步', 'Sync Now') }}
             </el-button>
             <el-button
               class="sync-history-button"
@@ -100,7 +100,7 @@
               size="small"
               @click="showSyncHistoryDialog = true"
             >
-              同步记录
+              {{ t('同步记录', 'Sync Log') }}
             </el-button>
           </div>
 
@@ -108,13 +108,13 @@
           <div class="toolbar-right">
             <el-button-group class="button-group">
               <el-button type="primary" size="small" @click="addCard">
-                <el-icon><Plus /></el-icon>新增卡片
+                <el-icon><Plus /></el-icon>{{ t('新增卡片', 'Add Card') }}
               </el-button>
               <el-button type="primary" size="small" @click="showStatistics">
-                <el-icon><TrendCharts /></el-icon>统计分析
+                <el-icon><TrendCharts /></el-icon>{{ t('统计分析', 'Stats') }}
               </el-button>
-              <el-button type="warning" size="small" @click="manualCheckAnnualFees">
-                <el-icon><Calendar /></el-icon>卡片提醒
+              <el-button type="warning" size="small" @click="manualCheckAnnualFees()">
+                <el-icon><Calendar /></el-icon>{{ t('卡片提醒', 'Reminders') }}
               </el-button>
             </el-button-group>
 
@@ -125,47 +125,56 @@
               @command="handleMoreAction"
             >
               <el-button size="small">
-                更多<el-icon class="el-icon--right"><ArrowDown /></el-icon>
+                {{ t('更多', 'More') }}<el-icon class="el-icon--right"><ArrowDown /></el-icon>
               </el-button>
               <template #dropdown>
                 <el-dropdown-menu>
                   <!-- 移动端与小屏专属收纳操作项 (常态隐藏，小屏下自动显现) -->
                   <el-dropdown-item command="statistics" class="mobile-only-menu-item">
-                    <el-icon><TrendCharts /></el-icon>统计分析
+                    <el-icon><TrendCharts /></el-icon>{{ t('统计分析', 'Statistics') }}
                   </el-dropdown-item>
                   <el-dropdown-item command="annualFeeRemind" class="mobile-only-menu-item">
-                    <el-icon><Calendar /></el-icon>卡片提醒
+                    <el-icon><Calendar /></el-icon>{{ t('卡片提醒', 'Reminders') }}
                   </el-dropdown-item>
 
                   <el-dropdown-item command="cloudSettings">
-                    <el-icon><Connection /></el-icon>云同步设置
+                    <el-icon><Connection /></el-icon>{{ t('云同步设置', 'Cloud Sync') }}
                   </el-dropdown-item>
                   <el-dropdown-item command="securitySettings">
-                    <el-icon><Lock /></el-icon>安全设置
+                    <el-icon><Lock /></el-icon>{{ t('安全设置', 'Security') }}
                   </el-dropdown-item>
                   <el-dropdown-item command="tableCustom">
-                    <el-icon><Setting /></el-icon>自定义列
+                    <el-icon><Setting /></el-icon>{{ t('自定义列', 'Columns') }}
                   </el-dropdown-item>
                   <el-dropdown-item command="systemNotification">
-                    <el-icon><Bell /></el-icon>系统通知
+                    <el-icon><Bell /></el-icon>{{ t('系统通知', 'Notifications') }}
                   </el-dropdown-item>
-                  <el-dropdown-item command="toggleStartupReminderPopup">
-                    <el-icon><Calendar /></el-icon>启动提醒弹窗：{{ startupReminderPopupEnabled ? '已开启' : '已关闭' }}
+                  <el-dropdown-item command="toggleBillReminder" divided>
+                    <el-icon><Calendar /></el-icon>{{ t('账单提醒', 'Bill Reminder') }}：{{ reminderPrefs.bill ? t('已开启', 'On') : t('已关闭', 'Off') }}
+                  </el-dropdown-item>
+                  <el-dropdown-item command="toggleAnnualReminder">
+                    <el-icon><Calendar /></el-icon>{{ t('年费提醒', 'Annual Fee Reminder') }}：{{ reminderPrefs.annual ? t('已开启', 'On') : t('已关闭', 'Off') }}
+                  </el-dropdown-item>
+                  <el-dropdown-item command="toggleExpiryReminder">
+                    <el-icon><Calendar /></el-icon>{{ t('卡片过期提醒', 'Expiry Reminder') }}：{{ reminderPrefs.expiry ? t('已开启', 'On') : t('已关闭', 'Off') }}
+                  </el-dropdown-item>
+                  <el-dropdown-item command="toggleLocale" divided>
+                    <el-icon><Setting /></el-icon>{{ t('界面语言：简体中文', 'Language: English') }}
                   </el-dropdown-item>
                   <el-dropdown-item command="dataDiagnostics">
-                    <el-icon><WarningFilled /></el-icon>数据异常检测
+                    <el-icon><WarningFilled /></el-icon>{{ t('数据异常检测', 'Data Check') }}
                   </el-dropdown-item>
                   <el-dropdown-item command="bestUsage">
-                    <el-icon><Star /></el-icon>优惠用卡
+                    <el-icon><Star /></el-icon>{{ t('优惠用卡', 'Best Card') }}
                   </el-dropdown-item>
                   <el-dropdown-item command="storageManagement">
-                    <el-icon><Wallet /></el-icon>存储管理
+                    <el-icon><Wallet /></el-icon>{{ t('存储管理', 'Storage') }}
                   </el-dropdown-item>
                   <el-dropdown-item command="help">
-                    <el-icon><QuestionFilled /></el-icon>使用帮助
+                    <el-icon><QuestionFilled /></el-icon>{{ t('使用帮助', 'Help') }}
                   </el-dropdown-item>
                   <el-dropdown-item command="clearData" divided class="danger-dropdown-item">
-                    <el-icon><Delete /></el-icon>清除所有数据
+                    <el-icon><Delete /></el-icon>{{ t('清除所有数据', 'Clear All Data') }}
                   </el-dropdown-item>
                   <el-dropdown-item v-if="isDev" command="generateTestData">
                     <el-icon><Star /></el-icon>生成测试数据
@@ -468,7 +477,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, nextTick, defineAsyncComponent, watch, onUnmounted, provide, inject } from 'vue'
+import { ref, computed, onMounted, nextTick, defineAsyncComponent, watch, onUnmounted, provide, inject, markRaw } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import {
   Delete,
@@ -524,6 +533,8 @@ import { useDebouncedRef } from '@/composables/useDebounce'
 import { useKeyboardShortcuts } from '@/composables/useKeyboardShortcuts'
 import { useTheme } from '@/composables/useTheme'
 import { useAutoLock } from '@/composables/useAutoLock'
+import { useLocale } from '@/composables/useLocale'
+import { readReminderPreferences, writeReminderPreference } from '@/utils/reminderPreferences'
 import { PasswordManager } from '@/utils/passwordManager'
 import { escapeHTML } from '@/utils/safeExport'
 import { localDataStore } from '@/utils/indexedDbStorage'
@@ -549,8 +560,9 @@ import {
   requestSystemNotificationPermission
 } from '@/utils/systemNotifications'
 
-// 主题控制
+// 主题与语言控制
 const { isDarkMode, toggleTheme } = inject('theme') || useTheme()
+const { toggleLocale, t } = inject('locale') || useLocale()
 
 const readLocalPref = (key, fallback = null) => {
   try {
@@ -572,9 +584,11 @@ const writeLocalPref = (key, value) => {
 // 状态管理
 let disposed = false
 const cardData = ref([])
-const STARTUP_REMINDER_POPUP_KEY = 'walletStartupReminderPopupV1'
-const startupReminderPopupEnabled = ref(readLocalPref(STARTUP_REMINDER_POPUP_KEY) !== 'false')
-watch(startupReminderPopupEnabled, value => writeLocalPref(STARTUP_REMINDER_POPUP_KEY, value))
+const reminderPrefs = ref(readReminderPreferences())
+const setReminderPref = (kind, enabled) => {
+  reminderPrefs.value = { ...reminderPrefs.value, [kind]: Boolean(enabled) }
+  writeReminderPreference(kind, enabled)
+}
 const onlyFavorites = ref(readLocalPref('walletOnlyFavoritesV1') === 'true')
 watch(onlyFavorites, value => writeLocalPref('walletOnlyFavoritesV1', value))
 const favoriteIDs = computed(() => new Set(cardData.value.filter(card => card?.isFavorite === true).map(card => card.id)))
@@ -599,9 +613,10 @@ const toggleFavorite = (id) => {
   return favoriteUpdateQueue
 }
 
-const disableStartupReminderPopup = () => {
-  startupReminderPopupEnabled.value = false
-  ElMessage.info('已关闭启动提醒弹窗，可在“更多”菜单中重新开启')
+const disableStartupReminderPopup = (kinds = ['annual']) => {
+  const list = Array.isArray(kinds) ? kinds : ['annual']
+  list.forEach(kind => setReminderPref(kind, false))
+  ElMessage.info('已关闭对应提醒，可在“更多”菜单中随时重新开启')
 }
 
 const syncStatus = ref({
@@ -1079,11 +1094,18 @@ const handleImmediateSync = () => {
   publishCurrentV4Snapshot()
 }
 
-const normalizeSyncedCard = (card) => ({
-  ...normalizeCardTimeFields(card, { fillLastModifyTime: true }),
-  cardCategory: normalizeCardCategory(card),
-  isFavorite: card?.isFavorite === true
-})
+const normalizeSyncedCard = (card) => {
+  const normalized = normalizeCardTimeFields(card, { fillLastModifyTime: true })
+  const rawImages = Array.isArray(normalized.cardImages)
+    ? markRaw(normalized.cardImages.map(image => (image && typeof image === 'object' ? markRaw(image) : image)))
+    : markRaw([])
+  return {
+    ...normalized,
+    cardImages: rawImages,
+    cardCategory: normalizeCardCategory(card),
+    isFavorite: card?.isFavorite === true
+  }
+}
 
 const applySyncedCards = (syncedCards) => {
   if (disposed || !localDataStore.isUnlocked) return
@@ -1171,16 +1193,16 @@ onMounted(async () => {
     hideLoading()
     if (!appIsLocked) {
       if (cardData.value && cardData.value.length > 0) {
-        if (startupReminderPopupEnabled.value) {
+        if (reminderPrefs.value.annual) {
           // 检查年费达标状态
           await checkAnnualFeeQualified()
         }
 
-        if (startupReminderPopupEnabled.value) {
-          // 自动检查年费情况
+        if (reminderPrefs.value.bill || reminderPrefs.value.annual || reminderPrefs.value.expiry) {
+          // 按三个独立提醒开关执行启动提醒检查
           await manualCheckAnnualFees({ isAuto: true })
         }
-        maybeNotifyDailyCardReminders(cardData.value)
+        maybeNotifyDailyCardReminders(cardData.value, { preferences: reminderPrefs.value })
       }
 
       // 显示迁移报告（需要在所有loading完成后）
@@ -1408,9 +1430,20 @@ const handleMoreAction = async (command) => {
     case 'systemNotification':
       await enableSystemNotifications()
       break
-    case 'toggleStartupReminderPopup':
-      startupReminderPopupEnabled.value = !startupReminderPopupEnabled.value
-      ElMessage.success(startupReminderPopupEnabled.value ? '已开启启动提醒弹窗' : '已关闭启动提醒弹窗')
+    case 'toggleBillReminder':
+      setReminderPref('bill', !reminderPrefs.value.bill)
+      ElMessage.success(reminderPrefs.value.bill ? '已开启账单提醒' : '已关闭账单提醒')
+      break
+    case 'toggleAnnualReminder':
+      setReminderPref('annual', !reminderPrefs.value.annual)
+      ElMessage.success(reminderPrefs.value.annual ? '已开启年费提醒' : '已关闭年费提醒')
+      break
+    case 'toggleExpiryReminder':
+      setReminderPref('expiry', !reminderPrefs.value.expiry)
+      ElMessage.success(reminderPrefs.value.expiry ? '已开启卡片过期提醒' : '已关闭卡片过期提醒')
+      break
+    case 'toggleLocale':
+      toggleLocale()
       break
     case 'dataDiagnostics':
       await showDataDiagnostics()
@@ -1455,18 +1488,32 @@ const showStatistics = () => {
 const manualCheckAnnualFees = async ({ isAuto = false } = {}) => {
   if (disposed || !localDataStore.isUnlocked) return
   const now = new Date()
+  const includeBill = !isAuto || reminderPrefs.value.bill
+  const includeAnnual = !isAuto || reminderPrefs.value.annual
+  const includeExpiry = !isAuto || reminderPrefs.value.expiry
+  const annualGroups = includeAnnual
+    ? getAnnualFeeReminderGroups(cardData.value, BACKUP_CONSTANTS.ANNUAL_FEE_CHECK_DAYS, now)
+    : { unqualified: [], warning: [], overdue: [] }
   const {
     unqualified: unqualifiedCards,
     warning: warningCards,
     overdue: overdueCards
-  } = getAnnualFeeReminderGroups(cardData.value, BACKUP_CONSTANTS.ANNUAL_FEE_CHECK_DAYS, now)
+  } = annualGroups
+  const billingGroups = includeBill
+    ? getBillingCycleReminderGroups(cardData.value, now)
+    : { bill: [], repayment: [] }
   const {
     bill: billReminderCards,
     repayment: repaymentReminderCards
-  } = getBillingCycleReminderGroups(cardData.value, now)
-  const expiryReminderCards = getCardExpiryReminderCards(cardData.value, now)
+  } = billingGroups
+  const expiryReminderCards = includeExpiry ? getCardExpiryReminderCards(cardData.value, now) : []
   const expiredCards = expiryReminderCards.filter(card => card.expiryStatus === CardExpiryStatus.EXPIRED)
   const soonExpiringCards = expiryReminderCards.filter(card => card.expiryStatus === CardExpiryStatus.SOON_EXPIRING)
+  const shownKinds = [
+    ...(billReminderCards.length > 0 || repaymentReminderCards.length > 0 ? ['bill'] : []),
+    ...(warningCards.length > 0 || overdueCards.length > 0 || unqualifiedCards.length > 0 ? ['annual'] : []),
+    ...(expiryReminderCards.length > 0 ? ['expiry'] : [])
+  ]
 
   if (
     billReminderCards.length > 0 ||
@@ -1599,7 +1646,7 @@ const manualCheckAnnualFees = async ({ isAuto = false } = {}) => {
       }
     } catch (action) {
       if (isAuto && action === 'cancel') {
-        disableStartupReminderPopup()
+        disableStartupReminderPopup(shownKinds)
       }
     }
   } else if (!isAuto) {
@@ -1614,7 +1661,7 @@ const manualCheckAnnualFees = async ({ isAuto = false } = {}) => {
 const enableSystemNotifications = async () => {
   const permission = await requestSystemNotificationPermission()
   if (permission === 'granted') {
-    const sent = maybeNotifyDailyCardReminders(cardData.value, { force: true })
+    const sent = maybeNotifyDailyCardReminders(cardData.value, { force: true, preferences: reminderPrefs.value })
     ElMessage.success(sent ? '系统通知已开启，并已发送本次卡片提醒' : '系统通知已开启，目前没有待提醒事项')
   } else if (permission === 'denied') {
     ElMessage.warning('系统通知权限被拒绝，请在浏览器站点设置中重新允许通知')

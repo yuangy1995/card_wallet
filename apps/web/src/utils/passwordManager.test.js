@@ -48,7 +48,8 @@ describe('password persistence and reset', () => {
   it('removes snapshots and history as well as cards before clearing the password', async () => {
     expect(await PasswordManager.clearAllAppData()).toBe(true)
     const keys = [STORAGE_KEYS.CARD_DATA, STORAGE_KEYS.SYNC_RECORDS, STORAGE_KEYS.SYNC_PENDING,
-      STORAGE_KEYS.SYNC_REVISION, STORAGE_KEYS.SYNC_LAST_SNAPSHOT, STORAGE_KEYS.SYNC_HISTORY]
+      STORAGE_KEYS.SYNC_REVISION, STORAGE_KEYS.SYNC_LAST_SNAPSHOT, STORAGE_KEYS.SYNC_HISTORY,
+      STORAGE_KEYS.SYNC_PROCESSED_SNAPSHOTS]
     expect(database.remove.mock.calls.map(([key]) => key).sort()).toEqual([...keys].sort())
     for (const key of keys) expect(storage.remove).toHaveBeenCalledWith(key)
     expect(storage.remove).toHaveBeenCalledWith(PasswordManager.PASSWORD_KEY)

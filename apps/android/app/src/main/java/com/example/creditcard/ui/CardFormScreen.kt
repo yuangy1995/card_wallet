@@ -599,7 +599,7 @@ fun CardFormScreen(
                         parsedAnnualFee, isQualified, nextAnnualFeeCollectionTime, lastTime, equity, remark,
                         cardImages
                     )
-                    SyncCoordinator.commitCardChange(context, finalCard)
+                    SyncCoordinator.commitCardChangeAsync(context, finalCard)
                     cleanupTempScanImage()
                     Toast.makeText(context, resources.getString(R.string.form_saved_toast), Toast.LENGTH_SHORT).show()
                     onBack()
@@ -1185,7 +1185,7 @@ fun CardFormScreen(
                                     it.isSharedLimit
                             }
                             .map { it.copy(limit = parsedLimit) }
-                        SyncCoordinator.commitCardChanges(context, listOf(finalCard) + updatedOtherCards)
+                        SyncCoordinator.commitCardChangesAsync(context, listOf(finalCard) + updatedOtherCards)
                         cleanupTempScanImage()
 
                         Toast.makeText(context, resources.getString(R.string.form_shared_updated_toast), Toast.LENGTH_SHORT).show()
@@ -2342,7 +2342,7 @@ fun CardMediaSection(
                         ) {
                         val decodeState by produceState<Pair<Boolean, Bitmap?>>(false to null, image.id, image.data) {
                             value = false to null
-                            val decoded = withContext(Dispatchers.Default) { CardImageCodec.decodeBitmap(image) }
+                            val decoded = withContext(Dispatchers.Default) { CardImageCodec.decodeThumbnail(image) }
                             value = true to decoded
                         }
                         val (decoded, bitmap) = decodeState

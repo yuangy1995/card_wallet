@@ -33,6 +33,21 @@ class WalletPreferencesTest {
         assertFalse(WalletPreferences(preferences).state.startupReminderPopupEnabled)
     }
 
+    @Test fun independentReminderPreferencesDefaultAndMigrateLegacyDisable() {
+        // 默认关闭账单提醒，开启年费与卡片过期提醒
+        val fresh = WalletPreferences(preferences)
+        assertEquals(ReminderPreferences(bill = false, annual = true, expiry = true), fresh.state.reminders)
+
+        // 旧版显式关闭旧弹窗开关时，兼容迁移为三项全部关闭
+        fresh.setStartupReminderPopupEnabled(false)
+        assertEquals(ReminderPreferences(bill = false, annual = false, expiry = false), WalletPreferences(preferences).state.reminders)
+
+        // 独立配置项互不干扰
+        fresh.setReminderBillEnabled(true)
+        fresh.setReminderExpiryEnabled(true)
+        assertEquals(ReminderPreferences(bill = true, annual = false, expiry = true), WalletPreferences(preferences).state.reminders)
+    }
+
     @Test fun cardChipPreferencePersistsAcrossRecreation() {
         val store = WalletPreferences(preferences)
         store.setShowCardChip(false)

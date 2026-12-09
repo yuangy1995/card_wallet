@@ -221,4 +221,25 @@ describe('webdav sync service', () => {
     expect(cardSyncLedger.isPending()).toBe(true)
   })
 
+  it('skips already processed older snapshots when a newer snapshot arrives', async () => {
+    await cardSyncLedger.initialize([{ id: 'local-card', bank: 'Local Bank', country: 'CN', cardNumber: '6224000000000000' }])
+    await cardSyncLedger.recordProcessedSnapshots(['2026-05-01---(1)[SyncV4][Web][自].json'], '2026-05-01---(1)[SyncV4][Web][自].json')
+    mocks.webdavClient.getBackupList.mockResolvedValue({
+      success: true,
+      data: [
+        { filename: '2026-06-01---(1)[SyncV4][Web][自].json', lastModified: Date.parse('2026-06-01T00:00:00.000Z') },
+        { filename: '2026-05-01---(1)[SyncV4][Web][自].json', lastModified: Date.parse('2026-05-01T00:00:00.000Z') }
+      ]
+    })
+
+    await webdavSyncService.synchronize(false)
+
+    expect(mocks.webdavClient.restoreBackup).toHaveBeenCalledTimes(1)
+    expect(mocks.webdavClient.restoreBackup).toHaveBeenCalledWith(
+      '2026-06-01---(1)[SyncV4][Web][自].json',
+      expect.any(Function)
+    )
+    expect(mocks.decryptSyncEnvelopeV4).toHaveBeenCalledTimes(1)
+  })
+
 })

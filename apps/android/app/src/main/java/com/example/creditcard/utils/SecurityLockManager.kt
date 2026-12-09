@@ -20,7 +20,8 @@ data class SecurityLockState(
     val enabled: Boolean = false,
     val locked: Boolean = false,
     val biometricEnabled: Boolean = false,
-    val failedAttempts: Int = 0
+    val failedAttempts: Int = 0,
+    val autoLockTimeoutMs: Long = SecurityLockManager.DEFAULT_AUTO_LOCK_TIMEOUT_MS
 )
 
 data class SecurityVerificationResult(
@@ -39,12 +40,25 @@ object SecurityLockManager {
 
     private const val KEY_PIN_RECORD = "app_security_pin_v2"
     private const val KEY_PIN_VERSION = "app_security_pin_version"
+    private const val KEY_AUTO_LOCK_TIMEOUT_MS = "auto_lock_timeout_ms"
     private val pinOperations = Mutex()
     private val stateGuard = Any()
     private val securityEpoch = AtomicLong(0)
-    private const val AUTO_LOCK_TIMEOUT_MS = 5 * 60 * 1000L
+    const val DEFAULT_AUTO_LOCK_TIMEOUT_MS = 5 * 60 * 1000L
+    val ALLOWED_TIMEOUTS_MS = listOf(1 * 60 * 1000L, 5 * 60 * 1000L, 15 * 60 * 1000L, 30 * 60 * 1000L)
     private const val TEMP_LOCKOUT_MS = 60 * 1000L
     private const val MAX_FAILED_ATTEMPTS = 5
+
+    fun getAutoLockTimeoutMs(context: Context): Long {
+        val raw = prefs(context).getLong(KEY_AUTO_LOCK_TIMEOUT_MS, DEFAULT_AUTO_LOCK_TIMEOUT_MS)
+        return if (raw in ALLOWED_TIMEOUTS_MS) raw else DEFAULT_AUTO_LOCK_TIMEOUT_MS
+    }
+
+    fun setAutoLockTimeoutMs(context: Context, timeoutMs: Long) = synchronized(stateGuard) {
+        val normalized = if (timeoutMs in ALLOWED_TIMEOUTS_MS) timeoutMs else DEFAULT_AUTO_LOCK_TIMEOUT_MS
+        prefs(context).edit().putLong(KEY_AUTO_LOCK_TIMEOUT_MS, normalized).apply()
+        publishState(context)
+    }
 
     private val _state = MutableStateFlow(SecurityLockState())
     val state: StateFlow<SecurityLockState> = _state.asStateFlow()
@@ -69,7 +83,8 @@ object SecurityLockManager {
 
         val now = System.currentTimeMillis()
         val lastActivity = prefs.getLong(KEY_LAST_ACTIVITY, 0L)
-        val shouldAutoLock = lastActivity <= 0L || now - lastActivity > AUTO_LOCK_TIMEOUT_MS
+        val timeoutMs = getAutoLockTimeoutMs(context)
+        val shouldAutoLock = lastActivity <= 0L || now - lastActivity > timeoutMs
         val shouldLock = prefs.getBoolean(KEY_IS_LOCKED, false) || shouldAutoLock
         if (shouldLock) {
             securityEpoch.incrementAndGet()
@@ -143,7 +158,7 @@ object SecurityLockManager {
         if (!hasPassword(context)) return false
         if (_state.value.locked || preferences.getBoolean(KEY_IS_LOCKED, false)) return true
         val lastActivity = preferences.getLong(KEY_LAST_ACTIVITY, 0L)
-        return lastActivity <= 0L || System.currentTimeMillis() - lastActivity > AUTO_LOCK_TIMEOUT_MS
+        return lastActivity <= 0L || System.currentTimeMillis() - lastActivity > getAutoLockTimeoutMs(context)
     }
 
     suspend fun verifyPassword(context: Context, password: String): SecurityVerificationResult =
@@ -276,6 +291,8 @@ object SecurityLockManager {
     fun lock(context: Context) {
         // Invalidate before waiting for a short preference commit, not after a late unlock.
         securityEpoch.incrementAndGet()
+        AndroidLocalDataCipher.clearCachedKeys()
+        CardImageCodec.clearCache()
         synchronized(stateGuard) {
             if (hasPassword(context)) {
                 prefs(context).edit().putBoolean(KEY_IS_LOCKED, true).apply()
@@ -301,7 +318,8 @@ object SecurityLockManager {
             enabled = enabled,
             locked = enabled && prefs.getBoolean(KEY_IS_LOCKED, false),
             biometricEnabled = enabled && prefs.getBoolean(KEY_BIOMETRIC_ENABLED, false),
-            failedAttempts = prefs.getInt(KEY_FAILED_ATTEMPTS, 0)
+            failedAttempts = prefs.getInt(KEY_FAILED_ATTEMPTS, 0),
+            autoLockTimeoutMs = getAutoLockTimeoutMs(context)
         )
     }
 

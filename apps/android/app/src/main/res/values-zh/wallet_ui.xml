@@ -170,7 +170,7 @@
   <string name="security_unlock_action">解锁</string>
   <string name="security_unlock_success">解锁成功</string>
 
-  <!-- 启动提醒弹窗 -->
+  <!-- 启动提醒弹窗与三项独立提醒开关 -->
   <string name="wallet_startup_reminder_popup_title">启动提醒弹窗</string>
   <string name="wallet_startup_reminder_popup_desc">打开卡包时，若有待关注事项则弹窗提醒</string>
   <string name="wallet_startup_reminder_dialog_title">有需要留意的卡片</string>
@@ -178,6 +178,37 @@
   <string name="wallet_startup_reminder_dont_show_again">以后不再弹出</string>
   <string name="wallet_startup_reminder_later">稍后查看</string>
   <string name="wallet_startup_reminder_view">查看提醒</string>
+  <string name="wallet_reminders_section_title">卡片提醒</string>
+  <string name="wallet_reminder_bill_title">账单提醒</string>
+  <string name="wallet_reminder_bill_desc">在账单日与还款日前通过弹窗及通知提醒</string>
+  <string name="wallet_reminder_annual_title">年费提醒</string>
+  <string name="wallet_reminder_annual_desc">在年费考核到期前提醒确认达标情况</string>
+  <string name="wallet_reminder_expiry_title">卡片过期提醒</string>
+  <string name="wallet_reminder_expiry_desc">卡片临近或已过有效期时提醒联系换卡</string>
+  <string name="wallet_reminders_summary_all">全部开启</string>
+  <string name="wallet_reminders_summary_none">已关闭</string>
+  <string name="wallet_reminders_summary_count">已开 %1$d/3</string>
+
+  <!-- 自动锁定时间与忘记密码本地重置 -->
+  <string name="security_auto_lock_section">自动锁定时间</string>
+  <string name="security_auto_lock_desc">切后台或闲置超过设定时间后自动锁定保护卡片</string>
+  <string name="security_auto_lock_1m">1 分钟</string>
+  <string name="security_auto_lock_5m">5 分钟</string>
+  <string name="security_auto_lock_15m">15 分钟</string>
+  <string name="security_auto_lock_30m">30 分钟</string>
+  <string name="security_forgot_pin_button">忘记密码？重置本机数据</string>
+  <string name="security_forgot_step1_title">忘记锁屏密码？</string>
+  <string name="security_forgot_step1_body">忘记密码无法直接找回。你可以清空本机保存的卡片数据与同步配置后重新开始；已备份到 WebDAV 云端的数据不会被删除。</string>
+  <string name="security_forgot_step1_confirm">继续重置</string>
+  <string name="security_forgot_step2_title">确认清空本机数据</string>
+  <string name="security_forgot_step2_body">此操作会立即清除本机全部卡片和锁屏密码且不可撤销。如果之前开启过云端同步，重置后重新配置即可恢复。</string>
+  <string name="security_forgot_step2_confirm">确认清空并重置</string>
+  <string name="security_forgot_reset_done">本机数据与锁屏密码已重置</string>
+
+  <!-- 剪贴板复制与 60 秒自动清除 -->
+  <string name="wallet_detail_cvv_copied">安全码已复制（60 秒后自动清除）</string>
+  <string name="wallet_detail_copied_auto_clear">卡号已复制（60 秒后自动清除）</string>
+  <string name="wallet_detail_cvv_copy_cd">复制安全码</string>
 
   <!-- Language switcher -->
   <string name="wallet_language_title">语言</string>

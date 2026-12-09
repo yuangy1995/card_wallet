@@ -188,7 +188,10 @@ struct CardDetailView: View {
 enum SensitivePasteboard {
     private static let transientType = NSPasteboard.PasteboardType("org.nspasteboard.TransientType")
     private static let concealedType = NSPasteboard.PasteboardType("org.nspasteboard.ConcealedType")
+    private static let clearDelaySeconds: TimeInterval = 60
+    @MainActor private static var clearWorkItem: DispatchWorkItem?
 
+    @MainActor
     static func copy(_ value: String) {
         let pasteboard = NSPasteboard.general
         pasteboard.clearContents()
@@ -197,6 +200,16 @@ enum SensitivePasteboard {
         item.setData(Data(), forType: transientType)
         item.setData(Data(), forType: concealedType)
         pasteboard.writeObjects([item])
+
+        let expectedChangeCount = pasteboard.changeCount
+        clearWorkItem?.cancel()
+        let work = DispatchWorkItem {
+            if NSPasteboard.general.changeCount == expectedChangeCount {
+                NSPasteboard.general.clearContents()
+            }
+        }
+        clearWorkItem = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + clearDelaySeconds, execute: work)
     }
 }
 

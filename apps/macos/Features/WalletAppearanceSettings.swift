@@ -4,7 +4,9 @@ struct WalletAppearanceSettings: View {
     @EnvironmentObject private var appearance: WalletAppearance
     @Environment(\.walletPalette) private var palette
     @Environment(\.colorScheme) private var colorScheme
-    @AppStorage(LocalCardPreferences.startupReminderPopupKey) private var showStartupReminderPopup = true
+    @State private var billReminderEnabled = LocalCardPreferences.billReminderEnabled()
+    @State private var annualFeeReminderEnabled = LocalCardPreferences.annualFeeReminderEnabled()
+    @State private var expiryReminderEnabled = LocalCardPreferences.expiryReminderEnabled()
 
     var body: some View {
         Group {
@@ -42,9 +44,38 @@ struct WalletAppearanceSettings: View {
                 WalletSettingsToggle(title: "紧凑列表", detail: "缩小卡片行间距，在一屏内查看更多卡片。", icon: "list.bullet", isOn: $appearance.compactList)
                 Divider()
                 WalletSettingsToggle(title: "减少透明效果", detail: "使用更实的背景，让文字和内容更清晰。", icon: "square.on.square", isOn: $appearance.reduceTransparency)
-                Divider()
-                WalletSettingsToggle(title: "启动提醒弹窗", detail: "打开卡包时，若有待关注的账单、年费或有效期则弹窗提醒。", icon: "bell.badge", isOn: $showStartupReminderPopup)
             }
+            WalletFormSection(title: "卡片提醒", icon: "bell.badge") {
+                WalletSettingsToggle(title: "账单提醒", detail: "开启后在账单日与还款日前通过弹窗及系统通知提醒。", icon: "doc.text", isOn: $billReminderEnabled)
+                    .onChange(of: billReminderEnabled) { _, enabled in
+                        LocalCardPreferences.setBillReminderEnabled(enabled)
+                        NotificationCenter.default.post(name: .walletReminderPreferencesDidChange, object: nil)
+                    }
+                Divider()
+                WalletSettingsToggle(title: "年费提醒", detail: "在年费考核到期前提醒确认达标情况。", icon: "calendar.badge.exclamationmark", isOn: $annualFeeReminderEnabled)
+                    .onChange(of: annualFeeReminderEnabled) { _, enabled in
+                        LocalCardPreferences.setAnnualFeeReminderEnabled(enabled)
+                        NotificationCenter.default.post(name: .walletReminderPreferencesDidChange, object: nil)
+                    }
+                Divider()
+                WalletSettingsToggle(title: "卡片过期提醒", detail: "卡片临近或已过有效期时提醒联系换卡。", icon: "creditcard", isOn: $expiryReminderEnabled)
+                    .onChange(of: expiryReminderEnabled) { _, enabled in
+                        LocalCardPreferences.setExpiryReminderEnabled(enabled)
+                        NotificationCenter.default.post(name: .walletReminderPreferencesDidChange, object: nil)
+                    }
+            }
+        }
+        .onAppear {
+            let prefs = LocalCardPreferences.reminderPreferences()
+            billReminderEnabled = prefs.bill
+            annualFeeReminderEnabled = prefs.annual
+            expiryReminderEnabled = prefs.expiry
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .walletReminderPreferencesDidChange)) { _ in
+            let prefs = LocalCardPreferences.reminderPreferences()
+            billReminderEnabled = prefs.bill
+            annualFeeReminderEnabled = prefs.annual
+            expiryReminderEnabled = prefs.expiry
         }
     }
 

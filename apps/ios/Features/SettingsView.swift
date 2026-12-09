@@ -3,6 +3,7 @@ import LocalAuthentication
 
 struct SettingsView: View {
     @EnvironmentObject private var syncCoordinator: SyncCoordinator
+    @EnvironmentObject private var lockManager: AutoLockManager
     @State private var lockPassword = ""
     @State private var hasUnreadableLockPassword = false
     @State private var passwordInput = ""
@@ -22,8 +23,10 @@ struct SettingsView: View {
     @State private var showIconSelection = false
     @State private var currentIconName: String? = nil
     @State private var showAppearanceDialog = false
+    @State private var showSkinDialog = false
+    @State private var reminderPrefs = LocalCardPreferences.reminderPreferences()
     @AppStorage("app_appearance") private var appAppearance = "system"
-    @AppStorage(LocalCardPreferences.startupReminderPopupKey) private var showStartupReminderPopup = false
+    @AppStorage(LocalCardPreferences.walletSkinKey) private var walletSkinRaw = WalletSkin.classicBlue.rawValue
     @AppStorage("enable_face_id") private var enableFaceID = false
     @AppStorage("app_lock_enabled") private var appLockEnabled = false
     @AppStorage("enable_webdav_sync") private var enableWebDAVSync = false
@@ -88,7 +91,17 @@ struct SettingsView: View {
                 Button("跟随系统") { appAppearance = "system" }
                 Button("取消", role: .cancel) {}
             }
+            .confirmationDialog("选择主题配色", isPresented: $showSkinDialog, titleVisibility: .visible) {
+                ForEach(WalletSkin.allCases) { skin in
+                    Button(skin.displayName) { walletSkinRaw = skin.rawValue }
+                }
+                Button("取消", role: .cancel) {}
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .walletReminderPreferencesDidChange)) { _ in
+                reminderPrefs = LocalCardPreferences.reminderPreferences()
+            }
             .onAppear {
+                reminderPrefs = LocalCardPreferences.reminderPreferences()
                 checkBiometric()
                 refreshStoredConfigState()
                 syncCoordinator.refreshWebDAVConfigurationState()
@@ -279,6 +292,15 @@ struct SettingsView: View {
                     }
                 }
 
+                Picker(selection: $lockManager.autoLockTimeout) {
+                    Text("1 分钟").tag(TimeInterval(60))
+                    Text("5 分钟").tag(TimeInterval(300))
+                    Text("15 分钟").tag(TimeInterval(900))
+                    Text("30 分钟").tag(TimeInterval(1800))
+                } label: {
+                    Label("自动锁定时间", systemImage: "timer")
+                }
+
                 Button {
                     passwordInput = ""
                     passwordStep = .enter
@@ -307,6 +329,28 @@ struct SettingsView: View {
                     Text(appearanceText)
                         .font(.system(.body))
                         .foregroundColor(.secondary)
+                    Image(systemName: "chevron.right")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(.tertiary)
+                }
+            }
+            .buttonStyle(.plain)
+
+            Button {
+                showSkinDialog = true
+            } label: {
+                HStack {
+                    Label("主题配色", systemImage: "swatchpalette.fill")
+                        .foregroundStyle(.primary)
+                    Spacer()
+                    HStack(spacing: 6) {
+                        Circle()
+                            .fill(LocalCardPreferences.currentSkin(rawValue: walletSkinRaw).accentColor)
+                            .frame(width: 10, height: 10)
+                        Text(LocalCardPreferences.currentSkin(rawValue: walletSkinRaw).displayName)
+                            .font(.system(.body))
+                            .foregroundColor(.secondary)
+                    }
                     Image(systemName: "chevron.right")
                         .font(.footnote.weight(.semibold))
                         .foregroundStyle(.tertiary)
@@ -364,13 +408,45 @@ struct SettingsView: View {
     // MARK: - 提醒设置
     private var reminderSection: some View {
         Section {
-            Toggle(isOn: $showStartupReminderPopup) {
-                Label("启动提醒弹窗", systemImage: "bell.badge.fill")
+            Toggle(
+                isOn: Binding(
+                    get: { reminderPrefs.bill },
+                    set: { enabled in
+                        reminderPrefs.bill = enabled
+                        LocalCardPreferences.setReminderBillEnabled(enabled)
+                    }
+                )
+            ) {
+                Label("账单提醒", systemImage: "calendar.badge.clock")
+            }
+
+            Toggle(
+                isOn: Binding(
+                    get: { reminderPrefs.annual },
+                    set: { enabled in
+                        reminderPrefs.annual = enabled
+                        LocalCardPreferences.setReminderAnnualEnabled(enabled)
+                    }
+                )
+            ) {
+                Label("年费提醒", systemImage: "dollarsign.circle.fill")
+            }
+
+            Toggle(
+                isOn: Binding(
+                    get: { reminderPrefs.expiry },
+                    set: { enabled in
+                        reminderPrefs.expiry = enabled
+                        LocalCardPreferences.setReminderExpiryEnabled(enabled)
+                    }
+                )
+            ) {
+                Label("卡片过期提醒", systemImage: "calendar.badge.exclamationmark")
             }
         } header: {
-            Label("提醒", systemImage: "bell.fill")
+            Label("卡片提醒", systemImage: "bell.fill")
         } footer: {
-            Text("打开卡包时，若有待关注的账单、年费或有效期则弹窗提醒。")
+            Text("三项提醒独立控制启动弹窗、首页提示和系统通知。默认关闭账单提醒，开启年费与卡片过期提醒。")
         }
     }
 

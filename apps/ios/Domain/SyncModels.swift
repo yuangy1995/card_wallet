@@ -6,20 +6,31 @@ public enum CardSyncState: String, Codable, Hashable, Sendable {
 }
 
 public enum SyncTimestamp {
+    private static let formatterLock = NSLock()
+    private nonisolated(unsafe) static let fractionalFormatter: ISO8601DateFormatter = {
+        let formatter = ISO8601DateFormatter()
+        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        return formatter
+    }()
+    private nonisolated(unsafe) static let standardFormatter: ISO8601DateFormatter = {
+        let formatter = ISO8601DateFormatter()
+        formatter.formatOptions = [.withInternetDateTime]
+        return formatter
+    }()
+
     public static func now() -> String { string(from: Date()) }
 
     public static func string(from date: Date) -> String {
-        let formatter = ISO8601DateFormatter()
-        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        return formatter.string(from: date)
+        formatterLock.lock()
+        defer { formatterLock.unlock() }
+        return fractionalFormatter.string(from: date)
     }
 
     public static func date(from value: String) -> Date? {
-        let formatter = ISO8601DateFormatter()
-        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        if let parsed = formatter.date(from: value) { return parsed }
-        formatter.formatOptions = [.withInternetDateTime]
-        if let parsed = formatter.date(from: value) { return parsed }
+        formatterLock.lock()
+        let parsed = fractionalFormatter.date(from: value) ?? standardFormatter.date(from: value)
+        formatterLock.unlock()
+        if let parsed { return parsed }
         return DataMigrationManager.parseLastModifyTime(value)
     }
 
@@ -187,14 +198,18 @@ public enum CardSyncMergeEngine {
 }
 
 public struct SyncLedger: Codable, Sendable {
+    public static let maxProcessedSnapshotFilenames = 30
+
     public var records: [CardSyncRecord]
     public var processedWebDAVSnapshotIDs: Set<String>
+    public var processedWebDAVSnapshotFilenames: [String]
     public var lastWebDAVSnapshotFilename: String?
     public var pendingWebDAVUpload: Bool
 
     private enum CodingKeys: String, CodingKey {
         case records
         case processedWebDAVSnapshotIDs
+        case processedWebDAVSnapshotFilenames
         case lastWebDAVSnapshotFilename
         case pendingWebDAVUpload
     }
@@ -202,11 +217,16 @@ public struct SyncLedger: Codable, Sendable {
     public init(
         records: [CardSyncRecord] = [],
         processedWebDAVSnapshotIDs: Set<String> = [],
+        processedWebDAVSnapshotFilenames: [String] = [],
         lastWebDAVSnapshotFilename: String? = nil,
         pendingWebDAVUpload: Bool = false
     ) {
         self.records = CardSyncMergeEngine.merge([records])
         self.processedWebDAVSnapshotIDs = processedWebDAVSnapshotIDs
+        self.processedWebDAVSnapshotFilenames = Self.normalizedFilenames(
+            processedWebDAVSnapshotFilenames,
+            including: lastWebDAVSnapshotFilename
+        )
         self.lastWebDAVSnapshotFilename = lastWebDAVSnapshotFilename
         self.pendingWebDAVUpload = pendingWebDAVUpload
     }
@@ -216,7 +236,10 @@ public struct SyncLedger: Codable, Sendable {
         let records = try container.decodeIfPresent([CardSyncRecord].self, forKey: .records) ?? []
         self.records = CardSyncMergeEngine.merge([records])
         self.processedWebDAVSnapshotIDs = try container.decodeIfPresent(Set<String>.self, forKey: .processedWebDAVSnapshotIDs) ?? []
-        self.lastWebDAVSnapshotFilename = try container.decodeIfPresent(String.self, forKey: .lastWebDAVSnapshotFilename)
+        let lastFilename = try container.decodeIfPresent(String.self, forKey: .lastWebDAVSnapshotFilename)
+        let filenames = try container.decodeIfPresent([String].self, forKey: .processedWebDAVSnapshotFilenames) ?? []
+        self.processedWebDAVSnapshotFilenames = Self.normalizedFilenames(filenames, including: lastFilename)
+        self.lastWebDAVSnapshotFilename = lastFilename
         self.pendingWebDAVUpload = try container.decodeIfPresent(Bool.self, forKey: .pendingWebDAVUpload) ?? false
     }
 
@@ -224,7 +247,34 @@ public struct SyncLedger: Codable, Sendable {
         var container = encoder.container(keyedBy: CodingKeys.self)
         try container.encode(records, forKey: .records)
         try container.encode(processedWebDAVSnapshotIDs, forKey: .processedWebDAVSnapshotIDs)
+        try container.encode(processedWebDAVSnapshotFilenames, forKey: .processedWebDAVSnapshotFilenames)
         try container.encodeIfPresent(lastWebDAVSnapshotFilename, forKey: .lastWebDAVSnapshotFilename)
         try container.encode(pendingWebDAVUpload, forKey: .pendingWebDAVUpload)
+    }
+
+    public mutating func rememberProcessedSnapshotFilenames(_ filenames: [String]) {
+        var merged = processedWebDAVSnapshotFilenames
+        for name in filenames where !name.isEmpty {
+            merged.removeAll { $0 == name }
+            merged.append(name)
+        }
+        if merged.count > Self.maxProcessedSnapshotFilenames {
+            merged = Array(merged.suffix(Self.maxProcessedSnapshotFilenames))
+        }
+        processedWebDAVSnapshotFilenames = merged
+    }
+
+    private static func normalizedFilenames(_ filenames: [String], including lastFilename: String?) -> [String] {
+        var result: [String] = []
+        for name in filenames where !name.isEmpty {
+            if !result.contains(name) { result.append(name) }
+        }
+        if let lastFilename, !lastFilename.isEmpty, !result.contains(lastFilename) {
+            result.append(lastFilename)
+        }
+        if result.count > maxProcessedSnapshotFilenames {
+            result = Array(result.suffix(maxProcessedSnapshotFilenames))
+        }
+        return result
     }
 }

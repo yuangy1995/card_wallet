@@ -13,7 +13,12 @@ export const toBase64 = bytes => {
   for (let i = 0; i < bytes.length; i += 32768) text += String.fromCharCode(...bytes.subarray(i, i + 32768))
   return btoa(text)
 }
-export const fromBase64 = text => Uint8Array.from(atob(text), char => char.charCodeAt(0))
+export const fromBase64 = text => {
+  const binary = atob(text)
+  const bytes = new Uint8Array(binary.length)
+  for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i)
+  return bytes
+}
 export const importVaultKey = bytes => subtle().importKey('raw', bytes, 'AES-GCM', false, ['encrypt', 'decrypt'])
 async function passwordKey(password, salt) {
   const bytes = encoder.encode(password)
@@ -27,7 +32,20 @@ export async function sealBytes(bytes, key, purpose) {
   const encrypted = await subtle().encrypt({ name: 'AES-GCM', iv, additionalData: encoder.encode(purpose), tagLength: 128 }, key, bytes)
   return { format: 'card-wallet-sealed-v1', iv: toBase64(iv), ciphertext: toBase64(new Uint8Array(encrypted)) }
 }
+// IndexedDB 行数据直接保存二进制 Uint8Array，免去 Base64 膨胀与主线程编解码开销。
+export async function sealBytesBinary(bytes, key, purpose) {
+  const iv = randomBytes(12)
+  const encrypted = await subtle().encrypt({ name: 'AES-GCM', iv, additionalData: encoder.encode(purpose), tagLength: 128 }, key, bytes)
+  return { format: 'card-wallet-sealed-v2', iv, ciphertext: new Uint8Array(encrypted) }
+}
+export const isSealedRecord = value => value?.format === 'card-wallet-sealed-v1' || value?.format === 'card-wallet-sealed-v2'
 export async function openBytes(value, key, purpose) {
+  if (value?.format === 'card-wallet-sealed-v2') {
+    const iv = value.iv instanceof Uint8Array ? value.iv : new Uint8Array(value.iv || [])
+    const ciphertext = value.ciphertext instanceof Uint8Array ? value.ciphertext : new Uint8Array(value.ciphertext || [])
+    if (iv.length !== 12 || ciphertext.length < 16) throw new Error('本地加密数据校验失败。')
+    return new Uint8Array(await subtle().decrypt({ name: 'AES-GCM', iv, additionalData: encoder.encode(purpose), tagLength: 128 }, key, ciphertext))
+  }
   if (value?.format !== 'card-wallet-sealed-v1') throw new Error('本地加密数据格式无效，未修改原数据。')
   const iv = fromBase64(value.iv)
   if (iv.length !== 12) throw new Error('本地加密数据校验失败。')
@@ -35,7 +53,7 @@ export async function openBytes(value, key, purpose) {
 }
 export async function sealValue(value, key, vaultId, storageKey) {
   const bytes = encoder.encode(JSON.stringify(value))
-  try { return await sealBytes(bytes, key, `wallet:${vaultId}:row:${storageKey}`) }
+  try { return await sealBytesBinary(bytes, key, `wallet:${vaultId}:row:${storageKey}`) }
   finally { bytes.fill(0) }
 }
 export async function openValue(value, key, vaultId, storageKey) {

@@ -46,6 +46,26 @@
 
       <div v-if="hasPassword" class="platform-unlock-section">
         <div class="platform-unlock-copy">
+          <div class="platform-unlock-title">闲置自动锁定</div>
+          <div class="platform-unlock-desc">
+            超过设定时间未操作后自动锁屏，保护本机卡片与同步凭证。
+          </div>
+        </div>
+        <el-select
+          v-model="autoLockTimeout"
+          size="small"
+          style="width: 112px; flex-shrink: 0"
+          @change="handleAutoLockTimeoutChange"
+        >
+          <el-option :value="60000" label="1 分钟" />
+          <el-option :value="300000" label="5 分钟" />
+          <el-option :value="900000" label="15 分钟" />
+          <el-option :value="1800000" label="30 分钟" />
+        </el-select>
+      </div>
+
+      <div v-if="hasPassword" class="platform-unlock-section">
+        <div class="platform-unlock-copy">
           <div class="platform-unlock-title">系统解锁</div>
           <div class="platform-unlock-desc">
             兼容的设备可使用指纹、人脸、PIN 或 Windows Hello 解锁。设备不支持安全密钥派生时，请继续使用密码。此设置仅在本机生效。
@@ -107,6 +127,13 @@ const loading = ref(false)
 const platformUnlockAvailable = ref(false)
 const platformUnlockEnabled = ref(false)
 const platformUnlockBusy = ref(false)
+const autoLockTimeout = ref(PasswordManager.getAutoLockTimeout())
+
+const handleAutoLockTimeoutChange = (value) => {
+  autoLockTimeout.value = PasswordManager.setAutoLockTimeout(value)
+  resetLockTimer()
+  ElMessage.success({ message: '已更新闲置自动锁定时间', zIndex: 200010 })
+}
 
 const form = reactive({
   currentPassword: '',
@@ -261,6 +288,7 @@ const handleSetPassword = async () => {
 
 watch(visible, (opened) => {
   if (opened) {
+    autoLockTimeout.value = PasswordManager.getAutoLockTimeout()
     refreshPlatformUnlockState()
   }
 })

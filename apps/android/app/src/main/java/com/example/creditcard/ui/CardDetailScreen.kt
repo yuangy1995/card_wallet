@@ -141,35 +141,24 @@ fun CardDetailScreen(
 
     Box(modifier = Modifier.fillMaxSize()) {
 
-    // 敏感信息防窥状态控制
+    // 敏感信息防窥状态控制（1Hz 秒数更新 + 独立绘制层插值，减少 20 倍重组）
     var isNumberVisible by remember { mutableStateOf(false) }
     var isCvvVisible by remember { mutableStateOf(false) }
-    var countdownProgress by remember { mutableStateOf(1f) }
     var remainingSeconds by remember { mutableIntStateOf(5) }
     val issuerLogo = remember(card.bank, card.country) { WalletLogoCatalog.match(card.bank, card.country) }
     val cardNetwork = remember(card.cardNumber, card.level) { WalletNetwork.fromCard(card.cardNumber, card.level) }
     val hasCvv = card.cvv.isNotBlank()
     val cvvEmptyMessage = stringResource(R.string.wallet_detail_cvv_empty)
 
-    // 5 秒平滑自动重新遮罩定时器
+    // 5 秒自动重新遮罩定时器（仅每秒刷新数字一次）
     LaunchedEffect(isNumberVisible, isCvvVisible) {
         if (isNumberVisible || isCvvVisible) {
-            val totalMs = 5000L
-            val stepMs = 50L
-            var elapsed = 0L
-            countdownProgress = 1f
-            remainingSeconds = 5
-
-            while (elapsed < totalMs) {
-                delay(stepMs)
-                elapsed += stepMs
-                val remain = (totalMs - elapsed).coerceAtLeast(0L)
-                countdownProgress = remain.toFloat() / totalMs.toFloat()
-                remainingSeconds = ((remain + 999L) / 1000L).toInt().coerceIn(1, 5)
+            for (sec in 5 downTo 1) {
+                remainingSeconds = sec
+                delay(1000L)
             }
             isNumberVisible = false
             isCvvVisible = false
-            countdownProgress = 1f
             remainingSeconds = 5
         }
     }
@@ -248,7 +237,7 @@ fun CardDetailScreen(
                 card = card,
                 favorite = card.isFavorite,
                 onFavoriteClick = {
-                    SyncCoordinator.commitCardChanges(
+                    SyncCoordinator.commitCardChangesAsync(
                         context,
                         listOf(card.copy(isFavorite = !card.isFavorite, lastModifyTime = System.currentTimeMillis()))
                     )
@@ -271,7 +260,7 @@ fun CardDetailScreen(
                     modifier = Modifier.weight(1f),
                     icon = { tint ->
                         if (isNumberVisible) {
-                            WalletCountdownRing(progress = countdownProgress, remainingSeconds = remainingSeconds, color = tint)
+                            WalletAnimatedCountdownRing(remainingSeconds = remainingSeconds, color = tint)
                         } else {
                             Icon(Icons.Outlined.Visibility, contentDescription = null, modifier = Modifier.size(19.dp), tint = tint)
                         }
@@ -294,7 +283,7 @@ fun CardDetailScreen(
                     modifier = Modifier.weight(1f),
                     icon = { tint ->
                         if (isCvvVisible) {
-                            WalletCountdownRing(progress = countdownProgress, remainingSeconds = remainingSeconds, color = tint)
+                            WalletAnimatedCountdownRing(remainingSeconds = remainingSeconds, color = tint)
                         } else {
                             Icon(Icons.Outlined.Shield, contentDescription = null, modifier = Modifier.size(19.dp), tint = tint)
                         }
@@ -400,7 +389,7 @@ fun CardDetailScreen(
                             .testTag("wallet_detail_number"),
                         maxLines = 1,
                         softWrap = false,
-                        autoSize = TextAutoSize.StepBased(minFontSize = 11.sp, maxFontSize = 14.sp, stepSize = 0.5.sp),
+                        autoSize = TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = 14.sp, stepSize = 0.5.sp),
                         style = MaterialTheme.typography.bodyMedium.copy(
                             fontFamily = FontFamily.Monospace,
                             fontWeight = FontWeight.Medium,
@@ -411,7 +400,7 @@ fun CardDetailScreen(
                 }
                 DetailDivider(isDark = isDark)
 
-                // 有效期 / 安全码 合并单行
+                // 有效期 / 安全码 合并单行（点击安全码一键复制并 60 秒后自动清除剪贴板）
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -419,13 +408,38 @@ fun CardDetailScreen(
                 ) {
                     Text(stringResource(R.string.wallet_detail_expiry_cvv), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
                     val cvvText = if (!hasCvv) "--" else if (isCvvVisible) card.cvv else "•••"
-                    Text(
-                        text = "${displayOrDash(card.valid)}  ·  $cvvText",
-                        fontFamily = FontFamily.Monospace,
-                        fontWeight = FontWeight.Medium,
-                        fontSize = 14.sp,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Text(
+                            text = "${displayOrDash(card.valid)}  ·  ",
+                            fontFamily = FontFamily.Monospace,
+                            fontWeight = FontWeight.Medium,
+                            fontSize = 14.sp,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = cvvText,
+                            fontFamily = FontFamily.Monospace,
+                            fontWeight = FontWeight.Medium,
+                            fontSize = 14.sp,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.clickable(enabled = hasCvv) {
+                                copyCvvToClipboard(context, card.cvv)
+                            }
+                        )
+                        if (hasCvv) {
+                            Icon(
+                                imageVector = Icons.Outlined.ContentCopy,
+                                contentDescription = stringResource(R.string.wallet_detail_cvv_copy_cd),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier
+                                    .size(16.dp)
+                                    .clickable { copyCvvToClipboard(context, card.cvv) }
+                            )
+                        }
+                    }
                 }
                 DetailDivider(isDark = isDark)
 
@@ -970,7 +984,7 @@ private fun MediaThumbnail(
 ) {
     val decodeState by produceState<Pair<Boolean, android.graphics.Bitmap?>>(false to null, preview) {
         value = false to null
-        val decoded = withContext(Dispatchers.IO) { decodePreviewBitmap(preview) }
+        val decoded = withContext(Dispatchers.IO) { decodePreviewBitmap(preview, thumbnail = true) }
         value = true to decoded
     }
     val (decoded, bitmap) = decodeState
@@ -1100,15 +1114,18 @@ private fun formatDateTime(epochMillis: Long): String {
     return SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.getDefault()).format(Date(epochMillis))
 }
 
-private fun copyCardNumberToClipboard(context: android.content.Context, cardNumber: String) {
-    val cleanNumber = cardNumber.filter { it.isDigit() }
-    if (cleanNumber.isBlank()) {
-        Toast.makeText(context, context.getString(R.string.wallet_detail_copy_empty), Toast.LENGTH_SHORT).show()
-        return
-    }
+private val sensitiveClipboardHandler = android.os.Handler(android.os.Looper.getMainLooper())
+private var pendingClipboardClearRunnable: Runnable? = null
 
-    val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
-    val clip = android.content.ClipData.newPlainText(context.getString(R.string.wallet_card_number), cleanNumber).apply {
+private fun copySensitiveToClipboard(
+    context: android.content.Context,
+    label: String,
+    value: String,
+    toastMessage: String
+) {
+    val appContext = context.applicationContext
+    val clipboard = appContext.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+    val clip = android.content.ClipData.newPlainText(label, value).apply {
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
             description.extras = android.os.PersistableBundle().apply {
                 putBoolean(android.content.ClipDescription.EXTRA_IS_SENSITIVE, true)
@@ -1116,12 +1133,57 @@ private fun copyCardNumberToClipboard(context: android.content.Context, cardNumb
         }
     }
     clipboard.setPrimaryClip(clip)
-    Toast.makeText(context, context.getString(R.string.wallet_detail_copied), Toast.LENGTH_SHORT).show()
+    Toast.makeText(context, toastMessage, Toast.LENGTH_SHORT).show()
+
+    // 60 秒后仅在剪贴板内容仍为本次复制的敏感值时自动清除
+    pendingClipboardClearRunnable?.let(sensitiveClipboardHandler::removeCallbacks)
+    val clearTask = Runnable {
+        runCatching {
+            val currentText = clipboard.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.text?.toString()
+            if (currentText == value) {
+                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
+                    clipboard.clearPrimaryClip()
+                } else {
+                    clipboard.setPrimaryClip(android.content.ClipData.newPlainText("", ""))
+                }
+            }
+        }
+    }
+    pendingClipboardClearRunnable = clearTask
+    sensitiveClipboardHandler.postDelayed(clearTask, 60_000L)
 }
 
-private fun decodePreviewBitmap(preview: PreviewImage): android.graphics.Bitmap? {
+private fun copyCardNumberToClipboard(context: android.content.Context, cardNumber: String) {
+    val cleanNumber = cardNumber.filter { it.isDigit() }
+    if (cleanNumber.isBlank()) {
+        Toast.makeText(context, context.getString(R.string.wallet_detail_copy_empty), Toast.LENGTH_SHORT).show()
+        return
+    }
+    copySensitiveToClipboard(
+        context = context,
+        label = context.getString(R.string.wallet_card_number),
+        value = cleanNumber,
+        toastMessage = context.getString(R.string.wallet_detail_copied_auto_clear)
+    )
+}
+
+private fun copyCvvToClipboard(context: android.content.Context, cvv: String) {
+    val cleanCvv = cvv.trim()
+    if (cleanCvv.isBlank()) {
+        Toast.makeText(context, context.getString(R.string.wallet_detail_cvv_empty), Toast.LENGTH_SHORT).show()
+        return
+    }
+    copySensitiveToClipboard(
+        context = context,
+        label = "CVV",
+        value = cleanCvv,
+        toastMessage = context.getString(R.string.wallet_detail_cvv_copied)
+    )
+}
+
+private fun decodePreviewBitmap(preview: PreviewImage, thumbnail: Boolean = false): android.graphics.Bitmap? {
     return when (preview) {
-        is PreviewImage.Asset -> CardImageCodec.decodeBitmap(preview.asset)
+        is PreviewImage.Asset -> if (thumbnail) CardImageCodec.decodeThumbnail(preview.asset) else CardImageCodec.decodeBitmap(preview.asset)
         is PreviewImage.LocalFile -> {
             try {
                 BitmapFactory.decodeFile(preview.file.absolutePath)

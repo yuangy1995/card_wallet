@@ -6,16 +6,18 @@ struct CardDetailView: View {
     let card: SharedCard
     var onEdit: (SharedCard) -> Void
     var onDelete: (SharedCard) -> Void
+    var onToggleFavorite: ((SharedCard) -> Void)? = nil
 
     @Environment(\.dismiss) private var dismiss
     @State private var showDeleteAlert = false
     @State private var isShowingNumber = false
     @State private var isShowingCVV = false
-    @State private var remainingShowSeconds = 5.0
-    @State private var countdownTimer: Timer?
+    @State private var numberCountdownProgress: CGFloat = 1.0
+    @State private var numberHideTask: Task<Void, Never>?
     @State private var cvvHideTask: Task<Void, Never>?
     @State private var selectedPreviewImage: CardImageAsset?
     @State private var showCopiedToast = false
+    @State private var copiedToastMessage = "卡号已复制"
     @State private var copiedToastToken = UUID()
 
     private var interestFreeDays: Int {
@@ -94,12 +96,23 @@ struct CardDetailView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .navigationBarTrailing) {
-                Menu {
-                    Button { onEdit(card) } label: { Label("编辑", systemImage: "pencil") }
-                    Divider()
-                    Button(role: .destructive) { showDeleteAlert = true } label: { Label("删除", systemImage: "trash") }
-                } label: {
-                    Image(systemName: "ellipsis.circle")
+                HStack(spacing: 12) {
+                    if let onToggleFavorite {
+                        Button {
+                            onToggleFavorite(card)
+                        } label: {
+                            Image(systemName: card.isFavorite ? "star.fill" : "star")
+                                .foregroundStyle(card.isFavorite ? Color.accentColor : Color.secondary)
+                        }
+                        .accessibilityLabel(card.isFavorite ? "取消收藏" : "收藏卡片")
+                    }
+                    Menu {
+                        Button { onEdit(card) } label: { Label("编辑", systemImage: "pencil") }
+                        Divider()
+                        Button(role: .destructive) { showDeleteAlert = true } label: { Label("删除", systemImage: "trash") }
+                    } label: {
+                        Image(systemName: "ellipsis.circle")
+                    }
                 }
             }
         }
@@ -113,7 +126,7 @@ struct CardDetailView: View {
             ImagePreviewView(asset: asset)
         }
         .onDisappear {
-            countdownTimer?.invalidate(); countdownTimer = nil
+            numberHideTask?.cancel(); numberHideTask = nil
             cvvHideTask?.cancel(); cvvHideTask = nil
             isShowingNumber = false; isShowingCVV = false; selectedPreviewImage = nil
         }
@@ -150,8 +163,8 @@ struct CardDetailView: View {
                             ZStack {
                                 Circle().stroke(Color.secondary.opacity(0.3), lineWidth: 1.5).frame(width: 16, height: 16)
                                 Circle()
-                                    .trim(from: 0, to: CGFloat(remainingShowSeconds / 5.0))
-                                    .stroke(Color.blue, style: StrokeStyle(lineWidth: 1.5, lineCap: .round))
+                                    .trim(from: 0, to: numberCountdownProgress)
+                                    .stroke(Color.accentColor, style: StrokeStyle(lineWidth: 1.5, lineCap: .round))
                                     .frame(width: 16, height: 16)
                                     .rotationEffect(.degrees(-90))
                             }
@@ -161,8 +174,16 @@ struct CardDetailView: View {
                 Divider().padding(.leading, 16)
                 infoRow(label: "CVV / CVC") {
                     HStack(spacing: 8) {
-                        Text(isShowingCVV ? (card.cvv ?? "—") : "•••")
-                            .font(.system(.body, design: .monospaced))
+                        Button {
+                            copyCVV()
+                        } label: {
+                            Text(isShowingCVV ? (card.cvv ?? "—") : "•••")
+                                .font(.system(.body, design: .monospaced))
+                                .foregroundColor(.primary)
+                        }
+                        .buttonStyle(.plain)
+                        .disabled((card.cvv ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                        .accessibilityLabel("复制 CVV")
                         Button { toggleCVV() } label: {
                             Image(systemName: isShowingCVV ? "eye.slash.fill" : "eye.fill")
                                 .font(.system(size: 13))
@@ -413,7 +434,7 @@ struct CardDetailView: View {
 
     private var copiedToast: some View {
         VStack {
-            Label("卡号已复制", systemImage: "checkmark.circle.fill")
+            Label(copiedToastMessage, systemImage: "checkmark.circle.fill")
                 .font(.system(.subheadline, weight: .semibold))
                 .foregroundColor(.white)
                 .padding(.horizontal, 16)
@@ -447,21 +468,31 @@ struct CardDetailView: View {
 
     private func copyCardNumber() {
         guard !cleanCardNumber.isEmpty else { return }
+        copySensitiveText(cleanCardNumber, message: "卡号已复制（60 秒后自动清除）")
+    }
 
+    private func copyCVV() {
+        let value = (card.cvv ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !value.isEmpty else { return }
+        copySensitiveText(value, message: "CVV 已复制（60 秒后自动清除）")
+    }
+
+    private func copySensitiveText(_ value: String, message: String) {
         UIPasteboard.general.setItems(
-            [[UIPasteboard.typeAutomatic: cleanCardNumber]],
+            [[UIPasteboard.typeAutomatic: value]],
             options: [.localOnly: true, .expirationDate: Date().addingTimeInterval(60)]
         )
         UINotificationFeedbackGenerator().notificationOccurred(.success)
 
         let token = UUID()
         copiedToastToken = token
+        copiedToastMessage = message
         withAnimation(.spring(duration: 0.25, bounce: 0.2)) {
             showCopiedToast = true
         }
 
         Task { @MainActor in
-            try? await Task.sleep(for: .seconds(1.4))
+            try? await Task.sleep(for: .seconds(1.6))
             guard copiedToastToken == token else { return }
             withAnimation(.easeOut(duration: 0.2)) {
                 showCopiedToast = false
@@ -530,18 +561,18 @@ struct CardDetailView: View {
     }
 
     private func toggleNumber() {
-        countdownTimer?.invalidate()
+        numberHideTask?.cancel()
+        numberHideTask = nil
         isShowingNumber.toggle()
         if isShowingNumber {
-            remainingShowSeconds = 5.0
-            countdownTimer = Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { _ in
-                Task { @MainActor in
-                    remainingShowSeconds -= 0.1
-                    if remainingShowSeconds <= 0 {
-                        countdownTimer?.invalidate()
-                        withAnimation { isShowingNumber = false }
-                    }
-                }
+            numberCountdownProgress = 1.0
+            withAnimation(.linear(duration: 5.0)) {
+                numberCountdownProgress = 0.0
+            }
+            numberHideTask = Task { @MainActor in
+                try? await Task.sleep(for: .seconds(5))
+                guard !Task.isCancelled else { return }
+                withAnimation { isShowingNumber = false }
             }
         }
     }
@@ -627,6 +658,29 @@ enum CardImageSizing {
     }
 }
 
+/// 内存缩略图缓存（锁屏时自动清空，避免敏感卡图驻留内存）。
+final class CardImageCache: @unchecked Sendable {
+    static let shared = CardImageCache()
+    private let cache: NSCache<NSString, UIImage> = {
+        let cache = NSCache<NSString, UIImage>()
+        cache.totalCostLimit = 32 * 1024 * 1024
+        return cache
+    }()
+
+    func image(forKey key: String) -> UIImage? {
+        cache.object(forKey: key as NSString)
+    }
+
+    func setImage(_ image: UIImage, forKey key: String) {
+        let pixels = Int(image.size.width * image.size.height * image.scale * image.scale)
+        cache.setObject(image, forKey: key as NSString, cost: max(1, pixels * 4))
+    }
+
+    func suspendForLock() {
+        cache.removeAllObjects()
+    }
+}
+
 struct CachedCardThumbnailView: View {
     let asset: CardImageAsset
     let width: CGFloat
@@ -635,7 +689,7 @@ struct CachedCardThumbnailView: View {
     @State private var finished = false
 
     private var cacheKey: String {
-        "\(asset.id)-\(asset.createdAt)-\(asset.data.utf8.count)"
+        "\(asset.id)-\(asset.createdAt)-\(asset.data.utf8.count)-\(Int(width))x\(Int(height))"
     }
 
     var body: some View {
@@ -667,18 +721,23 @@ struct CachedCardThumbnailView: View {
             }
         }
         .task(id: cacheKey) {
+            let key = cacheKey
+            if let cached = CardImageCache.shared.image(forKey: key) {
+                thumbnail = cached
+                finished = true
+                return
+            }
             let encoded = asset.data
             let pixels = Int(max(width, height) * 3)
             let decoded = await Task.detached(priority: .utility) {
                 CardImageSizing.decodeThumbnail(dataString: encoded, maxPixels: pixels)
             }.value
             guard !Task.isCancelled else { return }
+            if let decoded {
+                CardImageCache.shared.setImage(decoded, forKey: key)
+            }
             thumbnail = decoded
             finished = true
-        }
-        .onDisappear {
-            thumbnail = nil
-            finished = false
         }
     }
 }
@@ -686,26 +745,84 @@ struct CachedCardThumbnailView: View {
 struct ImagePreviewView: View {
     let asset: CardImageAsset
     @Environment(\.dismiss) private var dismiss
-
-    private var uiImage: UIImage? {
-        let base64 = asset.data.components(separatedBy: "base64,").last ?? asset.data
-        guard let data = Data(base64Encoded: base64) else { return nil }
-        return UIImage(data: data)
-    }
+    @State private var uiImage: UIImage?
+    @State private var didFinishDecoding = false
+    @State private var scale: CGFloat = 1.0
+    @State private var lastScale: CGFloat = 1.0
+    @State private var offset: CGSize = .zero
+    @State private var lastOffset: CGSize = .zero
 
     var body: some View {
         NavigationStack {
             ZStack {
                 Color.black.ignoresSafeArea()
-                if let uiImage = uiImage {
+                if let uiImage {
                     Image(uiImage: uiImage)
                         .resizable()
                         .scaledToFit()
+                        .scaleEffect(scale)
+                        .offset(offset)
+                        .gesture(
+                            MagnificationGesture()
+                                .onChanged { value in
+                                    scale = min(max(lastScale * value, 1.0), 4.0)
+                                }
+                                .onEnded { _ in
+                                    if scale <= 1.02 {
+                                        withAnimation(.spring(duration: 0.25)) {
+                                            scale = 1.0
+                                            lastScale = 1.0
+                                            offset = .zero
+                                            lastOffset = .zero
+                                        }
+                                    } else {
+                                        lastScale = scale
+                                    }
+                                }
+                        )
+                        .simultaneousGesture(
+                            DragGesture()
+                                .onChanged { value in
+                                    guard scale > 1.0 else { return }
+                                    offset = CGSize(
+                                        width: lastOffset.width + value.translation.width,
+                                        height: lastOffset.height + value.translation.height
+                                    )
+                                }
+                                .onEnded { _ in
+                                    lastOffset = offset
+                                }
+                        )
+                        .onTapGesture(count: 2) {
+                            withAnimation(.spring(duration: 0.25)) {
+                                if scale > 1.0 {
+                                    scale = 1.0
+                                    lastScale = 1.0
+                                    offset = .zero
+                                    lastOffset = .zero
+                                } else {
+                                    scale = 2.2
+                                    lastScale = 2.2
+                                }
+                            }
+                        }
                         .padding()
-                } else {
+                } else if didFinishDecoding {
                     Text("无法加载图片")
                         .foregroundColor(.white)
+                } else {
+                    ProgressView()
+                        .tint(.white)
                 }
+            }
+            .task(id: asset.id) {
+                let encoded = asset.data
+                let decoded = await Task.detached(priority: .userInitiated) {
+                    CardImageSizing.decodeThumbnail(dataString: encoded, maxPixels: 2400)
+                }.value
+                guard !Task.isCancelled else { return }
+                uiImage = decoded
+                didFinishDecoding = true
             }
             .navigationTitle(asset.name.isEmpty ? "图片预览" : asset.name)
             .navigationBarTitleDisplayMode(.inline)

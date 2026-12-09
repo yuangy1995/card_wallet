@@ -117,20 +117,35 @@ public struct SyncHistoryEntry: Codable, Identifiable, Hashable, Sendable {
     }
 }
 
+/// 高频同步进度与计时单独发布，避免同步期间触发首页、设置等无关视图每秒整树重绘。
+@MainActor
+public final class SyncTelemetry: ObservableObject {
+    @Published public var syncElapsedSeconds: TimeInterval = 0
+    @Published public var syncProgress = SyncProgress()
+
+    func reset() {
+        syncElapsedSeconds = 0
+        syncProgress = SyncProgress()
+    }
+}
+
 @MainActor
 public final class SyncCoordinator: ObservableObject {
     public static let shared = SyncCoordinator()
 
+    public let telemetry = SyncTelemetry()
+
     @Published public private(set) var syncStatus: SyncStatus = .idle
     @Published public private(set) var lastSyncAt: Date?
     @Published public private(set) var cards: [SharedCard] = []
-    @Published public private(set) var syncElapsedSeconds: TimeInterval = 0
     @Published public private(set) var lastSyncDurationSeconds: TimeInterval?
     @Published public private(set) var isSynchronizing = false
-    @Published public private(set) var syncProgress = SyncProgress()
     @Published public private(set) var syncHistory: [SyncHistoryEntry] = []
     @Published public private(set) var webDAVConfigReady = false
     @Published public private(set) var needsCellularSyncConfirmation = false
+
+    public var syncElapsedSeconds: TimeInterval { telemetry.syncElapsedSeconds }
+    public var syncProgress: SyncProgress { telemetry.syncProgress }
 
     public enum LocalLoadState: Equatable { case locked, loading, ready, error }
     @Published public private(set) var localLoadState: LocalLoadState = .locked
@@ -163,6 +178,8 @@ public final class SyncCoordinator: ObservableObject {
     private var syncTimer: Timer?
     private var elapsedTimer: Timer?
     private var syncStartedAt: Date?
+    private var uploadDebounceTask: Task<Void, Never>?
+    private var lastByteProgressEmitAt: Date = .distantPast
     private var localRevision = 0
     private static let lastSyncAtKey = "webdav_last_sync_at_ms"
     private static let lastSyncDurationKey = "webdav_last_sync_duration_seconds"
@@ -400,8 +417,19 @@ public final class SyncCoordinator: ObservableObject {
         guard let candidate else { return cards }
         try await persistCandidate(candidate, token: token)
         localRevision += 1
-        if defaults.bool(forKey: "enable_webdav_sync") { enqueueSync(forceUpload: true) }
+        if defaults.bool(forKey: "enable_webdav_sync") { scheduleDebouncedUpload() }
         return cards
+    }
+
+    /// 连续编辑防抖：合并 0.8 秒内的多次修改，减少重复 PBKDF2 加密与 WebDAV 上传。
+    private func scheduleDebouncedUpload() {
+        uploadDebounceTask?.cancel()
+        let token = session
+        uploadDebounceTask = Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(800))
+            guard !Task.isCancelled, let self, self.accepts(token) else { return }
+            self.enqueueSync(forceUpload: true)
+        }
     }
 
     /// Convenience for actions with no modal success callback. Errors remain visible in sync status.
@@ -510,10 +538,13 @@ public final class SyncCoordinator: ObservableObject {
             deferredManualSync = false
             sessionTasks.values.forEach { $0.cancel() }
             sessionTasks.removeAll()
+            uploadDebounceTask?.cancel()
+            uploadDebounceTask = nil
             stopAutoSync()
             elapsedTimer?.invalidate()
             elapsedTimer = nil
             suspendClient(true)
+            CryptoManager.clearCachedLocalKey()
             // A lock is NOT a user deletion or a new ledger transaction.
             cards = []
             ledger = SyncLedger()
@@ -531,10 +562,9 @@ public final class SyncCoordinator: ObservableObject {
             cancelRequested = true
             webDAVConfigReady = false
             syncStartedAt = nil
-            syncElapsedSeconds = 0
             lastSyncAt = nil
             lastSyncDurationSeconds = nil
-            syncProgress = SyncProgress()
+            telemetry.reset()
             syncStatus = .idle
             sessionID = UUID()
         } else {
@@ -690,15 +720,29 @@ public final class SyncCoordinator: ObservableObject {
                     if leftDate != rightDate { return leftDate > rightDate }
                     return $0.filename > $1.filename
                 }
-            // 读取最近 5 份自动快照，确保空库恢复与多端并发写入均可完整收敛。
-            let filesToRead = Array(automaticFiles.prefix(Self.maxSnapshotsToMerge))
+            let recentAutomaticFiles = Array(automaticFiles.prefix(Self.maxSnapshotsToMerge))
+            let processedSet = Set(ledger.processedWebDAVSnapshotFilenames)
+            let filesToRead: [WebDAVBackupFile]
+            if ledger.records.isEmpty {
+                // 空库恢复读取最近 5 份快照，确保并发写入全部收敛。
+                filesToRead = recentAutomaticFiles
+            } else {
+                let unread = recentAutomaticFiles.filter { !processedSet.contains($0.filename) }
+                if !unread.isEmpty {
+                    filesToRead = unread
+                } else if forceUpload && !ledger.pendingWebDAVUpload, let newest = recentAutomaticFiles.first {
+                    filesToRead = [newest]
+                } else {
+                    filesToRead = []
+                }
+            }
             let isFreshSingleSnapshotRestore = ledger.records.isEmpty &&
                 !ledger.pendingWebDAVUpload &&
                 !forceUpload &&
                 filesToRead.count == 1
             downloadedFiles = filesToRead.map(\.filename)
 
-            if filesToRead.isEmpty, !forceUpload, !ledger.pendingWebDAVUpload {
+            if automaticFiles.isEmpty, !forceUpload, !ledger.pendingWebDAVUpload {
                 let message = "云端还没有新版同步文件，可点击立即同步初始化"
                 appendSyncHistory(
                     status: "warning",
@@ -729,41 +773,47 @@ public final class SyncCoordinator: ObservableObject {
                 return
             }
 
-            let totalBytes = filesToRead.reduce(0) { $0 + $1.size }
-            let progressBox = ProgressBox()
-            let downloadDetail = filesToRead.count == 1
-                ? "正在下载最新云端快照"
-                : "正在并发下载最近 \(filesToRead.count) 个快照"
-            updateProgress(
-                "读取同步文件",
-                step: 3,
-                total: 6,
-                detail: downloadDetail,
-                totalBytes: totalBytes,
-                downloadedBytes: progressBox.value
-            )
-            let snapshots = await Self.downloadSnapshots(
-                files: filesToRead,
-                syncPassword: syncPassword,
-                allowsCellularAccess: allowsCellularAccess
-            ) { [weak self] delta in
-                guard let self else { return }
-                DispatchQueue.main.async {
-                    guard self.accepts(token) else { return }
-                    progressBox.value += delta
-                    self.updateProgress(
-                        "读取同步文件",
-                        step: 3,
-                        total: 6,
-                        detail: downloadDetail,
-                        totalBytes: totalBytes,
-                        downloadedBytes: progressBox.value
-                    )
+            let snapshots: [WebDAVSyncSnapshotV4]
+            if filesToRead.isEmpty {
+                snapshots = []
+            } else {
+                let totalBytes = filesToRead.reduce(0) { $0 + $1.size }
+                let progressBox = ProgressBox()
+                let downloadDetail = filesToRead.count == 1
+                    ? "正在下载最新云端快照"
+                    : "正在并发下载最近 \(filesToRead.count) 个快照"
+                updateProgress(
+                    "读取同步文件",
+                    step: 3,
+                    total: 6,
+                    detail: downloadDetail,
+                    totalBytes: totalBytes,
+                    downloadedBytes: progressBox.value
+                )
+                snapshots = await Self.downloadSnapshots(
+                    files: filesToRead,
+                    syncPassword: syncPassword,
+                    allowsCellularAccess: allowsCellularAccess
+                ) { [weak self] delta in
+                    guard let self else { return }
+                    DispatchQueue.main.async {
+                        guard self.accepts(token) else { return }
+                        progressBox.value += delta
+                        self.updateProgress(
+                            "读取同步文件",
+                            step: 3,
+                            total: 6,
+                            detail: downloadDetail,
+                            totalBytes: totalBytes,
+                            downloadedBytes: progressBox.value,
+                            throttleByteUpdate: true
+                        )
+                    }
                 }
-            }
-            try ensureSyncNotCancelled()
-            if snapshots.count != filesToRead.count {
-                throw WebDAVError.httpError(statusCode: 0, message: "部分同步文件未能读取或解密；已保留本机数据和云端备份")
+                try ensureSyncNotCancelled()
+                if snapshots.count != filesToRead.count {
+                    throw WebDAVError.httpError(statusCode: 0, message: "部分同步文件未能读取或解密；已保留本机数据和云端备份")
+                }
             }
 
             updateProgress("合并数据", step: 4, total: 6, detail: "正在比对本机与云端变更")
@@ -799,6 +849,7 @@ public final class SyncCoordinator: ObservableObject {
                 uploadedFile = try await uploadConsolidatedSnapshot(
                     records: mergeResult.mergedRecords,
                     downloadedSnapshots: snapshots,
+                    downloadedFilenames: downloadedFiles,
                     syncPassword: syncPassword,
                     allowsCellularAccess: allowsCellularAccess
                 )
@@ -816,14 +867,16 @@ public final class SyncCoordinator: ObservableObject {
                 updateProgress("同步完成", step: 6, total: 6, detail: message)
                 finishSync(status: .success, markSuccess: true)
                 if let uploadedFile {
+                    let knownProcessed = Set(ledger.processedWebDAVSnapshotFilenames).union(downloadedFiles)
                     pruneAutomaticSnapshots(
-                        from: files.filter { downloadedFiles.contains($0.filename) },
+                        from: automaticFiles.filter { knownProcessed.contains($0.filename) },
                         excluding: uploadedFile
                     )
                 }
             } else {
                 try await recordProcessedSnapshots(
                     snapshots,
+                    downloadedFilenames: downloadedFiles,
                     newestFilename: automaticFiles.first?.filename,
                     snapshotRevision: snapshotRevision,
                     allowUpdatingLastFilename: true
@@ -906,10 +959,21 @@ public final class SyncCoordinator: ObservableObject {
         total: Int,
         detail: String,
         totalBytes: Int64? = nil,
-        downloadedBytes: Int64? = nil
+        downloadedBytes: Int64? = nil,
+        throttleByteUpdate: Bool = false
     ) {
         guard !isSuspended, !readLock() else { return }
-        syncProgress = SyncProgress(
+        if throttleByteUpdate {
+            let now = Date()
+            if now.timeIntervalSince(lastByteProgressEmitAt) < 0.25,
+               let downloaded = downloadedBytes,
+               let totalBytes,
+               downloaded < totalBytes {
+                return
+            }
+            lastByteProgressEmitAt = now
+        }
+        telemetry.syncProgress = SyncProgress(
             phase: phase,
             step: step,
             total: total,
@@ -1116,11 +1180,16 @@ public final class SyncCoordinator: ObservableObject {
     private func canSkipSnapshotDownload(automaticFiles: [WebDAVBackupFile], forceUpload: Bool) -> Bool {
         guard !forceUpload,
               !ledger.pendingWebDAVUpload,
-              let lastFilename = ledger.lastWebDAVSnapshotFilename,
+              !ledger.records.isEmpty,
               let newestFilename = automaticFiles.first?.filename else {
             return false
         }
-        return newestFilename == lastFilename
+        let recent = automaticFiles.prefix(Self.maxSnapshotsToMerge)
+        let processedSet = Set(ledger.processedWebDAVSnapshotFilenames)
+        if recent.allSatisfy({ processedSet.contains($0.filename) }) {
+            return true
+        }
+        return newestFilename == ledger.lastWebDAVSnapshotFilename
     }
 
     private nonisolated static func downloadSnapshots(
@@ -1190,6 +1259,7 @@ public final class SyncCoordinator: ObservableObject {
     private func uploadConsolidatedSnapshot(
         records: [CardSyncRecord],
         downloadedSnapshots: [WebDAVSyncSnapshotV4],
+        downloadedFilenames: [String],
         syncPassword: String,
         allowsCellularAccess: Bool
     ) async throws -> String {
@@ -1224,7 +1294,8 @@ public final class SyncCoordinator: ObservableObject {
                             total: 6,
                             detail: "正在写入 WebDAV 加密快照",
                             totalBytes: uploadSize,
-                            downloadedBytes: progressBox.value
+                            downloadedBytes: progressBox.value,
+                            throttleByteUpdate: true
                         )
                     }
                 }
@@ -1246,6 +1317,7 @@ public final class SyncCoordinator: ObservableObject {
         try await updateLedger { candidate in
             candidate.processedWebDAVSnapshotIDs.formUnion(downloadedSnapshots.map(\.snapshotId))
             candidate.processedWebDAVSnapshotIDs.insert(prepared.snapshot.snapshotId)
+            candidate.rememberProcessedSnapshotFilenames(downloadedFilenames + [prepared.filename])
             candidate.lastWebDAVSnapshotFilename = prepared.filename
             candidate.pendingWebDAVUpload = CardSyncMergeEngine.merge([candidate.records]) != CardSyncMergeEngine.merge([records])
         }
@@ -1255,11 +1327,15 @@ public final class SyncCoordinator: ObservableObject {
     }
 
     private func recordProcessedSnapshots(
-        _ snapshots: [WebDAVSyncSnapshotV4], newestFilename: String?, snapshotRevision: Int,
+        _ snapshots: [WebDAVSyncSnapshotV4],
+        downloadedFilenames: [String],
+        newestFilename: String?,
+        snapshotRevision: Int,
         allowUpdatingLastFilename: Bool = false
     ) async throws {
         try await updateLedger { candidate in
             candidate.processedWebDAVSnapshotIDs.formUnion(snapshots.map(\.snapshotId))
+            candidate.rememberProcessedSnapshotFilenames(downloadedFilenames)
             if allowUpdatingLastFilename { candidate.lastWebDAVSnapshotFilename = newestFilename }
             candidate.pendingWebDAVUpload = localRevision != snapshotRevision
         }
@@ -1330,21 +1406,22 @@ public final class SyncCoordinator: ObservableObject {
 
     private func startSyncTiming() {
         syncStartedAt = Date()
-        syncElapsedSeconds = 0
+        telemetry.syncElapsedSeconds = 0
         lastSyncDurationSeconds = nil
+        lastByteProgressEmitAt = .distantPast
         elapsedTimer?.invalidate()
         let token = session
         elapsedTimer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
             Task { @MainActor in
                 guard let self, self.accepts(token) else { return }
                 guard let startedAt = self.syncStartedAt else { return }
-                self.syncElapsedSeconds = max(0, Date().timeIntervalSince(startedAt))
+                self.telemetry.syncElapsedSeconds = max(0, Date().timeIntervalSince(startedAt))
             }
         }
     }
 
     private func currentSyncDuration() -> TimeInterval {
-        syncStartedAt.map { max(0, Date().timeIntervalSince($0)) } ?? syncElapsedSeconds
+        syncStartedAt.map { max(0, Date().timeIntervalSince($0)) } ?? telemetry.syncElapsedSeconds
     }
 
     @discardableResult
@@ -1353,7 +1430,7 @@ public final class SyncCoordinator: ObservableObject {
         elapsedTimer?.invalidate()
         elapsedTimer = nil
         syncStartedAt = nil
-        syncElapsedSeconds = 0
+        telemetry.syncElapsedSeconds = 0
         lastSyncDurationSeconds = duration
         return duration
     }

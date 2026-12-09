@@ -2,17 +2,17 @@
   <div class="secure-field">
     <el-tooltip
       placement="top"
-      :disabled="!visible || type !== 'cardNumber'"
+      :disabled="!visible || !canCopy"
       effect="dark"
       popper-class="copy-tooltip-popper"
     >
       <template #content>
         <span style="color: #ffffff !important; font-weight: 600; font-size: 12px; letter-spacing: 0.5px;">
-          点击卡号一键复制
+          {{ type === 'cvv' ? '点击安全码一键复制（60秒后自动清空）' : '点击卡号一键复制（60秒后自动清空）' }}
         </span>
       </template>
       <span 
-        :class="['secure-text', type, { 'is-clickable': visible && type === 'cardNumber' }]"
+        :class="['secure-text', type, { 'is-clickable': visible && canCopy }]"
         @click.stop="copyValue"
       >
         {{ displayValue }}
@@ -28,6 +28,34 @@
 import { ref, computed, onUnmounted } from 'vue'
 import { View, Hide } from '@element-plus/icons-vue'
 import { ElNotification, ElMessage } from 'element-plus'
+
+const AUTO_HIDE_MS = 5000
+const CLIPBOARD_CLEAR_MS = 60000
+let clipboardClearTimer = null
+let lastCopiedSensitiveValue = ''
+
+const scheduleClipboardClear = (copiedValue) => {
+  if (clipboardClearTimer) {
+    clearTimeout(clipboardClearTimer)
+    clipboardClearTimer = null
+  }
+  lastCopiedSensitiveValue = copiedValue
+  clipboardClearTimer = setTimeout(async () => {
+    clipboardClearTimer = null
+    if (!lastCopiedSensitiveValue || typeof navigator === 'undefined' || !navigator.clipboard?.writeText) return
+    try {
+      if (navigator.clipboard.readText) {
+        const current = await navigator.clipboard.readText()
+        if (current !== lastCopiedSensitiveValue) return
+      }
+      await navigator.clipboard.writeText('')
+    } catch {
+      // 浏览器未授予剪贴板读取或后台焦点受限时静默忽略
+    } finally {
+      lastCopiedSensitiveValue = ''
+    }
+  }, CLIPBOARD_CLEAR_MS)
+}
 
 export default {
   name: 'SecureField',
@@ -71,6 +99,7 @@ export default {
   setup(props, { emit }) {
     const visible = ref(false)
     let timer = null
+    const canCopy = computed(() => props.type === 'cardNumber' || props.type === 'cvv')
 
     // 显示值的计算属性
     const displayValue = computed(() => {
@@ -125,7 +154,7 @@ export default {
         timer = null
       }
       if (visible.value) {
-        // 30秒后自动隐藏
+        // 5 秒后自动重新隐藏，与原生端防窥时长对齐
         timer = setTimeout(() => {
           visible.value = false
           timer = null
@@ -134,16 +163,19 @@ export default {
             type: props.type,
             isVisible: false 
           })
-        }, 30000)
+        }, AUTO_HIDE_MS)
       }
     }
 
-    // 复制卡号逻辑 (仅在卡号全部展示时允许点击复制，写入纯卡号并提示)
+    // 仅在卡号或安全码展开时允许点击复制，并在 60 秒后尝试自动清空剪贴板
     const copyValue = () => {
-      if (!visible.value || props.type !== 'cardNumber') return
+      if (!visible.value || !canCopy.value) return
       
-      const cleanNum = props.value.replace(/\D/g, '')
+      const cleanNum = props.type === 'cardNumber'
+        ? props.value.replace(/\D/g, '')
+        : String(props.value || '').trim()
       if (!cleanNum) return
+      const successMsg = props.type === 'cvv' ? '安全码已复制（60秒后自动清空）' : '卡号已复制（60秒后自动清空）'
 
       const fallbackCopy = () => {
         const input = document.createElement('input')
@@ -152,14 +184,15 @@ export default {
         input.select()
         try {
           if (document.execCommand('copy')) {
-            ElMessage.success('卡号复制成功')
+            scheduleClipboardClear(cleanNum)
+            ElMessage.success(successMsg)
           } else {
             throw new Error('copy failed')
           }
         } catch {
           ElNotification.error({
             title: '复制失败',
-            message: '请手动复制卡号'
+            message: '请手动复制敏感信息'
           })
         }
         document.body.removeChild(input)
@@ -167,7 +200,8 @@ export default {
 
       if (navigator.clipboard?.writeText) {
         navigator.clipboard.writeText(cleanNum).then(() => {
-          ElMessage.success('卡号复制成功')
+          scheduleClipboardClear(cleanNum)
+          ElMessage.success(successMsg)
         }).catch(fallbackCopy)
       } else {
         fallbackCopy()
@@ -184,6 +218,7 @@ export default {
 
     return {
       visible,
+      canCopy,
       displayValue,
       toggleVisibility,
       copyValue,
@@ -226,11 +261,13 @@ export default {
   user-select: none;
 }
 
-.secure-text.cardNumber.is-clickable {
+.secure-text.cardNumber.is-clickable,
+.secure-text.cvv.is-clickable {
   cursor: copy; /* 可点击复制样式 */
 }
 
-.secure-text.cardNumber.is-clickable:hover {
+.secure-text.cardNumber.is-clickable:hover,
+.secure-text.cvv.is-clickable:hover {
   color: var(--el-color-primary) !important;
   text-shadow: none;
   transform: scale(1.01);

@@ -1,11 +1,13 @@
 package com.example.creditcard.data
 
+import androidx.compose.runtime.Immutable
 import kotlinx.serialization.*
 import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.encoding.*
 import kotlinx.serialization.json.*
 import java.util.UUID
 
+@Immutable
 @Serializable(with = CardImageAssetSerializer::class)
 data class CardImageAsset(
     @Serializable(with = FlexibleStringSerializer::class)

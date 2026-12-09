@@ -63,7 +63,8 @@ describe('real Web Crypto local vault', () => {
   it('does not partly open data with a modified ciphertext', async () => {
     await seed(); localDataStore.lock()
     const encrypted = database.values.get(STORAGE_KEYS.WEBDAV_CONFIG)
-    encrypted.ciphertext = (encrypted.ciphertext[0] === 'A' ? 'B' : 'A') + encrypted.ciphertext.slice(1)
+    if (encrypted.ciphertext instanceof Uint8Array) encrypted.ciphertext[0] ^= 0xff
+    else encrypted.ciphertext = (encrypted.ciphertext[0] === 'A' ? 'B' : 'A') + encrypted.ciphertext.slice(1)
     await expect(localDataStore.unlockVault(password)).rejects.toThrow()
     expect(localDataStore.cache.size).toBe(0)
     expect(localDataStore.isUnlocked).toBe(false)
@@ -75,7 +76,15 @@ describe('real Web Crypto local vault', () => {
     expect(database.values.get('cards')).toEqual([{ bank: 'OLD' }])
     expect(database.values.has(VAULT_META_KEY)).toBe(false)
     await localDataStore.enableVault(password)
-    expect(database.values.get('cards').format).toBe('card-wallet-sealed-v1')
+    expect(database.values.get('cards').format).toBe('card-wallet-sealed-v2')
+  })
+  it('still opens legacy v1 Base64 sealed entries after upgrading to v2 binary storage', async () => {
+    const { sealBytes, openBytes } = await import('./localVaultCrypto')
+    const { metadata, key } = await createVault(password)
+    const legacySealed = await sealBytes(new TextEncoder().encode('"legacy-ok"'), key, `wallet:${metadata.id}:row:legacy`)
+    expect(legacySealed.format).toBe('card-wallet-sealed-v1')
+    const decoded = await openBytes(legacySealed, key, `wallet:${metadata.id}:row:legacy`)
+    expect(new TextDecoder().decode(decoded)).toBe('"legacy-ok"')
   })
   it('migrates legacy password and fixed-key WebDAV configuration only after correct authentication', async () => {
     const hash = CryptoJS.SHA256(password + 'app_salt_2024').toString()

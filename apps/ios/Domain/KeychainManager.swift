@@ -86,4 +86,10 @@ public final class KeychainManager {
         guard let data = item as? Data else { return .failure(KeychainError.conversionError) }
         return .success(data)
     }
+
+    @discardableResult
+    public static func delete(key: String) -> Bool {
+        let status = SecItemDelete(baseQuery(key: key) as CFDictionary)
+        return status == errSecSuccess || status == errSecItemNotFound
+    }
 }

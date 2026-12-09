@@ -35,6 +35,68 @@ final class LocalParityTests: XCTestCase {
         XCTAssertEqual(LocalCardPreferences.consumeLegacyFavoriteIDs(defaults: defaults), ["legacy-card"])
         XCTAssertTrue(LocalCardPreferences.consumeLegacyFavoriteIDs(defaults: defaults).isEmpty)
     }
+
+    func testIndependentReminderPreferencesDefaultsAndLegacyMigration() throws {
+        let name = "wallet-independent-reminders-test-" + UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+
+        // 默认关闭账单提醒，开启年费和卡片过期提醒
+        XCTAssertEqual(
+            LocalCardPreferences.reminderPreferences(defaults: defaults),
+            ReminderPreferences(bill: false, annual: true, expiry: true)
+        )
+
+        // 旧版显式关闭旧启动提醒开关时，兼容迁移为全部关闭
+        LocalCardPreferences.setStartupReminderPopupEnabled(false, defaults: defaults)
+        XCTAssertEqual(
+            LocalCardPreferences.reminderPreferences(defaults: defaults),
+            ReminderPreferences(bill: false, annual: false, expiry: false)
+        )
+
+        // 独立配置项互不干扰
+        LocalCardPreferences.setReminderBillEnabled(true, defaults: defaults)
+        LocalCardPreferences.setReminderExpiryEnabled(true, defaults: defaults)
+        XCTAssertEqual(
+            LocalCardPreferences.reminderPreferences(defaults: defaults),
+            ReminderPreferences(bill: true, annual: false, expiry: true)
+        )
+    }
+
+    @MainActor
+    func testAutoLockTimeoutPersistenceAndBruteForceCooldown() throws {
+        let suiteName = "ios-autolock-timeout-test-" + UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        defaults.set(true, forKey: "app_lock_enabled")
+
+        let manager = AutoLockManager(defaults: defaults, loadPasswordData: { .success(Data("123456".utf8)) })
+        defer { manager.updatePasswordState(password: nil) }
+
+        XCTAssertEqual(manager.autoLockTimeout, 300)
+        manager.autoLockTimeout = 900
+        XCTAssertEqual(defaults.double(forKey: AutoLockManager.timeoutKey), 900)
+
+        for _ in 0..<AutoLockManager.maxFailedAttemptsBeforeCooldown {
+            XCTAssertFalse(manager.verifyPassword("000000"))
+        }
+        XCTAssertTrue(manager.isInCooldown)
+        XCTAssertGreaterThan(manager.cooldownRemainingSeconds, 0)
+        // 冷却期内即使输入正确密码也应被拒绝
+        XCTAssertFalse(manager.verifyPassword("123456"))
+    }
+
+    func testSyncLedgerProcessedSnapshotFilenamesBoundedAt30() throws {
+        var ledger = SyncLedger()
+        let names = (1...35).map { "snap-\($0).json" }
+        ledger.rememberProcessedSnapshotFilenames(names)
+        XCTAssertEqual(ledger.processedWebDAVSnapshotFilenames.count, 30)
+        XCTAssertEqual(ledger.processedWebDAVSnapshotFilenames.first, "snap-6.json")
+        XCTAssertEqual(ledger.processedWebDAVSnapshotFilenames.last, "snap-35.json")
+
+        let decoded = try JSONDecoder().decode(SyncLedger.self, from: JSONEncoder().encode(ledger))
+        XCTAssertEqual(decoded.processedWebDAVSnapshotFilenames, ledger.processedWebDAVSnapshotFilenames)
+    }
     func testFavoriteFieldEncodesOnlyWhenTrueAndSurvivesSyncRecordRoundTrip() throws {
         var card = SharedCard(id: "fav-1", country: "CN", bank: "Test Bank", cardNumber: "4111111111111111")
         let defaultJSON = try JSONDecoder().decode([String: CardJSONValue].self, from: JSONEncoder().encode(card))

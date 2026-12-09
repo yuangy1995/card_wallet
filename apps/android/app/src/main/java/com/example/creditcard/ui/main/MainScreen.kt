@@ -281,7 +281,7 @@ fun MainScreen(
     val favoriteCardIDs = remember(cards) { cards.filter { it.isFavorite }.map { it.id }.toSet() }
     val favoritesOnly = walletPreferences.state.favoritesOnly
     val showCardChip = walletPreferences.state.showCardChip
-    val startupReminderPopupEnabled = walletPreferences.state.startupReminderPopupEnabled
+    val reminderPrefs = walletPreferences.state.reminders
     var hasCheckedStartupReminder by rememberSaveable { mutableStateOf(false) }
     var showStartupReminderDialog by remember { mutableStateOf(false) }
     var dontShowStartupReminderAgain by remember { mutableStateOf(false) }
@@ -307,29 +307,35 @@ fun MainScreen(
 
     val creditCardCount = remember(searchFilteredCards) { searchFilteredCards.count { it.cardCategory != "debit" } }
     val debitCardCount = remember(searchFilteredCards) { searchFilteredCards.count { it.cardCategory == "debit" } }
-    val annualReminderCount = remember(cards, calendarDay) { cards.count { CardReminderRules.annualFeeDetection(it) != null } }
-    val billingReminderCount = remember(cards, calendarDay) {
-        cards.sumOf { CardReminderRules.billingCycleReminders(it, today = calendarDay).size }
+    val annualReminderCount = remember(cards, calendarDay, reminderPrefs.annual) {
+        if (reminderPrefs.annual) cards.count { CardReminderRules.annualFeeDetection(it) != null } else 0
     }
-    val expiryReminderCount = remember(cards, calendarDay) {
-        cards.count { card ->
-            when (CardReminderRules.cardExpiryStatus(card.valid, today = calendarDay)) {
-                CardExpiryStatus.EXPIRED, CardExpiryStatus.SOON_EXPIRING -> true
-                else -> false
+    val billingReminderCount = remember(cards, calendarDay, reminderPrefs.bill) {
+        if (reminderPrefs.bill) cards.sumOf { CardReminderRules.billingCycleReminders(it, today = calendarDay).size } else 0
+    }
+    val expiryReminderCount = remember(cards, calendarDay, reminderPrefs.expiry) {
+        if (reminderPrefs.expiry) {
+            cards.count { card ->
+                when (CardReminderRules.cardExpiryStatus(card.valid, today = calendarDay)) {
+                    CardExpiryStatus.EXPIRED, CardExpiryStatus.SOON_EXPIRING -> true
+                    else -> false
+                }
             }
+        } else {
+            0
         }
     }
 
-    LaunchedEffect(cards, securityState.locked, calendarDay) {
+    LaunchedEffect(cards, securityState.locked, calendarDay, reminderPrefs) {
         if (!securityState.locked) {
-            CardSystemNotifier.notifyDailySummary(context, cards)
+            CardSystemNotifier.notifyDailySummary(context, cards, preferences = reminderPrefs)
         }
     }
     val reminderTotalCount = billingReminderCount + annualReminderCount + expiryReminderCount
-    LaunchedEffect(cards, securityState.locked, reminderTotalCount) {
+    LaunchedEffect(cards, securityState.locked, reminderTotalCount, reminderPrefs) {
         if (!securityState.locked && cards.isNotEmpty() && !hasCheckedStartupReminder) {
             hasCheckedStartupReminder = true
-            if (startupReminderPopupEnabled && reminderTotalCount > 0) {
+            if (reminderPrefs.anyEnabled && reminderTotalCount > 0) {
                 dontShowStartupReminderAgain = false
                 showStartupReminderDialog = true
             }
@@ -429,7 +435,7 @@ fun MainScreen(
                         lastModifyTime = System.currentTimeMillis()
                     )
                 }
-                SyncCoordinator.commitCardChanges(context, changedCards)
+                SyncCoordinator.commitCardChangesAsync(context, changedCards)
                 selectedCardIDs = emptySet()
                 selectionMode = false
                 showBatchEditor = false
@@ -445,7 +451,7 @@ fun MainScreen(
             confirmButton = {
                 TextButton(
                     onClick = {
-                        SyncCoordinator.commitCardChanges(context, emptyList(), selectedCardIDs)
+                        SyncCoordinator.commitCardChangesAsync(context, emptyList(), selectedCardIDs)
                         selectedCardIDs = emptySet()
                         selectionMode = false
                         showBatchDeleteConfirmation = false
@@ -483,11 +489,20 @@ fun MainScreen(
     }
 
     if (showStartupReminderDialog && !securityState.locked) {
+        fun applyDontShowAgainIfChecked() {
+            if (dontShowStartupReminderAgain) {
+                walletPreferences.setReminderPreferences(
+                    reminderPrefs.copy(
+                        bill = if (billingReminderCount > 0) false else reminderPrefs.bill,
+                        annual = if (annualReminderCount > 0) false else reminderPrefs.annual,
+                        expiry = if (expiryReminderCount > 0) false else reminderPrefs.expiry
+                    )
+                )
+            }
+        }
         AlertDialog(
             onDismissRequest = {
-                if (dontShowStartupReminderAgain) {
-                    walletPreferences.setStartupReminderPopupEnabled(false)
-                }
+                applyDontShowAgainIfChecked()
                 showStartupReminderDialog = false
             },
             title = { Text(stringResource(R.string.wallet_startup_reminder_dialog_title)) },
@@ -506,17 +521,23 @@ fun MainScreen(
                             modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                Text(stringResource(R.string.wallet_reminders_billing_short), style = MaterialTheme.typography.bodyMedium)
-                                Text(stringResource(R.string.wallet_reminders_items_count, billingReminderCount), color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Medium)
+                            if (billingReminderCount > 0) {
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                    Text(stringResource(R.string.wallet_reminders_billing_short), style = MaterialTheme.typography.bodyMedium)
+                                    Text(stringResource(R.string.wallet_reminders_items_count, billingReminderCount), color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Medium)
+                                }
                             }
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                Text(stringResource(R.string.wallet_reminders_annual_short), style = MaterialTheme.typography.bodyMedium)
-                                Text(stringResource(R.string.wallet_reminders_items_count, annualReminderCount), color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Medium)
+                            if (annualReminderCount > 0) {
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                    Text(stringResource(R.string.wallet_reminders_annual_short), style = MaterialTheme.typography.bodyMedium)
+                                    Text(stringResource(R.string.wallet_reminders_items_count, annualReminderCount), color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Medium)
+                                }
                             }
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                Text(stringResource(R.string.wallet_reminders_expiry_short), style = MaterialTheme.typography.bodyMedium)
-                                Text(stringResource(R.string.wallet_reminders_items_count, expiryReminderCount), color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Medium)
+                            if (expiryReminderCount > 0) {
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                    Text(stringResource(R.string.wallet_reminders_expiry_short), style = MaterialTheme.typography.bodyMedium)
+                                    Text(stringResource(R.string.wallet_reminders_items_count, expiryReminderCount), color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Medium)
+                                }
                             }
                         }
                     }
@@ -540,9 +561,7 @@ fun MainScreen(
             confirmButton = {
                 TextButton(
                     onClick = {
-                        if (dontShowStartupReminderAgain) {
-                            walletPreferences.setStartupReminderPopupEnabled(false)
-                        }
+                        applyDontShowAgainIfChecked()
                         showStartupReminderDialog = false
                         onItemClick(CardReminders)
                     }
@@ -551,9 +570,7 @@ fun MainScreen(
             dismissButton = {
                 TextButton(
                     onClick = {
-                        if (dontShowStartupReminderAgain) {
-                            walletPreferences.setStartupReminderPopupEnabled(false)
-                        }
+                        applyDontShowAgainIfChecked()
                         showStartupReminderDialog = false
                     }
                 ) { Text(stringResource(R.string.wallet_startup_reminder_later)) }
@@ -745,7 +762,7 @@ fun MainScreen(
                                                 card = card,
                                                 favorite = card.isFavorite,
                                                 onFavoriteClick = {
-                                                    SyncCoordinator.commitCardChanges(
+                                                    SyncCoordinator.commitCardChangesAsync(
                                                         context,
                                                         listOf(card.copy(isFavorite = !card.isFavorite, lastModifyTime = System.currentTimeMillis()))
                                                     )
@@ -771,7 +788,7 @@ fun MainScreen(
                                                 card = card,
                                                 favorite = card.isFavorite,
                                                 onFavoriteClick = {
-                                                    SyncCoordinator.commitCardChanges(
+                                                    SyncCoordinator.commitCardChangesAsync(
                                                         context,
                                                         listOf(card.copy(isFavorite = !card.isFavorite, lastModifyTime = System.currentTimeMillis()))
                                                     )
@@ -2265,6 +2282,7 @@ fun ToolsSyncHistoryPanel(
     val context = LocalContext.current
     val resources = LocalResources.current
     val syncStatus by SyncCoordinator.syncStatus.collectAsState()
+    val syncElapsedMs by SyncCoordinator.syncElapsedMs.collectAsState()
     val syncProgress by SyncCoordinator.syncProgress.collectAsState()
     val syncHistory by SyncCoordinator.syncHistory.collectAsState()
     var expandedHistoryIds by remember { mutableStateOf(setOf<String>()) }
@@ -2302,7 +2320,7 @@ fun ToolsSyncHistoryPanel(
                 statusMessage = syncStatus.message,
                 isSyncing = syncStatus.isSyncing,
                 pending = syncStatus.pending,
-                elapsedMs = syncStatus.elapsedMs,
+                elapsedMs = syncElapsedMs,
                 lastDurationMs = syncStatus.lastDurationMs,
                 phase = syncProgress.phase,
                 step = syncProgress.step,
@@ -3660,7 +3678,7 @@ fun SettingsMainPanel(
             }
         }
 
-        // 分组 1：外观与自定义显示（语言与应用图标默认收起，点击弹出底部抽屉）
+        // 分组 1：外观与自定义显示（语言、应用图标与卡片提醒默认收起，点击弹出底部抽屉）
         item {
             SettingsGroupCard(title = stringResource(R.string.appearance)) {
                 WalletThemePicker()
@@ -3671,7 +3689,7 @@ fun SettingsMainPanel(
                 SettingsRowDivider()
                 WalletCardChipToggleRow()
                 SettingsRowDivider()
-                WalletStartupReminderToggleRow()
+                WalletReminderSettingsPicker()
             }
         }
 

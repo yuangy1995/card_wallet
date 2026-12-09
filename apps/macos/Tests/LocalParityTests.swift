@@ -34,6 +34,39 @@ final class LocalParityTests: XCTestCase {
         XCTAssertEqual(LocalCardPreferences.consumeLegacyFavoriteIDs(defaults: defaults), ["legacy-card"])
         XCTAssertTrue(LocalCardPreferences.consumeLegacyFavoriteIDs(defaults: defaults).isEmpty)
     }
+
+    func testIndependentReminderPreferencesDefaultsAndLegacyMigration() throws {
+        let name = "wallet-independent-reminders-test-" + UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+
+        // 默认关闭账单提醒，开启年费和卡片过期提醒
+        XCTAssertEqual(
+            LocalCardPreferences.reminderPreferences(defaults: defaults),
+            ReminderPreferences(bill: false, annual: true, expiry: true)
+        )
+
+        // 旧版显式关闭启动提醒弹窗时，兼容沿用关闭年费与过期提醒
+        LocalCardPreferences.setStartupReminderPopupEnabled(false, defaults: defaults)
+        XCTAssertEqual(
+            LocalCardPreferences.reminderPreferences(defaults: defaults),
+            ReminderPreferences(bill: false, annual: false, expiry: false)
+        )
+
+        // 独立配置项生效且互不影响
+        LocalCardPreferences.setBillReminderEnabled(true, defaults: defaults)
+        LocalCardPreferences.setExpiryReminderEnabled(true, defaults: defaults)
+        XCTAssertEqual(
+            LocalCardPreferences.reminderPreferences(defaults: defaults),
+            ReminderPreferences(bill: true, annual: false, expiry: true)
+        )
+    }
+
+    func testCardImageOCRParsesNumberAndExpiry() {
+        let result = CardImageOCR.parse(lines: ["VISA", "4111 1111 1111 1111", "VALID THRU 08/29"])
+        XCTAssertEqual(result.cardNumber, "4111111111111111")
+        XCTAssertEqual(result.valid, "08/29")
+    }
     func testFavoriteFieldEncodesOnlyWhenTrueAndSurvivesSyncRecordRoundTrip() throws {
         var card = SharedCard(id: "fav-1", country: "CN", bank: "Test Bank", cardNumber: "4111111111111111")
         let defaultJSON = try JSONDecoder().decode([String: CardJSONValue].self, from: JSONEncoder().encode(card))

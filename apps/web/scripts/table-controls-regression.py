@@ -37,6 +37,7 @@ with sync_playwright() as pw:
       const data = """ + seed + """;
       localStorage.setItem('cardData', JSON.stringify(data.cards));
       localStorage.setItem('app_security_password', data.password);
+      localStorage.setItem('walletReminderBillV1', 'true');
       localStorage.setItem('creditCardSortMode', 'modifyTime');
       localStorage.setItem('controls-seeded', 'true');
     })()""")

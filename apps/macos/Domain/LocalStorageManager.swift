@@ -24,7 +24,6 @@ public class LocalStorageManager {
     public static func write(cards: [SharedCard]) -> Bool {
         do {
             let encoder = JSONEncoder()
-            encoder.outputFormatting = .prettyPrinted
             let jsonData = try encoder.encode(cards)
             
             let ciphertext = try LocalDataCipher.shared.seal(jsonData)
@@ -51,7 +50,13 @@ public class LocalStorageManager {
         
         do {
             let data = try Data(contentsOf: fileURL)
+            let isModernEnvelope = data.starts(with: Data("local-data-v1:".utf8))
             let jsonData = try LocalDataCipher.shared.open(data, legacyPassword: password)
+
+            // 现代加密格式优先走原生 JSONDecoder 快速路径，避免 ObjC 字典二次转换开销
+            if isModernEnvelope, let decoded = try? JSONDecoder().decode([SharedCard].self, from: jsonData) {
+                return .success(decoded)
+            }
 
             guard let rawObjects = try? JSONSerialization.jsonObject(with: jsonData, options: []) as? [[String: Any]] else {
                 // 如果是对象外壳格式，尝试特殊兼容解析 {"cards": [...]}

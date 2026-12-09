@@ -10,15 +10,34 @@ final class LocalDataCipher {
     private let lock = NSLock()
     private let prefix = "local-data-v1:"
     private var keyFile: URL { directory.appendingPathComponent("local_data.key") }
+    private var cachedKey: SymmetricKey?
+    private var cachedKeyModifiedAt: Date?
     init(directory: URL) { self.directory = directory }
+
+    /// 锁定时释放内存中的对称密钥缓存，不改动磁盘密钥文件。
+    func clearCachedKey() {
+        lock.lock(); defer { lock.unlock() }
+        cachedKey = nil
+        cachedKeyModifiedAt = nil
+    }
 
     private func key(allowCreation: Bool) throws -> SymmetricKey {
         lock.lock(); defer { lock.unlock() }
         if FileManager.default.fileExists(atPath: keyFile.path) {
+            let attrs = try? FileManager.default.attributesOfItem(atPath: keyFile.path)
+            let modDate = attrs?[.modificationDate] as? Date
+            if let cached = cachedKey, cachedKeyModifiedAt == modDate {
+                return cached
+            }
             let data = try Data(contentsOf: keyFile)
             guard data.count == 32 else { throw CryptoError.decryptionFailed }
-            return SymmetricKey(data: data)
+            let resolved = SymmetricKey(data: data)
+            cachedKey = resolved
+            cachedKeyModifiedAt = modDate
+            return resolved
         }
+        cachedKey = nil
+        cachedKeyModifiedAt = nil
         guard allowCreation else { throw CryptoError.decryptionFailed }
         // A missing key is not an invitation to replace an existing encrypted vault.
         for name in ["cards.json", "sync-ledger-v4.json", "sync-history.enc"] {
@@ -35,7 +54,10 @@ final class LocalDataCipher {
         let data = SymmetricKey(size: .bits256).withUnsafeBytes { Data($0) }
         try data.write(to: keyFile, options: .atomic)
         try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: keyFile.path)
-        return SymmetricKey(data: data)
+        let resolved = SymmetricKey(data: data)
+        cachedKey = resolved
+        cachedKeyModifiedAt = (try? FileManager.default.attributesOfItem(atPath: keyFile.path))?[.modificationDate] as? Date
+        return resolved
     }
 
     func seal(_ data: Data) throws -> Data {

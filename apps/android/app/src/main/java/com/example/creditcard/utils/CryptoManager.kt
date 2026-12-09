@@ -1,5 +1,6 @@
 package com.example.creditcard.utils
 
+import android.os.Build
 import android.util.Base64
 import com.example.creditcard.data.SyncEncryptedEnvelope
 import org.bouncycastle.crypto.digests.SHA256Digest
@@ -8,8 +9,10 @@ import org.bouncycastle.crypto.params.KeyParameter
 import java.security.MessageDigest
 import java.security.SecureRandom
 import javax.crypto.Cipher
+import javax.crypto.SecretKeyFactory
 import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.IvParameterSpec
+import javax.crypto.spec.PBEKeySpec
 import javax.crypto.spec.SecretKeySpec
 
 /**
@@ -141,6 +144,19 @@ object CryptoManager {
     }
 
     internal fun deriveSyncV4Key(password: String, salt: ByteArray, iterations: Int): ByteArray {
+        // API 26+ ASCII 密钥走原生 BoringSSL/Conscrypt 加速，非 ASCII 或旧系统自动回退 BouncyCastle。
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && password.all { it.code < 128 }) {
+            val chars = password.toCharArray()
+            val spec = PBEKeySpec(chars, salt, iterations, 256)
+            try {
+                return SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).encoded
+            } catch (_: Exception) {
+                // 回退至 BouncyCastle 实现
+            } finally {
+                chars.fill('\u0000')
+                spec.clearPassword()
+            }
+        }
         val passwordBytes = password.toByteArray(Charsets.UTF_8)
         return try {
             val generator = PKCS5S2ParametersGenerator(SHA256Digest())

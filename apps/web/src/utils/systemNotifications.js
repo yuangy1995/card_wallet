@@ -1,4 +1,5 @@
 import { getAllCardReminderSummary } from '@/utils/cardReminderRules'
+import { readReminderPreferences } from '@/utils/reminderPreferences'
 
 const NOTIFICATION_KEY = 'card_reminder_system_notification_v1'
 
@@ -46,7 +47,15 @@ export const maybeNotifyDailyCardReminders = (cards, options = {}) => {
   if (!isSystemNotificationSupported() || Notification.permission !== 'granted') {
     return false
   }
-  const summary = getAllCardReminderSummary(cards)
+  const prefs = options.preferences || readReminderPreferences()
+  const rawSummary = getAllCardReminderSummary(cards)
+  const summary = {
+    repaymentCount: prefs.bill ? rawSummary.repaymentCount : 0,
+    billCount: prefs.bill ? rawSummary.billCount : 0,
+    annualCount: prefs.annual ? rawSummary.annualCount : 0,
+    expiryCount: prefs.expiry ? rawSummary.expiryCount : 0
+  }
+  summary.totalCount = summary.repaymentCount + summary.billCount + summary.annualCount + summary.expiryCount
   if (summary.totalCount <= 0) return false
 
   const today = localDateString()

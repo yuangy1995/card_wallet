@@ -10,9 +10,25 @@ export class PasswordManager {
   static LOCK_STATE_KEY = 'app_lock_state'
   static FAILED_ATTEMPTS_KEY = 'password_failed_attempts'
   static LAST_ACTIVITY_KEY = 'last_activity_time'
+  static AUTO_LOCK_TIMEOUT_KEY = 'app_auto_lock_timeout_ms'
   
-  // 默认5分钟无操作自动锁定（当前仅用默认值）
+  // 默认 5 分钟无操作自动锁定，同时支持用户选择 1 / 5 / 15 / 30 分钟
   static AUTO_LOCK_TIMEOUT = 5 * 60 * 1000
+  static AUTO_LOCK_TIMEOUT_OPTIONS = [60_000, 300_000, 900_000, 1_800_000]
+
+  static getAutoLockTimeout() {
+    const saved = Number(StorageManager.get(this.AUTO_LOCK_TIMEOUT_KEY, this.AUTO_LOCK_TIMEOUT))
+    if (this.AUTO_LOCK_TIMEOUT_OPTIONS.includes(saved)) return saved
+    return this.AUTO_LOCK_TIMEOUT
+  }
+
+  static setAutoLockTimeout(timeoutMs) {
+    const normalized = this.AUTO_LOCK_TIMEOUT_OPTIONS.includes(Number(timeoutMs))
+      ? Number(timeoutMs)
+      : this.AUTO_LOCK_TIMEOUT
+    StorageManager.set(this.AUTO_LOCK_TIMEOUT_KEY, normalized)
+    return normalized
+  }
 
   static async legacyPasswordMatches(password) {
     const encrypted = StorageManager.get(this.PASSWORD_KEY)
@@ -151,7 +167,7 @@ export class PasswordManager {
   static getRemainingLockTime() {
     const now = Date.now()
     const lastActivity = StorageManager.get(this.LAST_ACTIVITY_KEY, now)
-    return Math.max(0, this.AUTO_LOCK_TIMEOUT - Math.max(0, now - lastActivity))
+    return Math.max(0, this.getAutoLockTimeout() - Math.max(0, now - lastActivity))
   }
 
   /**
@@ -224,6 +240,7 @@ export class PasswordManager {
           STORAGE_KEYS.SYNC_PENDING,
           STORAGE_KEYS.SYNC_REVISION,
           STORAGE_KEYS.SYNC_LAST_SNAPSHOT,
+          STORAGE_KEYS.SYNC_PROCESSED_SNAPSHOTS,
           STORAGE_KEYS.SYNC_HISTORY
         ]
         const keysToRemove = [

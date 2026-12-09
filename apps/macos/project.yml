@@ -17,9 +17,6 @@ packages:
   Sparkle:
     url: https://github.com/sparkle-project/Sparkle.git
     from: 2.9.6
-  CryptoSwift:
-    url: https://github.com/krzyzanowskim/CryptoSwift.git
-    from: 1.8.0
 targets:
   CreditCardMac:
     type: application
@@ -33,14 +30,13 @@ targets:
         excludes:
           - AppIcon.png
     dependencies:
-      - package: CryptoSwift
       - package: Sparkle
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.applist.cardwallet.mac
         MACOSX_DEPLOYMENT_TARGET: "14.0"
-        MARKETING_VERSION: "1.3.0"
-        CURRENT_PROJECT_VERSION: "11"
+        MARKETING_VERSION: "1.4.0"
+        CURRENT_PROJECT_VERSION: "12"
         SWIFT_EMIT_LOC_STRINGS: YES
         GENERATE_INFOPLIST_FILE: NO
         INFOPLIST_FILE: Resources/Info.plist

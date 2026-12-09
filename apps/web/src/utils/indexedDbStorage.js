@@ -1,5 +1,5 @@
 import { STORAGE_KEYS } from '@/config/constants'
-import { VAULT_META_KEY, createVault, unwrapMaster, wrapMaster, verifyMaster, sealValue, openValue } from './localVaultCrypto'
+import { VAULT_META_KEY, createVault, unwrapMaster, wrapMaster, verifyMaster, sealValue, openValue, isSealedRecord } from './localVaultCrypto'
 
 const DB_NAME = 'card-wallet-web-local-db'
 const DB_VERSION = 2
@@ -12,12 +12,20 @@ const LEGACY_LOCAL_STORAGE_KEYS = [
   STORAGE_KEYS.SYNC_PENDING,
   STORAGE_KEYS.SYNC_REVISION,
   STORAGE_KEYS.SYNC_LAST_SNAPSHOT,
+  STORAGE_KEYS.SYNC_PROCESSED_SNAPSHOTS,
   STORAGE_KEYS.SYNC_HISTORY
 ]
 
 const cloneValue = (value) => {
   if (value === undefined || value === null) return value
   if (typeof value !== 'object') return value
+  if (typeof structuredClone === 'function') {
+    try {
+      return structuredClone(value)
+    } catch {
+      // Vue Proxy 等非结构化克隆对象自动回退至 JSON 深拷贝
+    }
+  }
   return JSON.parse(JSON.stringify(value))
 }
 
@@ -172,7 +180,7 @@ class IndexedDbStorage {
     // 旧库仍完整检查：元数据被删除时不能把残留密文误当作旧明文。
     const entries = await this.readEntries()
     this.vaultMetadata = entries.find(entry => entry.key === VAULT_META_KEY)?.value || null
-    if (!this.vaultMetadata && entries.some(entry => entry.value?.format === 'card-wallet-sealed-v1')) throw new Error('本地加密信息缺失，请从备份恢复；未修改原数据。')
+    if (!this.vaultMetadata && entries.some(entry => isSealedRecord(entry.value))) throw new Error('本地加密信息缺失，请从备份恢复；未修改原数据。')
     if (!this.vaultMetadata) entries.forEach(entry => this.cache.set(entry.key, entry.value))
   }
 
@@ -208,14 +216,14 @@ class IndexedDbStorage {
   }
 
   async openVaultEntries(entries, metadata, key, session) {
-    const cache = new Map()
-    for (const entry of entries) {
-      if (entry.key !== VAULT_META_KEY) cache.set(entry.key, await openValue(entry.value, key, metadata.id, entry.key))
-    }
+    const dataEntries = entries.filter(entry => entry.key !== VAULT_META_KEY)
+    const decrypted = await Promise.all(
+      dataEntries.map(async entry => [entry.key, await openValue(entry.value, key, metadata.id, entry.key)])
+    )
     if (session !== this.session) throw new Error('解锁已取消，请重试。')
     this.vaultMetadata = metadata
     this.vaultKey = key
-    this.cache = cache
+    this.cache = new Map(decrypted)
   }
 
   async enableVault(password, extraEntries = []) {

@@ -2,6 +2,7 @@ import SwiftUI
 
 struct CloudSyncView: View {
     @EnvironmentObject private var syncCoordinator: SyncCoordinator
+    @ObservedObject private var syncTelemetry = SyncCoordinator.shared.telemetry
 
     @State private var webdavUrl = ""
     @State private var webdavUsername = ""
@@ -273,7 +274,7 @@ struct CloudSyncView: View {
                     .foregroundColor(.secondary)
                 Spacer()
                 if syncCoordinator.isSynchronizing {
-                    Text("正在同步 \(formatDuration(syncCoordinator.syncElapsedSeconds))")
+                    Text("正在同步 \(formatDuration(syncTelemetry.syncElapsedSeconds))")
                         .font(.system(size: 13))
                         .foregroundColor(.secondary)
                 } else if let lastSync = syncCoordinator.lastSyncAt {
@@ -539,6 +540,7 @@ struct CloudSyncView: View {
 
 struct SyncHistoryView: View {
     @EnvironmentObject private var syncCoordinator: SyncCoordinator
+    @ObservedObject private var syncTelemetry = SyncCoordinator.shared.telemetry
 
     var body: some View {
         ScrollView {
@@ -605,28 +607,28 @@ struct SyncHistoryView: View {
                         .lineLimit(2)
                 }
                 Spacer()
-                if syncCoordinator.isSynchronizing, syncCoordinator.syncProgress.total > 0 {
-                    Text("\(syncCoordinator.syncProgress.step)/\(syncCoordinator.syncProgress.total)")
+                if syncCoordinator.isSynchronizing, syncTelemetry.syncProgress.total > 0 {
+                    Text("\(syncTelemetry.syncProgress.step)/\(syncTelemetry.syncProgress.total)")
                         .font(.system(.subheadline, weight: .semibold))
                         .foregroundStyle(.secondary)
                 }
             }
 
             if syncCoordinator.isSynchronizing {
-                if syncCoordinator.syncProgress.total > 0 {
-                    ProgressView(value: syncCoordinator.syncProgress.fraction)
-                        .tint(.blue)
+                if syncTelemetry.syncProgress.total > 0 {
+                    ProgressView(value: syncTelemetry.syncProgress.fraction)
+                        .tint(.accentColor)
                 } else {
                     ProgressView()
-                        .tint(.blue)
+                        .tint(.accentColor)
                 }
                 HStack {
-                    Text("已耗时 \(formatDuration(syncCoordinator.syncElapsedSeconds))")
+                    Text("已耗时 \(formatDuration(syncTelemetry.syncElapsedSeconds))")
                     Spacer()
-                    if let downloaded = syncCoordinator.syncProgress.downloadedBytes,
-                       let total = syncCoordinator.syncProgress.totalBytes,
+                    if let downloaded = syncTelemetry.syncProgress.downloadedBytes,
+                       let total = syncTelemetry.syncProgress.totalBytes,
                        total > 0 {
-                        let prefix = syncCoordinator.syncProgress.step == 5 ? "已上传" : "已下载"
+                        let prefix = syncTelemetry.syncProgress.step == 5 ? "已上传" : "已下载"
                         Text("\(prefix) \(formatBytes(downloaded)) / \(formatBytes(total))")
                     }
                 }
@@ -701,14 +703,14 @@ struct SyncHistoryView: View {
         if !syncCoordinator.webDAVConfigReady {
             return "未配置云端同步"
         }
-        return syncCoordinator.isSynchronizing ? syncCoordinator.syncProgress.phase : syncCoordinator.syncStatus.displayText
+        return syncCoordinator.isSynchronizing ? syncTelemetry.syncProgress.phase : syncCoordinator.syncStatus.displayText
     }
 
     private var syncHistoryDetail: String {
         if !syncCoordinator.webDAVConfigReady {
             return "请先在设置中完成 WebDAV 地址、账号、密码和同步密钥配置。"
         }
-        return syncCoordinator.syncProgress.detail.isEmpty ? "WebDAV 云端同步" : syncCoordinator.syncProgress.detail
+        return syncTelemetry.syncProgress.detail.isEmpty ? "WebDAV 云端同步" : syncTelemetry.syncProgress.detail
     }
 
     private var syncHistoryActionTitle: String {

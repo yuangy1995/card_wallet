@@ -42,11 +42,25 @@ public class CryptoManager {
     }
 
     private static let localKeyLock = NSLock()
+    private nonisolated(unsafe) static var cachedLocalKey: SymmetricKey?
+
+    /// 锁定时立即释放内存中的本地数据密钥缓存。
+    public static func clearCachedLocalKey() {
+        localKeyLock.lock()
+        cachedLocalKey = nil
+        localKeyLock.unlock()
+    }
+
     private static func localDataKey(allowCreation: Bool) throws -> SymmetricKey {
         localKeyLock.lock(); defer { localKeyLock.unlock() }
+        if let cached = cachedLocalKey {
+            return cached
+        }
         if let data = try KeychainManager.loadDataResult(key: localEncryptionKeychainKey).get() {
             guard data.count == localEncryptionKeyBytes else { throw CryptoError.decryptionFailed }
-            return SymmetricKey(data: data)
+            let key = SymmetricKey(data: data)
+            cachedLocalKey = key
+            return key
         }
 
         guard allowCreation else { throw CryptoError.decryptionFailed }
@@ -58,7 +72,9 @@ public class CryptoManager {
         let keyData = Data(keyBytes)
         switch KeychainManager.saveData(key: localEncryptionKeychainKey, data: keyData) {
         case .success:
-            return SymmetricKey(data: keyData)
+            let key = SymmetricKey(data: keyData)
+            cachedLocalKey = key
+            return key
         case .failure:
             throw CryptoError.keyDerivationFailed
         }

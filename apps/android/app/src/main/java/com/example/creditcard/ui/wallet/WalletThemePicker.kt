@@ -8,10 +8,13 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.EventBusy
 import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.Memory
 import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.Payments
 import androidx.compose.material.icons.outlined.WbSunny
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.ChevronRight
@@ -321,20 +324,30 @@ internal fun WalletCardChipToggleRow() {
 }
 
 /**
- * 自定义提醒开关：控制启动应用时是否弹出待关注卡片提醒弹窗。
+ * 收起式卡片提醒配置行（与语言、应用图标保持一致的底部抽屉交互）：
+ * 点击展开账单提醒、年费提醒、卡片过期提醒三项独立开关。
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun WalletStartupReminderToggleRow() {
+internal fun WalletReminderSettingsPicker() {
     val walletPreferences = rememberWalletPreferences()
-    val checked = walletPreferences.state.startupReminderPopupEnabled
+    val reminders = walletPreferences.state.reminders
+    var showSheet by remember { mutableStateOf(false) }
+
+    val enabledCount = listOf(reminders.bill, reminders.annual, reminders.expiry).count { it }
+    val summaryText = when (enabledCount) {
+        0 -> stringResource(R.string.wallet_reminders_summary_none)
+        3 -> stringResource(R.string.wallet_reminders_summary_all)
+        else -> stringResource(R.string.wallet_reminders_summary_count, enabledCount)
+    }
 
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 56.dp)
-            .clickable { walletPreferences.setStartupReminderPopupEnabled(!checked) }
+            .clickable { showSheet = true }
             .padding(horizontal = 16.dp, vertical = 10.dp)
-            .testTag("wallet_startup_reminder_toggle"),
+            .testTag("wallet_reminders_picker"),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
@@ -352,16 +365,154 @@ internal fun WalletStartupReminderToggleRow() {
                 tint = MaterialTheme.colorScheme.onSurface
             )
         }
+        Text(
+            text = stringResource(R.string.wallet_reminders_section_title),
+            style = MaterialTheme.typography.bodyLarge,
+            fontWeight = FontWeight.Medium,
+            modifier = Modifier.weight(1f),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        Text(
+            text = summaryText,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1
+        )
+        Icon(
+            imageVector = Icons.Rounded.ChevronRight,
+            contentDescription = null,
+            modifier = Modifier.size(18.dp),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+
+    if (showSheet) {
+        ModalBottomSheet(
+            onDismissRequest = { showSheet = false },
+            containerColor = MaterialTheme.colorScheme.surface,
+            shape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp)
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .padding(bottom = 20.dp)
+                    .testTag("wallet_reminders_sheet")
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 20.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = stringResource(R.string.wallet_reminders_section_title),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.weight(1f)
+                    )
+                    TextButton(onClick = { showSheet = false }) {
+                        Text(stringResource(R.string.wallet_done))
+                    }
+                }
+                WalletReminderToggleGroup()
+            }
+        }
+    }
+}
+
+/**
+ * 三项独立卡片提醒开关（账单提醒默认关闭，年费与卡片过期提醒默认开启）。
+ */
+@Composable
+internal fun WalletReminderToggleGroup() {
+    val walletPreferences = rememberWalletPreferences()
+    val reminders = walletPreferences.state.reminders
+
+    WalletReminderSwitchRow(
+        icon = Icons.Outlined.CalendarMonth,
+        title = stringResource(R.string.wallet_reminder_bill_title),
+        desc = stringResource(R.string.wallet_reminder_bill_desc),
+        checked = reminders.bill,
+        onCheckedChange = walletPreferences::setReminderBillEnabled,
+        rowTag = "wallet_reminder_bill_toggle",
+        switchTag = "wallet_reminder_bill_switch"
+    )
+    HorizontalDivider(
+        modifier = Modifier.padding(start = 62.dp, end = 16.dp),
+        thickness = 0.6.dp,
+        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f)
+    )
+    WalletReminderSwitchRow(
+        icon = Icons.Outlined.Payments,
+        title = stringResource(R.string.wallet_reminder_annual_title),
+        desc = stringResource(R.string.wallet_reminder_annual_desc),
+        checked = reminders.annual,
+        onCheckedChange = walletPreferences::setReminderAnnualEnabled,
+        rowTag = "wallet_reminder_annual_toggle",
+        switchTag = "wallet_reminder_annual_switch"
+    )
+    HorizontalDivider(
+        modifier = Modifier.padding(start = 62.dp, end = 16.dp),
+        thickness = 0.6.dp,
+        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f)
+    )
+    WalletReminderSwitchRow(
+        icon = Icons.Outlined.EventBusy,
+        title = stringResource(R.string.wallet_reminder_expiry_title),
+        desc = stringResource(R.string.wallet_reminder_expiry_desc),
+        checked = reminders.expiry,
+        onCheckedChange = walletPreferences::setReminderExpiryEnabled,
+        rowTag = "wallet_reminder_expiry_toggle",
+        switchTag = "wallet_reminder_expiry_switch"
+    )
+}
+
+@Composable
+private fun WalletReminderSwitchRow(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    title: String,
+    desc: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    rowTag: String,
+    switchTag: String
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 56.dp)
+            .clickable { onCheckedChange(!checked) }
+            .padding(horizontal = 16.dp, vertical = 10.dp)
+            .testTag(rowTag),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(34.dp)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.surfaceVariant),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                modifier = Modifier.size(18.dp),
+                tint = MaterialTheme.colorScheme.onSurface
+            )
+        }
         Column(modifier = Modifier.weight(1f)) {
             Text(
-                text = stringResource(R.string.wallet_startup_reminder_popup_title),
+                text = title,
                 style = MaterialTheme.typography.bodyLarge,
                 fontWeight = FontWeight.Medium,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
             Text(
-                text = stringResource(R.string.wallet_startup_reminder_popup_desc),
+                text = desc,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 2,
@@ -370,10 +521,15 @@ internal fun WalletStartupReminderToggleRow() {
         }
         Switch(
             checked = checked,
-            onCheckedChange = walletPreferences::setStartupReminderPopupEnabled,
-            modifier = Modifier.testTag("wallet_startup_reminder_switch")
+            onCheckedChange = onCheckedChange,
+            modifier = Modifier.testTag(switchTag)
         )
     }
+}
+
+@Composable
+internal fun WalletStartupReminderToggleRow() {
+    WalletReminderToggleGroup()
 }
 
 /**

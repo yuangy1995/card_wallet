@@ -73,6 +73,7 @@ class MainActivity : FragmentActivity() {
         AppLanguageManager.init(this)
         AppIconManager.init(this)
         SecurityLockManager.init(this)
+        com.example.creditcard.utils.CardSystemNotifier.scheduleDailyReminderWork(applicationContext)
         if (savedInstanceState == null) {
             SecurityLockManager.lockIfEnabled(this)
         }

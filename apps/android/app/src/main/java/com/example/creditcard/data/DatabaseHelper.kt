@@ -64,6 +64,8 @@ class DatabaseHelper(
 
     override fun onConfigure(db: SQLiteDatabase) {
         super.onConfigure(db)
+        // 启用 WAL 模式提升并发读写吞吐，同时保留 secure_delete 防止明文/旧页残留
+        db.enableWriteAheadLogging()
         db.rawQuery("PRAGMA secure_delete=ON", null).use { cursor ->
             check(cursor.moveToFirst() && cursor.getInt(0) == 1) { "无法启用本地数据清理保护" }
         }
@@ -136,6 +138,20 @@ class DatabaseHelper(
     fun replaceSyncedData(records: List<CardSyncRecord>, cards: List<SharedCard>) = transaction { db ->
         clearTable(db, TABLE_CARDS); clearTable(db, TABLE_SYNC_RECORDS)
         records.forEach { putRecord(db, it) }; cards.forEach { putCard(db, it) }
+    }
+
+    /** 增量落库云端合并变更，避免每次同步清表并重复加密所有未改动卡片与图片。 */
+    fun applySyncedDelta(
+        upsertedRecords: List<CardSyncRecord>,
+        upsertedCards: List<SharedCard>,
+        deletedCardIds: Set<String>
+    ) = transaction { db ->
+        deletedCardIds.forEach { id ->
+            db.delete(TABLE_CARDS, "$KEY_ID = ?", arrayOf(id))
+            db.delete(TABLE_PAYLOADS, "kind = ? AND recordId = ?", arrayOf(TABLE_CARDS, id))
+        }
+        upsertedCards.forEach { putCard(db, it) }
+        upsertedRecords.forEach { putRecord(db, it) }
     }
     private fun clearTable(db: SQLiteDatabase, table: String) {
         db.delete(table, null, null)

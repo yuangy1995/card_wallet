@@ -1,5 +1,5 @@
 import { cardSyncLedger } from '@/utils/syncLedger'
-import { activeCards, createSnapshot, mergeRecords, SYNC_SCHEMA_VERSION } from '@/utils/syncProtocol'
+import { activeCards, createSnapshot, mergeRecords, recordsEquivalent, SYNC_SCHEMA_VERSION } from '@/utils/syncProtocol'
 import { webdavClient } from '@/utils/webdav'
 import { decryptSyncEnvelopeV4 } from '@/utils/syncCryptoV4'
 import { STORAGE_KEYS } from '@/config/constants'
@@ -493,8 +493,7 @@ class WebDAVSyncService {
         const timeDiff = (b.lastModified || 0) - (a.lastModified || 0)
         return timeDiff || String(b.filename).localeCompare(String(a.filename))
       })
-      const filesToRead = automaticFiles.slice(0, 5)
-      downloadedFiles = filesToRead.map(file => file.filename)
+      const candidateFiles = automaticFiles.slice(0, 5)
       if (!publishLocalChanges && automaticFiles.length === 0) {
         await this.appendSyncHistory({
           startedAt: historyStartedAt,
@@ -523,6 +522,17 @@ class WebDAVSyncService {
         return
       }
       const localRecordsBeforeMerge = cardSyncLedger.load()
+      // 跳过已合并过的历史快照，避免每次小改都重复下载并 31 万次 PBKDF2 解密 5 份全量含图快照；
+      // 空库恢复时仍拉取全部 5 份；显式手动同步且无待上传变更时仅校验最新 1 份快照。
+      const processedSet = new Set(cardSyncLedger.processedSnapshotFilenames())
+      if (lastSnapshotFilename) processedSet.add(lastSnapshotFilename)
+      let filesToRead = localRecordsBeforeMerge.length === 0
+        ? candidateFiles
+        : candidateFiles.filter(file => !processedSet.has(file.filename))
+      if (filesToRead.length === 0 && publishLocalChanges && !hasPendingBeforeSync && candidateFiles.length > 0) {
+        filesToRead = [candidateFiles[0]]
+      }
+      downloadedFiles = filesToRead.map(file => file.filename)
       localChanges = recentLocalChanges(localRecordsBeforeMerge, snapshotDateFromFilename(lastSnapshotFilename))
       const totalDownloadBytes = filesToRead.reduce((sum, file) => sum + Math.max(0, Number(file.size || 0)), 0)
       let downloadedBytes = 0
@@ -583,7 +593,7 @@ class WebDAVSyncService {
       const snapshotRevision = cardSyncLedger.revision()
       const merged = await cardSyncLedger.merge(remoteRecords)
       check()
-      const changedByRemote = JSON.stringify(merged) !== JSON.stringify(beforeLatestMerge)
+      const changedByRemote = !recordsEquivalent(merged, beforeLatestMerge)
       const activeCardsAfterMerge = activeCards(merged)
       this.onCardsChanged?.(activeCardsAfterMerge)
       remoteChanges = changedByRemote ? diffCards(activeCards(beforeLatestMerge), activeCardsAfterMerge) : []
@@ -612,18 +622,25 @@ class WebDAVSyncService {
         uploadedFile = await webdavClient.uploadSyncSnapshot(createSnapshot(merged), syncPassword)
         webdavClient.setProgressCallback?.(null)
         check()
-        this.queuedPublishLocalChanges = await cardSyncLedger.acknowledgeUpload(uploadedFile, snapshotRevision) || this.queuedPublishLocalChanges
+        this.queuedPublishLocalChanges = await cardSyncLedger.acknowledgeUpload(
+          uploadedFile,
+          snapshotRevision,
+          downloadedFiles
+        ) || this.queuedPublishLocalChanges
         check()
-        // 只清理本轮确实读取并成功合并的旧快照，保留上传期间其他设备新增的文件。
-        const deletable = filesToRead.slice(4).filter(file => file.filename !== uploadedFile)
+        // 清理已确认读取或已合并过的过期自动快照，保留最新 4 份旧快照及新上传快照。
+        const mergedSnapshotSet = new Set(cardSyncLedger.processedSnapshotFilenames())
+        const deletable = automaticFiles.slice(4).filter(file =>
+          file.filename !== uploadedFile && (downloadedFiles.includes(file.filename) || mergedSnapshotSet.has(file.filename))
+        )
         for (const file of deletable) {
           check()
           const removed = await webdavClient.deleteBackup(file.filename)
           check()
           if (!removed.success) break
         }
-      } else if (newestFilename) {
-        await cardSyncLedger.setLastWebDAVSnapshotFilename(newestFilename)
+      } else if (newestFilename || downloadedFiles.length > 0) {
+        await cardSyncLedger.recordProcessedSnapshots(downloadedFiles, newestFilename)
       }
       check()
       this.lastSuccessfulSyncAt = Date.now()

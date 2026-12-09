@@ -55,7 +55,6 @@
 		98D632E4BE8B634EE5D721AB /* WalletBrandingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 12635F5225505D1D8EFA9C6D /* WalletBrandingTests.swift */; };
 		993C0ADB9F297F319223F488 /* CreditCardApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = D20F3767139B02295E47C77A /* CreditCardApp.swift */; };
 		A1C005E77DC4862E9887CCA9 /* WalletRemindersView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9D7BBD6A9D7C2CABD124AFB2 /* WalletRemindersView.swift */; };
-		AADB37737DE9AA71E6189D0E /* Sparkle in Frameworks */ = {isa = PBXBuildFile; productRef = 0F4657EA9A46326A600FC6A8 /* Sparkle */; };
 		AC34415F142959F1BA9C9EA3 /* SyncModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 852CD8E0C8F1F82A9AC867D7 /* SyncModels.swift */; };
 		AFE2155CC423841F42E213F5 /* AppUpdateConfigurationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 818B6012FF84A10C530D325C /* AppUpdateConfigurationTests.swift */; };
 		B1D6235EBE68FB39DBD50EB5 /* LocalDataCipher.swift in Sources */ = {isa = PBXBuildFile; fileRef = B88D21DD5D9E7A4D3F875B21 /* LocalDataCipher.swift */; };
@@ -94,7 +93,7 @@
 		F5023EF1BC3F8EAB03FEC8F8 /* AppIcon.png in Resources */ = {isa = PBXBuildFile; fileRef = 2E1BEA69AFB1F1626694B014 /* AppIcon.png */; };
 		F90F2BCF549D2EEAEC83F36D /* WalletWindowAppearanceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 99AAFD232C9482F7A019905D /* WalletWindowAppearanceTests.swift */; };
 		FAB986A72819BDF5D7C79621 /* BankNameNormalizer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6DCB69F819080E42F97B875A /* BankNameNormalizer.swift */; };
-		FE3CF5414A77B782CC80D2E8 /* CryptoSwift in Frameworks */ = {isa = PBXBuildFile; productRef = 47F951393718AD64162C98B4 /* CryptoSwift */; };
+		FE3CF5414A77B782CC80D2E8 /* Sparkle in Frameworks */ = {isa = PBXBuildFile; productRef = 0F4657EA9A46326A600FC6A8 /* Sparkle */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -207,8 +206,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				FE3CF5414A77B782CC80D2E8 /* CryptoSwift in Frameworks */,
-				AADB37737DE9AA71E6189D0E /* Sparkle in Frameworks */,
+				FE3CF5414A77B782CC80D2E8 /* Sparkle in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -404,7 +402,6 @@
 			);
 			name = CreditCardMac;
 			packageProductDependencies = (
-				47F951393718AD64162C98B4 /* CryptoSwift */,
 				0F4657EA9A46326A600FC6A8 /* Sparkle */,
 			);
 			productName = CreditCardMac;
@@ -438,7 +435,6 @@
 			mainGroup = ECE2D9E2F360AC2A5E9D357B;
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
-				4A930F27BB62FFEF7C29B1E8 /* XCRemoteSwiftPackageReference "CryptoSwift" */,
 				5B409EDA3EFD1A537AFA8DC8 /* XCRemoteSwiftPackageReference "Sparkle" */,
 			);
 			productRefGroup = F53BEE61FF79BC10C6D95562 /* Products */;
@@ -600,7 +596,7 @@
 				CODE_SIGN_IDENTITY = "-";
 				CODE_SIGN_STYLE = Manual;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 11;
+				CURRENT_PROJECT_VERSION = 12;
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
 				ENABLE_OUTGOING_NETWORK_CONNECTIONS = YES;
@@ -611,7 +607,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 1.3.0;
+				MARKETING_VERSION = 1.4.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.applist.cardwallet.mac;
 				SDKROOT = macosx;
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -762,7 +758,7 @@
 				CODE_SIGN_IDENTITY = "-";
 				CODE_SIGN_STYLE = Manual;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 11;
+				CURRENT_PROJECT_VERSION = 12;
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
 				ENABLE_OUTGOING_NETWORK_CONNECTIONS = YES;
@@ -773,7 +769,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 1.3.0;
+				MARKETING_VERSION = 1.4.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.applist.cardwallet.mac;
 				SDKROOT = macosx;
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -832,14 +828,6 @@
 /* End XCConfigurationList section */
 
 /* Begin XCRemoteSwiftPackageReference section */
-		4A930F27BB62FFEF7C29B1E8 /* XCRemoteSwiftPackageReference "CryptoSwift" */ = {
-			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/krzyzanowskim/CryptoSwift.git";
-			requirement = {
-				kind = upToNextMajorVersion;
-				minimumVersion = 1.8.0;
-			};
-		};
 		5B409EDA3EFD1A537AFA8DC8 /* XCRemoteSwiftPackageReference "Sparkle" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/sparkle-project/Sparkle.git";
@@ -855,11 +843,6 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 5B409EDA3EFD1A537AFA8DC8 /* XCRemoteSwiftPackageReference "Sparkle" */;
 			productName = Sparkle;
-		};
-		47F951393718AD64162C98B4 /* CryptoSwift */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 4A930F27BB62FFEF7C29B1E8 /* XCRemoteSwiftPackageReference "CryptoSwift" */;
-			productName = CryptoSwift;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

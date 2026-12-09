@@ -59,7 +59,7 @@ fun MainNavigation() {
                     onCardClick = { id -> backStack.add(CardDetail(id)) },
                     onConfirmAnnualFeeQualified = { card ->
                         val updatedCard = CardReminderRules.confirmAnnualFeeQualified(card)
-                        SyncCoordinator.commitCardChange(context, updatedCard)
+                        SyncCoordinator.commitCardChangeAsync(context, updatedCard)
                     }
                 )
             }

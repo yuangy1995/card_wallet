@@ -1,5 +1,5 @@
 import Foundation
-import CryptoSwift
+import CommonCrypto
 import CryptoKit
 
 public enum CryptoError: Error, LocalizedError {
@@ -35,18 +35,50 @@ public class CryptoManager {
     /// 派生出 48 字节数据 (32 字节 Key + 16 字节 IV)
     private static func deriveKeyAndIV(password: String, salt: [UInt8]) -> (key: [UInt8], iv: [UInt8]) {
         var keyAndIV = [UInt8]()
+        keyAndIV.reserveCapacity(48)
         var lastDigest = [UInt8]()
         let passwordBytes = Array(password.utf8)
-        
+
         while keyAndIV.count < 48 {
-            let dataToHash = lastDigest + passwordBytes + salt
-            lastDigest = dataToHash.md5()
-            keyAndIV += lastDigest
+            var dataToHash = Data(capacity: lastDigest.count + passwordBytes.count + salt.count)
+            dataToHash.append(contentsOf: lastDigest)
+            dataToHash.append(contentsOf: passwordBytes)
+            dataToHash.append(contentsOf: salt)
+            lastDigest = Array(Insecure.MD5.hash(data: dataToHash))
+            keyAndIV.append(contentsOf: lastDigest)
         }
-        
+
         let key = Array(keyAndIV[0..<32])
         let iv = Array(keyAndIV[32..<48])
         return (key, iv)
+    }
+
+    /// 使用系统 CommonCrypto 执行硬件加速的 AES-256-CBC (PKCS7) 加解密
+    private static func cryptAESCBC(operation: CCOperation, data: [UInt8], key: [UInt8], iv: [UInt8]) throws -> [UInt8] {
+        var outBytes = [UInt8](repeating: 0, count: data.count + kCCBlockSizeAES128)
+        var outLength: Int = 0
+        let status = outBytes.withUnsafeMutableBytes { outBuf in
+            data.withUnsafeBytes { inBuf in
+                key.withUnsafeBytes { keyBuf in
+                    iv.withUnsafeBytes { ivBuf in
+                        CCCrypt(
+                            operation,
+                            CCAlgorithm(kCCAlgorithmAES),
+                            CCOptions(kCCOptionPKCS7Padding),
+                            keyBuf.baseAddress, key.count,
+                            ivBuf.baseAddress,
+                            inBuf.baseAddress, data.count,
+                            outBuf.baseAddress, outBuf.count,
+                            &outLength
+                        )
+                    }
+                }
+            }
+        }
+        guard status == kCCSuccess else {
+            throw operation == CCOperation(kCCEncrypt) ? CryptoError.encryptionFailed : CryptoError.decryptionFailed
+        }
+        return Array(outBytes.prefix(outLength))
     }
     
     /// 100% 互通解密 Web 端 CryptoJS 生成的 AES 密文
@@ -95,13 +127,13 @@ public class CryptoManager {
         let (key, iv) = deriveKeyAndIV(password: activePassword, salt: salt)
         
         do {
-            let aes = try AES(key: key, blockMode: CBC(iv: iv), padding: .pkcs7)
-            let decryptedBytes = try aes.decrypt(encryptedBytes)
-            
+            let decryptedBytes = try cryptAESCBC(operation: CCOperation(kCCDecrypt), data: encryptedBytes, key: key, iv: iv)
             guard let decryptedString = String(bytes: decryptedBytes, encoding: .utf8) else {
                 throw CryptoError.utf8DecodingFailed
             }
             return decryptedString
+        } catch let error as CryptoError {
+            throw error
         } catch {
             throw CryptoError.decryptionFailed
         }
@@ -127,12 +159,11 @@ public class CryptoManager {
         let (key, iv) = deriveKeyAndIV(password: activePassword, salt: salt)
         
         do {
-            // 3. 执行 AES CBC 加密
-            let aes = try AES(key: key, blockMode: CBC(iv: iv), padding: .pkcs7)
+            // 3. 使用 CommonCrypto 执行 AES-256-CBC 加密
             let plainBytes = Array(plainText.utf8)
-            let encryptedBytes = try aes.encrypt(plainBytes)
+            let encryptedBytes = try cryptAESCBC(operation: CCOperation(kCCEncrypt), data: plainBytes, key: key, iv: iv)
             
-            // 4. 拼装 OpenSSL 密文结构： "Salt__" 魔数 (8字节) + 盐值 (8字节) + 密文数据
+            // 4. 拼装 OpenSSL 密文结构： "Salted__" 魔数 (8字节) + 盐值 (8字节) + 密文数据
             let magicNumber = Array("Salted__".utf8)
             let outputBytes = magicNumber + salt + encryptedBytes
             
@@ -153,14 +184,31 @@ public class CryptoManager {
         return bytes
     }
 
+    /// 使用 CommonCrypto 原生 PBKDF2-HMAC-SHA256 派生 SyncV4 加密密钥
     private static func deriveSyncV4Key(password: String, salt: [UInt8], iterations: Int) throws -> [UInt8] {
-        try PKCS5.PBKDF2(
-            password: Array(password.utf8),
-            salt: salt,
-            iterations: iterations,
-            keyLength: 32,
-            variant: .sha2(.sha256)
-        ).calculate()
+        let passwordBytes = Array(password.utf8)
+        var derivedKey = [UInt8](repeating: 0, count: 32)
+        let status = derivedKey.withUnsafeMutableBytes { derivedBuf in
+            salt.withUnsafeBytes { saltBuf in
+                passwordBytes.withUnsafeBytes { passwordBuf in
+                    CCKeyDerivationPBKDF(
+                        CCPBKDFAlgorithm(kCCPBKDF2),
+                        passwordBuf.bindMemory(to: Int8.self).baseAddress,
+                        passwordBytes.count,
+                        saltBuf.bindMemory(to: UInt8.self).baseAddress,
+                        salt.count,
+                        CCPseudoRandomAlgorithm(kCCPRFHmacAlgSHA256),
+                        UInt32(iterations),
+                        derivedBuf.bindMemory(to: UInt8.self).baseAddress,
+                        32
+                    )
+                }
+            }
+        }
+        guard status == kCCSuccess else {
+            throw CryptoError.encryptionFailed
+        }
+        return derivedKey
     }
 
     public static func encryptSyncEnvelopeV4(plainText: String, password: String) throws -> String {

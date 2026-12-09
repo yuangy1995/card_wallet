@@ -1,12 +1,27 @@
 import SwiftUI
 
 struct HomeView: View {
+    private struct DerivedState {
+        var favoriteIDs: Set<String> = []
+        var allCount = 0
+        var creditCount = 0
+        var debitCount = 0
+        var filteredCards: [SharedCard] = []
+        var groupedCards: [(key: String, cards: [SharedCard])] = []
+        var billingCount = 0
+        var annualCount = 0
+        var expiryCount = 0
+        var reminderCount: Int { billingCount + annualCount + expiryCount }
+    }
+
     @EnvironmentObject private var syncCoordinator: SyncCoordinator
     @Environment(\.scenePhase) private var scenePhase
     @State private var calendarDay = Date()
     @AppStorage(LocalCardPreferences.onlyFavoritesKey) private var onlyFavorites = false
-    @AppStorage(LocalCardPreferences.startupReminderPopupKey) private var showStartupReminderPopup = false
-    private var favoriteIDs: Set<String> { Set(syncCoordinator.cards.filter(\.isFavorite).map(\.id)) }
+    @AppStorage(LocalCardPreferences.compactListKey) private var isCompactList = true
+    @AppStorage(LocalCardPreferences.walletSkinKey) private var walletSkinRaw = WalletSkin.classicBlue.rawValue
+    @State private var reminderPrefs = LocalCardPreferences.reminderPreferences()
+    @State private var derived = DerivedState()
     @State private var searchText = ""
     @State private var categoryFilter: CardCategoryFilter = .all
     @AppStorage("wallet_card_group") private var groupBy: GroupOption = .bank
@@ -26,6 +41,10 @@ struct HomeView: View {
     @State private var showBatchEditor = false
     @State private var showBatchDeleteConfirmation = false
 
+    private var currentSkin: WalletSkin {
+        LocalCardPreferences.currentSkin(rawValue: walletSkinRaw)
+    }
+
     enum CardCategoryFilter: String, CaseIterable {
         case all = "全部"
         case credit = "信用卡"
@@ -39,72 +58,90 @@ struct HomeView: View {
         }
     }
 
-    var searchFilteredCards: [SharedCard] {
-        syncCoordinator.cards.filter { (!onlyFavorites || favoriteIDs.contains($0.id)) && WalletCardRules.matches($0, query: searchText) }
-    }
+    private var favoriteIDs: Set<String> { derived.favoriteIDs }
+    private var filteredCards: [SharedCard] { derived.filteredCards }
+    private var groupedCards: [(key: String, cards: [SharedCard])] { derived.groupedCards }
+    private var reminderCount: Int { derived.reminderCount }
 
-    var filteredCards: [SharedCard] {
-        let categoryCards: [SharedCard]
-        switch categoryFilter {
-        case .all:    categoryCards = searchFilteredCards
-        case .credit: categoryCards = searchFilteredCards.filter { $0.cardCategory != "debit" }
-        case .debit:  categoryCards = searchFilteredCards.filter { $0.cardCategory == "debit" }
-        }
-        return sortCards(categoryCards)
-    }
-
-    var groupedCards: [(key: String, cards: [SharedCard])] {
-        if groupBy == .none { return [("全部", filteredCards)] }
-        var groups: [String: [SharedCard]] = [:]
-        for card in filteredCards {
-            let key: String
-            switch groupBy {
-            case .none:    key = "全部"
-            case .bank:    key = BankNameNormalizer.normalizedKey(card.bank)
-            case .brand:   key = CardBrand.detect(from: card.cardNumber, level: card.level).displayName
-            case .level:   key = card.level ?? "未知级别"
-            case .country: key = card.country
-            }
-            groups[key, default: []].append(card)
-        }
-        return groups.sorted { $0.value.count != $1.value.count ? $0.value.count > $1.value.count : $0.key < $1.key }
-            .map { (key: groupBy == .bank ? BankNameNormalizer.groupDisplayName($0.value.map(\.bank)) : $0.key, cards: $0.value) }
-    }
-
-
-    private var annualReminderItems: [(card: SharedCard, result: DateCalculator.AnnualFeeDetectionResult)] {
-        syncCoordinator.cards.compactMap { card in
-            guard let result = DateCalculator.annualFeeDetection(for: card) else { return nil }
-            return (card, result)
-        }.sorted { lhs, rhs in
-            if lhs.result.sortPriority != rhs.result.sortPriority {
-                return lhs.result.sortPriority < rhs.result.sortPriority
-            }
-            if lhs.result.days != rhs.result.days {
-                return lhs.result.days < rhs.result.days
-            }
-            return lhs.card.bank < rhs.card.bank
-        }
-    }
-    private var expiryReminderCards: [SharedCard] {
-        syncCoordinator.cards.filter { card in
-            guard let status = DateCalculator.cardExpiryStatus(valid: card.valid) else { return false }
-            return status == .expired || status == .soonExpiring
-        }.sorted { $0.bank < $1.bank }
-    }
-    private var billingReminderItems: [(card: SharedCard, reminder: DateCalculator.BillingCycleReminderResult)] {
-        DateCalculator.billingCycleReminderItems(for: syncCoordinator.cards)
-    }
-    private var reminderCount: Int {
-        billingReminderItems.count + annualReminderItems.count + expiryReminderCards.count
+    private var reminderSummaryLine: String {
+        [
+            derived.billingCount > 0 ? "账单与还款 \(derived.billingCount) 项" : nil,
+            derived.annualCount > 0 ? "年费 \(derived.annualCount) 项" : nil,
+            derived.expiryCount > 0 ? "有效期 \(derived.expiryCount) 项" : nil
+        ].compactMap { $0 }.joined(separator: " · ")
     }
 
     private func count(for filter: CardCategoryFilter) -> Int {
         switch filter {
-        case .all: return searchFilteredCards.count
-        case .credit: return searchFilteredCards.filter { $0.cardCategory != "debit" }.count
-        case .debit: return searchFilteredCards.filter { $0.cardCategory == "debit" }.count
+        case .all: return derived.allCount
+        case .credit: return derived.creditCount
+        case .debit: return derived.debitCount
         }
+    }
+
+    private func recomputeDerivedState() {
+        let cards = syncCoordinator.cards
+        let favs = Set(cards.filter(\.isFavorite).map(\.id))
+        let searchMatched = cards.filter { (!onlyFavorites || favs.contains($0.id)) && WalletCardRules.matches($0, query: searchText) }
+
+        var creditCards: [SharedCard] = []
+        var debitCards: [SharedCard] = []
+        creditCards.reserveCapacity(searchMatched.count)
+        for card in searchMatched {
+            if card.cardCategory == "debit" {
+                debitCards.append(card)
+            } else {
+                creditCards.append(card)
+            }
+        }
+
+        let categoryCards: [SharedCard]
+        switch categoryFilter {
+        case .all:    categoryCards = searchMatched
+        case .credit: categoryCards = creditCards
+        case .debit:  categoryCards = debitCards
+        }
+        let sorted = sortCards(categoryCards)
+
+        let grouped: [(key: String, cards: [SharedCard])]
+        if groupBy == .none {
+            grouped = [("全部", sorted)]
+        } else {
+            var groups: [String: [SharedCard]] = [:]
+            for card in sorted {
+                let key: String
+                switch groupBy {
+                case .none:    key = "全部"
+                case .bank:    key = BankNameNormalizer.normalizedKey(card.bank)
+                case .brand:   key = CardBrand.detect(from: card.cardNumber, level: card.level).displayName
+                case .level:   key = card.level ?? "未知级别"
+                case .country: key = card.country
+                }
+                groups[key, default: []].append(card)
+            }
+            grouped = groups
+                .sorted { $0.value.count != $1.value.count ? $0.value.count > $1.value.count : $0.key < $1.key }
+                .map { (key: groupBy == .bank ? BankNameNormalizer.groupDisplayName($0.value.map(\.bank)) : $0.key, cards: $0.value) }
+        }
+
+        let billingCount = reminderPrefs.bill ? DateCalculator.billingCycleReminderItems(for: cards).count : 0
+        let annualCount = reminderPrefs.annual ? cards.filter { DateCalculator.annualFeeDetection(for: $0) != nil }.count : 0
+        let expiryCount = reminderPrefs.expiry ? cards.filter { card in
+            guard let status = DateCalculator.cardExpiryStatus(valid: card.valid) else { return false }
+            return status == .expired || status == .soonExpiring
+        }.count : 0
+
+        derived = DerivedState(
+            favoriteIDs: favs,
+            allCount: searchMatched.count,
+            creditCount: creditCards.count,
+            debitCount: debitCards.count,
+            filteredCards: sorted,
+            groupedCards: grouped,
+            billingCount: billingCount,
+            annualCount: annualCount,
+            expiryCount: expiryCount
+        )
     }
 
     var body: some View {
@@ -170,7 +207,12 @@ struct HomeView: View {
                 )
             }
             .navigationDestination(item: $selectedCard) { card in
-                CardDetailView(card: card, onEdit: { cardToEdit = $0 }, onDelete: { deleteCard($0) })
+                CardDetailView(
+                    card: syncCoordinator.cards.first(where: { $0.id == card.id }) ?? card,
+                    onEdit: { cardToEdit = $0 },
+                    onDelete: { deleteCard($0) },
+                    onToggleFavorite: { toggleFavorite($0) }
+                )
             }
             .navigationDestination(isPresented: $showSyncHistory) {
                 SyncHistoryView()
@@ -180,19 +222,39 @@ struct HomeView: View {
             }
             .alert("有需要留意的卡片", isPresented: $showStartupReminderAlert) {
                 Button("查看提醒") { showReminderPage = true }
-                Button("以后不再弹出") { showStartupReminderPopup = false }
+                Button("以后不再弹出") { disableShownReminders() }
                 Button("稍后查看", role: .cancel) {}
             } message: {
-                Text("账单与还款 \(billingReminderItems.count) 项 · 年费 \(annualReminderItems.count) 项 · 有效期 \(expiryReminderCards.count) 项")
+                Text(reminderSummaryLine)
             }
-            .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in calendarDay = Date() }
-            .onChange(of: scenePhase) { _, phase in if phase == .active { calendarDay = Date() } }
-            .onAppear {
+            .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in
                 calendarDay = Date()
-                syncCoordinator.refreshWebDAVConfigurationState()
+                recomputeDerivedState()
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .walletReminderPreferencesDidChange)) { _ in
+                reminderPrefs = LocalCardPreferences.reminderPreferences()
+                recomputeDerivedState()
+            }
+            .onChange(of: scenePhase) { _, phase in
+                if phase == .active {
+                    calendarDay = Date()
+                    recomputeDerivedState()
+                }
+            }
+            .onChange(of: syncCoordinator.cards) { _, _ in
+                recomputeDerivedState()
                 checkStartupReminderIfNeeded()
             }
-            .onChange(of: syncCoordinator.cards.count) { _, _ in
+            .onChange(of: searchText) { _, _ in recomputeDerivedState() }
+            .onChange(of: onlyFavorites) { _, _ in recomputeDerivedState() }
+            .onChange(of: categoryFilter) { _, _ in recomputeDerivedState() }
+            .onChange(of: groupBy) { _, _ in recomputeDerivedState() }
+            .onChange(of: sortBy) { _, _ in recomputeDerivedState() }
+            .onAppear {
+                calendarDay = Date()
+                reminderPrefs = LocalCardPreferences.reminderPreferences()
+                recomputeDerivedState()
+                syncCoordinator.refreshWebDAVConfigurationState()
                 checkStartupReminderIfNeeded()
             }
             .onChange(of: showCloudSync) { _, isShowing in
@@ -207,19 +269,20 @@ struct HomeView: View {
     private var backgroundView: some View {
         ZStack {
             Color(.systemGroupedBackground).ignoresSafeArea()
-            // 彩色光晕背景点缀
-            GeometryReader { geo in
-                Circle()
-                    .fill(Color.blue.opacity(0.08))
-                    .frame(width: geo.size.width * 0.7)
-                    .blur(radius: 80)
-                    .offset(x: -geo.size.width * 0.2, y: -geo.size.height * 0.1)
-                Circle()
-                    .fill(Color.purple.opacity(0.07))
-                    .frame(width: geo.size.width * 0.6)
-                    .blur(radius: 80)
-                    .offset(x: geo.size.width * 0.5, y: geo.size.height * 0.4)
-            }
+            // 轻量径向渐变替代离屏高斯模糊，降低滚动期 GPU 合成开销
+            RadialGradient(
+                colors: [currentSkin.accentColor.opacity(0.08), .clear],
+                center: .topLeading,
+                startRadius: 10,
+                endRadius: 340
+            )
+            .ignoresSafeArea()
+            RadialGradient(
+                colors: [currentSkin.secondaryAccentColor.opacity(0.07), .clear],
+                center: .bottomTrailing,
+                startRadius: 10,
+                endRadius: 300
+            )
             .ignoresSafeArea()
         }
     }
@@ -312,7 +375,7 @@ struct HomeView: View {
                     Text("发现 \(reminderCount) 项卡片提醒")
                         .font(.system(size: 14, weight: .bold))
                         .foregroundColor(.primary)
-                    Text("还款/账单 \(billingReminderItems.count) 项 / 年费 \(annualReminderItems.count) 项 / 有效期 \(expiryReminderCards.count) 项")
+                    Text(reminderSummaryLine)
                         .font(.system(size: 12))
                         .foregroundColor(.secondary)
                 }
@@ -357,15 +420,24 @@ struct HomeView: View {
             }
         } label: {
             ZStack(alignment: .topTrailing) {
-                CreditCardMiniView(card: card)
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 4)
-                    .background(Color(.secondarySystemGroupedBackground))
+                if isCompactList {
+                    CreditCardMiniView(card: card)
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 4)
+                        .background(Color(.secondarySystemGroupedBackground))
+                } else {
+                    CreditCardView(card: card)
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 6)
+                }
 
                 if !isSelectionMode && favoriteIDs.contains(card.id) {
                     Image(systemName: "star.fill")
-                        .font(.system(size: 14, weight: .semibold)).foregroundStyle(Color.accentColor)
-                        .padding(.top, 14).padding(.trailing, 26).accessibilityLabel("已收藏")
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(isCompactList ? Color.accentColor : .yellow)
+                        .padding(.top, isCompactList ? 14 : 18)
+                        .padding(.trailing, isCompactList ? 26 : 30)
+                        .accessibilityLabel("已收藏")
                 }
                 if isSelectionMode {
                     Image(systemName: selectedCardIDs.contains(card.id) ? "checkmark.circle.fill" : "circle")
@@ -487,10 +559,10 @@ struct HomeView: View {
             ZStack {
                 Circle()
                     .fill(
-                        LinearGradient(colors: [Color.blue.opacity(0.7), Color.blue], startPoint: .topLeading, endPoint: .bottomTrailing)
+                        LinearGradient(colors: [currentSkin.accentColor.opacity(0.75), currentSkin.accentColor], startPoint: .topLeading, endPoint: .bottomTrailing)
                     )
                     .frame(width: 56, height: 56)
-                    .shadow(color: Color.blue.opacity(0.5), radius: 12, x: 0, y: 6)
+                    .shadow(color: currentSkin.accentColor.opacity(0.45), radius: 12, x: 0, y: 6)
                 Image(systemName: "plus")
                     .font(.system(size: 22, weight: .bold))
                     .foregroundColor(.white)
@@ -506,7 +578,7 @@ struct HomeView: View {
         ToolbarItem(placement: .navigationBarLeading) {
             HStack(spacing: 6) {
                 Image(systemName: "wallet.bifold.fill")
-                    .foregroundStyle(LinearGradient(colors: [.blue.opacity(0.7), .blue], startPoint: .topLeading, endPoint: .bottomTrailing))
+                    .foregroundStyle(LinearGradient(colors: [currentSkin.accentColor.opacity(0.75), currentSkin.accentColor], startPoint: .topLeading, endPoint: .bottomTrailing))
                 Text("卡包")
                     .font(.system(.headline, weight: .bold))
             }
@@ -527,7 +599,7 @@ struct HomeView: View {
                         if syncCoordinator.isSynchronizing {
                             ProgressView()
                                 .controlSize(.small)
-                                .tint(.blue)
+                                .tint(currentSkin.accentColor)
                         } else {
                             Image(systemName: syncIconName)
                                 .font(.system(size: 16))
@@ -538,6 +610,13 @@ struct HomeView: View {
                     .frame(width: 22, height: 22)
                 }
                 .accessibilityLabel(syncAccessibilityLabel)
+                Button {
+                    withAnimation(.easeInOut(duration: 0.2)) { isCompactList.toggle() }
+                } label: {
+                    Image(systemName: isCompactList ? "rectangle.grid.1x2" : "list.bullet")
+                        .font(.system(size: 15))
+                }
+                .accessibilityLabel(isCompactList ? "切换卡面视图" : "切换紧凑列表")
                 Button { onlyFavorites.toggle() } label: {
                     Image(systemName: onlyFavorites ? "star.fill" : "star").font(.system(size: 16))
                 }
@@ -612,8 +691,18 @@ struct HomeView: View {
     private func checkStartupReminderIfNeeded() {
         guard !hasCheckedStartupReminder, !syncCoordinator.cards.isEmpty else { return }
         hasCheckedStartupReminder = true
-        guard showStartupReminderPopup, reminderCount > 0 else { return }
+        guard reminderPrefs.anyEnabled, reminderCount > 0 else { return }
         showStartupReminderAlert = true
+    }
+
+    private func disableShownReminders() {
+        var updated = reminderPrefs
+        if derived.billingCount > 0 { updated.bill = false }
+        if derived.annualCount > 0 { updated.annual = false }
+        if derived.expiryCount > 0 { updated.expiry = false }
+        reminderPrefs = updated
+        LocalCardPreferences.setReminderPreferences(updated)
+        recomputeDerivedState()
     }
 
     private func toggleSelection(_ card: SharedCard) {

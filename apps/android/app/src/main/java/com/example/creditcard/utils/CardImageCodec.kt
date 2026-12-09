@@ -6,6 +6,7 @@ import android.graphics.BitmapFactory
 import android.graphics.Matrix
 import android.net.Uri
 import android.util.Base64
+import android.util.LruCache
 import androidx.exifinterface.media.ExifInterface
 import com.example.creditcard.data.CardImageAsset
 import java.io.ByteArrayOutputStream
@@ -23,6 +24,17 @@ object CardImageCodec {
     fun canAppend(existing: Int, incoming: Int) = incoming > 0 && existing >= 0 && existing + incoming <= MAX_COUNT
     private const val JPEG_QUALITY = 84
     private const val DATA_URL_PREFIX = "data:image/jpeg;base64,"
+    private val bitmapCache: LruCache<String, Bitmap> by lazy {
+        val maxKb = (Runtime.getRuntime().maxMemory() / 1024L / 8L).toInt().coerceIn(4 * 1024, 24 * 1024)
+        object : LruCache<String, Bitmap>(maxKb) {
+            override fun sizeOf(key: String, value: Bitmap): Int = (value.allocationByteCount / 1024).coerceAtLeast(1)
+        }
+    }
+
+    /** 锁屏或清空数据时立即释放解码图片缓存。 */
+    fun clearCache() {
+        bitmapCache.evictAll()
+    }
 
     fun fromBitmap(bitmap: Bitmap, source: String, name: String = ""): CardImageAsset? {
         return try {
@@ -91,11 +103,34 @@ object CardImageCodec {
         file.inputStream().use { input -> readBounded(input)?.let { fromBytes(it, source, file.name) } }
     } catch (_: Exception) { null }
 
-    fun decodeBitmap(asset: CardImageAsset): Bitmap? {
+    fun decodeThumbnail(asset: CardImageAsset, maxEdgePx: Int = 640): Bitmap? =
+        decodeSampled(asset, maxEdgePx.coerceAtLeast(128))
+
+    fun decodeBitmap(asset: CardImageAsset, maxEdgePx: Int = 2048): Bitmap? =
+        decodeSampled(asset, maxEdgePx.coerceAtLeast(256))
+
+    private fun decodeSampled(asset: CardImageAsset, maxEdgePx: Int): Bitmap? {
+        val cacheKey = "${asset.id}:${asset.createdAt}:${asset.data.length}:$maxEdgePx"
+        bitmapCache.get(cacheKey)?.takeIf { !it.isRecycled }?.let { return it }
         return try {
             val base64 = asset.data.substringAfter("base64,", asset.data)
             val bytes = Base64.decode(base64, Base64.DEFAULT)
-            BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+            var sampleSize = 1
+            val largest = max(bounds.outWidth, bounds.outHeight)
+            if (largest > 0) {
+                while (largest / (sampleSize * 2) >= maxEdgePx) {
+                    sampleSize *= 2
+                }
+            }
+            val decodeOptions = BitmapFactory.Options().apply {
+                inSampleSize = sampleSize
+                inPreferredConfig = Bitmap.Config.RGB_565
+            }
+            val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, decodeOptions) ?: return null
+            bitmapCache.put(cacheKey, bitmap)
+            bitmap
         } catch (e: Exception) {
             null
         }

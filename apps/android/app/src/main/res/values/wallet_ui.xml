@@ -170,7 +170,7 @@
   <string name="security_unlock_action">Unlock</string>
   <string name="security_unlock_success">Unlocked</string>
 
-  <!-- Startup reminder popup -->
+  <!-- Startup reminder popup & independent reminder toggles -->
   <string name="wallet_startup_reminder_popup_title">Startup reminder popup</string>
   <string name="wallet_startup_reminder_popup_desc">Show a popup on launch when reminders need attention</string>
   <string name="wallet_startup_reminder_dialog_title">Cards needing attention</string>
@@ -178,6 +178,37 @@
   <string name="wallet_startup_reminder_dont_show_again">Don\'t show again</string>
   <string name="wallet_startup_reminder_later">Later</string>
   <string name="wallet_startup_reminder_view">View reminders</string>
+  <string name="wallet_reminders_section_title">Card Reminders</string>
+  <string name="wallet_reminder_bill_title">Bill reminders</string>
+  <string name="wallet_reminder_bill_desc">Remind before statement and payment due dates</string>
+  <string name="wallet_reminder_annual_title">Annual fee reminders</string>
+  <string name="wallet_reminder_annual_desc">Remind before annual fee renewal to confirm waiver status</string>
+  <string name="wallet_reminder_expiry_title">Card expiry reminders</string>
+  <string name="wallet_reminder_expiry_desc">Remind when a card is expiring soon or expired</string>
+  <string name="wallet_reminders_summary_all">All on</string>
+  <string name="wallet_reminders_summary_none">All off</string>
+  <string name="wallet_reminders_summary_count">%1$d/3 on</string>
+
+  <!-- Auto-lock timeout & forgot passcode reset -->
+  <string name="security_auto_lock_section">Auto-lock timeout</string>
+  <string name="security_auto_lock_desc">Automatically lock the app after being inactive or in background</string>
+  <string name="security_auto_lock_1m">1m</string>
+  <string name="security_auto_lock_5m">5m</string>
+  <string name="security_auto_lock_15m">15m</string>
+  <string name="security_auto_lock_30m">30m</string>
+  <string name="security_forgot_pin_button">Forgot passcode? Reset local data</string>
+  <string name="security_forgot_step1_title">Forgot passcode?</string>
+  <string name="security_forgot_step1_body">A forgotten passcode cannot be recovered. You can erase local cards and settings to start over; backups on WebDAV cloud will not be deleted.</string>
+  <string name="security_forgot_step1_confirm">Continue reset</string>
+  <string name="security_forgot_step2_title">Confirm local data reset</string>
+  <string name="security_forgot_step2_body">This immediately erases all local cards and your app lock passcode and cannot be undone. Reconfigure WebDAV afterwards to restore your cards.</string>
+  <string name="security_forgot_step2_confirm">Erase &amp; reset</string>
+  <string name="security_forgot_reset_done">Local data cleared and app lock reset</string>
+
+  <!-- Clipboard CVV copy & auto-clear -->
+  <string name="wallet_detail_cvv_copied">CVV copied (auto-clears in 60s)</string>
+  <string name="wallet_detail_copied_auto_clear">Card number copied (auto-clears in 60s)</string>
+  <string name="wallet_detail_cvv_copy_cd">Copy CVV</string>
 
   <!-- Language switcher -->
   <string name="wallet_language_title">Language</string>

@@ -30,6 +30,7 @@ struct SettingsView: View {
     // 密码锁设置
     @State private var lockPassword = ""
     @State private var isLockEnabled = false
+    @State private var autoLockTimeoutSeconds = AutoLockManager.shared.autoLockTimeout
     @State private var passwordStatusText = ""
     @State private var showingHelp = false
     @State private var showingStorageManagement = false
@@ -100,11 +101,21 @@ struct SettingsView: View {
     private var securitySettings: some View {
         Group {
             WalletFormSection(title: "锁定与密码", icon: "lock.shield") {
-                WalletSettingsToggle(title: "自动锁定", detail: "闲置五分钟或设备休眠时，自动保护卡片信息。", icon: "lock", isOn: $isLockEnabled)
+                WalletSettingsToggle(title: "自动锁定", detail: "闲置超时或设备休眠时，自动保护卡片信息。", icon: "lock", isOn: $isLockEnabled)
                     .onChange(of: isLockEnabled) { _, enabled in
                         if !enabled && lockManager.hasPassword { showingDisableLockConfirmation = true }
                     }
                 if isLockEnabled {
+                    Divider()
+                    Picker("自动锁定时间", selection: $autoLockTimeoutSeconds) {
+                        Text("1 分钟").tag(60.0)
+                        Text("5 分钟").tag(300.0)
+                        Text("15 分钟").tag(900.0)
+                        Text("30 分钟").tag(1800.0)
+                    }
+                    .onChange(of: autoLockTimeoutSeconds) { _, value in
+                        lockManager.autoLockTimeout = value
+                    }
                     Divider()
                     WalletFormField(title: lockManager.hasPassword ? "新密码" : "设置解锁密码") {
                         SecureField(lockManager.hasPassword ? "新密码" : "设置解锁密码", text: $lockPassword, prompt: Text("至少六位"))
@@ -197,7 +208,10 @@ struct SettingsView: View {
     
     private func loadSelectedSection() {
         if selectedSection == .sync { loadSavedConfig() }
-        if selectedSection == .security { isLockEnabled = lockManager.hasPassword }
+        if selectedSection == .security {
+            isLockEnabled = lockManager.hasPassword
+            autoLockTimeoutSeconds = lockManager.autoLockTimeout
+        }
     }
 
     private func loadSavedConfig() {

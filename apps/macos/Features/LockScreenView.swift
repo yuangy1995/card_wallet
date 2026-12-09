@@ -9,6 +9,11 @@ public struct LockScreenView: View {
     @State private var isHoveringTouchID = false
     @State private var isHoveringSwitch = false
     @State private var isHoveringQuit = false
+    @State private var isHoveringReset = false
+    @State private var showingResetFirstAlert = false
+    @State private var showingResetFinalAlert = false
+    @State private var cooldownRemaining = 0
+    @State private var cooldownTask: Task<Void, Never>?
     @FocusState private var passwordFocused: Bool
     @EnvironmentObject private var appearance: WalletAppearance
     @Environment(\.colorScheme) private var colorScheme
@@ -51,18 +56,33 @@ public struct LockScreenView: View {
                     .frame(height: 1)
                     .padding(.top, 2)
 
-                Button { NSApplication.shared.terminate(nil) } label: {
-                    Label("退出卡包", systemImage: "power")
-                        .font(.caption.weight(.medium))
-                        .foregroundStyle(isHoveringQuit ? .primary : .secondary)
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 5)
-                        .background(
-                            Capsule().fill(isHoveringQuit ? palette.selection : .clear)
-                        )
+                HStack(spacing: 12) {
+                    Button { showingResetFirstAlert = true } label: {
+                        Label("忘记密码", systemImage: "arrow.counterclockwise")
+                            .font(.caption.weight(.medium))
+                            .foregroundStyle(isHoveringReset ? palette.warning : .secondary)
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 5)
+                            .background(
+                                Capsule().fill(isHoveringReset ? palette.selection : .clear)
+                            )
+                    }
+                    .buttonStyle(.plain)
+                    .onHover { isHoveringReset = $0 }
+
+                    Button { NSApplication.shared.terminate(nil) } label: {
+                        Label("退出卡包", systemImage: "power")
+                            .font(.caption.weight(.medium))
+                            .foregroundStyle(isHoveringQuit ? .primary : .secondary)
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 5)
+                            .background(
+                                Capsule().fill(isHoveringQuit ? palette.selection : .clear)
+                            )
+                    }
+                    .buttonStyle(.plain)
+                    .onHover { isHoveringQuit = $0 }
                 }
-                .buttonStyle(.plain)
-                .onHover { isHoveringQuit = $0 }
             }
             .padding(.horizontal, 30)
             .padding(.top, 30)
@@ -86,8 +106,26 @@ public struct LockScreenView: View {
             supportsTouchID = AutoLockManager.shared.isTouchIDAvailable
             usePasswordFallback = !supportsTouchID
             passwordFocused = !supportsTouchID
+            syncCooldownTicker()
         }
-        .onChange(of: passwordInput) { _, _ in errorText = "" }
+        .onDisappear { cooldownTask?.cancel() }
+        .onChange(of: passwordInput) { _, _ in
+            if cooldownRemaining == 0 { errorText = "" }
+        }
+        .alert("忘记解锁密码？", isPresented: $showingResetFirstAlert) {
+            Button("取消", role: .cancel) {}
+            Button("继续重置", role: .destructive) { showingResetFinalAlert = true }
+        } message: {
+            Text("忘记密码后无法找回本机密码，但可以清空本机加密数据并重新开始。你在 WebDAV 云盘中的加密备份不会被删除。")
+        }
+        .alert("确认重置本机数据？", isPresented: $showingResetFinalAlert) {
+            Button("取消", role: .cancel) {}
+            Button("确认清空本机数据", role: .destructive) {
+                AutoLockManager.shared.resetLocalDataForForgottenPassword()
+            }
+        } message: {
+            Text("此操作会删除本机保存的所有卡片、本地同步账本和锁屏密码，且无法撤销。重置后可通过云端同步重新恢复数据。")
+        }
         .animation(animation, value: showTouchIDPrimary)
         .animation(animation, value: errorText.isEmpty)
         .animation(animation, value: isAuthenticatingTouchID)
@@ -265,14 +303,14 @@ public struct LockScreenView: View {
             }
 
             Button(action: unlock) {
-                Text("解锁卡包")
+                Text(cooldownRemaining > 0 ? String(localized: "请等待 \(cooldownRemaining) 秒后重试") : String(localized: "解锁卡包"))
                     .font(.system(size: 14, weight: .medium))
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 2)
             }
             .buttonStyle(.borderedProminent)
             .controlSize(.large)
-            .disabled(passwordInput.isEmpty)
+            .disabled(passwordInput.isEmpty || cooldownRemaining > 0)
 
             if supportsTouchID {
                 Button {
@@ -344,13 +382,39 @@ public struct LockScreenView: View {
     }
 
     private func unlock() {
-        guard !passwordInput.isEmpty else { return }
+        guard !passwordInput.isEmpty, cooldownRemaining == 0 else { return }
         if AutoLockManager.shared.unlock(password: passwordInput) {
             passwordInput = ""
             errorText = ""
+            cooldownTask?.cancel()
+            cooldownRemaining = 0
         } else {
-            errorText = String(localized: "未能解锁，请检查密码，并允许系统读取已保存的密码。")
+            let remaining = AutoLockManager.shared.cooldownRemainingSeconds
+            if remaining > 0 {
+                errorText = String(localized: "密码连续错误次数过多，请等待 \(remaining) 秒后再试。")
+                syncCooldownTicker()
+            } else {
+                errorText = String(localized: "未能解锁，请检查密码，并允许系统读取已保存的密码。")
+            }
             passwordFocused = true
+        }
+    }
+
+    private func syncCooldownTicker() {
+        cooldownTask?.cancel()
+        cooldownRemaining = AutoLockManager.shared.cooldownRemainingSeconds
+        guard cooldownRemaining > 0 else { return }
+        cooldownTask = Task { @MainActor in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(1))
+                let next = AutoLockManager.shared.cooldownRemainingSeconds
+                cooldownRemaining = next
+                if next <= 0 {
+                    errorText = ""
+                    break
+                }
+                errorText = String(localized: "密码连续错误次数过多，请等待 \(next) 秒后再试。")
+            }
         }
     }
 }

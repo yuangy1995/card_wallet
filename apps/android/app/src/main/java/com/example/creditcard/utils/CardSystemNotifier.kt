@@ -11,25 +11,59 @@ import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.PeriodicWorkRequestBuilder
+import androidx.work.WorkManager
 import com.example.creditcard.MainActivity
 import com.example.creditcard.R
 import com.example.creditcard.data.SharedCard
+import com.example.creditcard.ui.wallet.ReminderPreferences
+import com.example.creditcard.ui.wallet.WalletPreferences
+import java.time.Duration
 import java.time.LocalDate
+import java.time.LocalDateTime
+import java.util.concurrent.TimeUnit
 
 object CardSystemNotifier {
     private const val CHANNEL_ID = "card_reminders"
     private const val PREFS = "card_system_notifications"
     private const val LAST_FINGERPRINT = "last_fingerprint"
     private const val NOTIFICATION_ID = 4201
+    private const val DAILY_WORK_NAME = "card_wallet_daily_reminder_work"
 
-    fun notifyDailySummary(context: Context, cards: List<SharedCard>, force: Boolean = false): Boolean {
-        if (!canNotify(context)) return false
+    /** 注册每日 09:00 离线后台卡片提醒任务（由 WorkManager 管理，应用未打开也能送达）。 */
+    fun scheduleDailyReminderWork(context: Context) {
+        runCatching {
+            val now = LocalDateTime.now()
+            var nextRun = now.withHour(9).withMinute(0).withSecond(0).withNano(0)
+            if (!nextRun.isAfter(now)) {
+                nextRun = nextRun.plusDays(1)
+            }
+            val initialDelayMinutes = Duration.between(now, nextRun).toMinutes().coerceAtLeast(1L)
+            val request = PeriodicWorkRequestBuilder<CardReminderWorker>(24, TimeUnit.HOURS)
+                .setInitialDelay(initialDelayMinutes, TimeUnit.MINUTES)
+                .build()
+            WorkManager.getInstance(context.applicationContext).enqueueUniquePeriodicWork(
+                DAILY_WORK_NAME,
+                ExistingPeriodicWorkPolicy.KEEP,
+                request
+            )
+        }
+    }
 
-        val billingItems = CardReminderRules.billingCycleAlerts(cards)
+    internal fun notifyDailySummary(
+        context: Context,
+        cards: List<SharedCard>,
+        force: Boolean = false,
+        preferences: ReminderPreferences = WalletPreferences.readReminderPreferences(context)
+    ): Boolean {
+        if (!preferences.anyEnabled || !canNotify(context)) return false
+
+        val billingItems = if (preferences.bill) CardReminderRules.billingCycleAlerts(cards) else emptyList()
         val repaymentCount = billingItems.count { it.second.kind == BillingCycleReminderKind.REPAYMENT }
         val billCount = billingItems.count { it.second.kind == BillingCycleReminderKind.BILL }
-        val annualCount = cards.count { CardReminderRules.annualFeeDetection(it) != null }
-        val expiryCount = CardReminderRules.cardExpiryAlerts(cards).size
+        val annualCount = if (preferences.annual) cards.count { CardReminderRules.annualFeeDetection(it) != null } else 0
+        val expiryCount = if (preferences.expiry) CardReminderRules.cardExpiryAlerts(cards).size else 0
         val total = repaymentCount + billCount + annualCount + expiryCount
         if (total <= 0) return false
 

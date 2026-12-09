@@ -16,20 +16,47 @@ public class AutoLockManager {
         }
     }
     
-    /// 自动锁定超时时间（5分钟 = 300秒）
-    private let autoLockTimeout: TimeInterval = 300.0
-    
+    public static let autoLockTimeoutKey = "app_auto_lock_timeout_seconds"
+    public static let supportedTimeouts: [TimeInterval] = [60, 300, 900, 1800]
+    private static let maxFailedAttempts = 5
+    private static let cooldownDuration: TimeInterval = 60
+
+    /// 自动锁定超时时间（默认 5 分钟 = 300 秒，支持 1/5/15/30 分钟）
+    public var autoLockTimeout: TimeInterval {
+        didSet {
+            let normalized = Self.supportedTimeouts.contains(autoLockTimeout) ? autoLockTimeout : 300.0
+            if autoLockTimeout != normalized {
+                autoLockTimeout = normalized
+                return
+            }
+            UserDefaults.standard.set(normalized, forKey: Self.autoLockTimeoutKey)
+            if !isLocked && hasPassword {
+                resetInactivityTimer()
+            }
+        }
+    }
+
     private var lastActivityTime: Date = Date()
     private var inactivityTimer: Timer?
     public private(set) var hasPassword = false
     public private(set) var credentialAccessFailed = false
-    
+    public private(set) var failedAttempts = 0
+    public private(set) var cooldownUntil: Date?
+
+    public var cooldownRemainingSeconds: Int {
+        guard let until = cooldownUntil else { return 0 }
+        let remaining = Int(ceil(until.timeIntervalSinceNow))
+        return max(0, remaining)
+    }
+
     private init() {
-        // 💡 如果系统已保存防窥解锁密码，冷启动时必须默认处于锁屏状态，强制用户进行解锁
+        let savedTimeout = UserDefaults.standard.double(forKey: Self.autoLockTimeoutKey)
+        self.autoLockTimeout = Self.supportedTimeouts.contains(savedTimeout) ? savedTimeout : 300.0
+        // 如果本地已保存防窥解锁密码，冷启动时默认处于锁屏状态，强制用户进行解锁
         switch KeychainManager.loadResult(key: "app_lock_password") {
         case .success(let password): hasPassword = password != nil
         case .failure:
-            hasPassword = true // 拒绝系统授权不等于没有密码。
+            hasPassword = true // 读取失败不等于没有密码。
             credentialAccessFailed = true
         }
         if hasPassword {
@@ -56,8 +83,15 @@ public class AutoLockManager {
         self.stopInactivityTimer()
     }
     
-    /// 验证应用解锁密码
+    /// 验证应用解锁密码（含连续 5 次输错冷却保护）
     public func unlock(password: String) -> Bool {
+        if let until = cooldownUntil {
+            if until > Date() {
+                return false
+            }
+            cooldownUntil = nil
+            failedAttempts = 0
+        }
         KeychainManager.retryFailedReads()
         let result = KeychainManager.loadResult(key: "app_lock_password")
         guard case .success(let storedPassword) = result else {
@@ -68,6 +102,8 @@ public class AutoLockManager {
         guard let savedPassword = storedPassword else {
             // 如果没设置过密码，直接放行
             hasPassword = false
+            failedAttempts = 0
+            cooldownUntil = nil
             stopInactivityTimer()
             isLocked = false
             resetActivity()
@@ -75,11 +111,36 @@ public class AutoLockManager {
         }
         
         if password == savedPassword {
+            failedAttempts = 0
+            cooldownUntil = nil
             self.isLocked = false
             self.resetActivity()
             return true
         }
+        failedAttempts += 1
+        if failedAttempts >= Self.maxFailedAttempts {
+            cooldownUntil = Date().addingTimeInterval(Self.cooldownDuration)
+        }
         return false
+    }
+
+    /// 忘记解锁密码时重置本机加密数据与锁屏密码（不会删除 WebDAV 云端备份）
+    public func resetLocalDataForForgottenPassword() {
+        stopInactivityTimer()
+        SyncCoordinator.shared.setSuspended(isLocked: true)
+        LocalDataCipher.shared.clearCachedKey()
+        let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("CardWallet", isDirectory: true)
+        for name in ["cards.json", "sync-ledger-v4.json", "sync-history.enc", "local_data.key"] {
+            try? FileManager.default.removeItem(at: appSupport.appendingPathComponent(name))
+        }
+        KeychainManager.resetLocalCredentialsOnly()
+        failedAttempts = 0
+        cooldownUntil = nil
+        credentialAccessFailed = false
+        hasPassword = false
+        isLocked = false
+        resetActivity()
     }
     
     /// 校验是否已经设置了应用解锁密码
@@ -137,6 +198,8 @@ public class AutoLockManager {
             context.evaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, localizedReason: reason) { success, authenticationError in
                 DispatchQueue.main.async {
                     if success {
+                        self.failedAttempts = 0
+                        self.cooldownUntil = nil
                         self.isLocked = false
                         self.resetActivity()
                         completion(true)

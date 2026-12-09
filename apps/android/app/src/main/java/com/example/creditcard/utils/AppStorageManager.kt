@@ -203,6 +203,8 @@ object AppStorageManager {
 
             CardFormPrefillStore.clear()
             WebDAVClient.clearCachedDirState()
+            AndroidLocalDataCipher.clearCachedKeys()
+            CardImageCodec.clearCache()
             SecurityLockManager.init(appContext)
         }
     }

@@ -265,7 +265,7 @@ public final class WebDAVBridgeService: ObservableObject {
                 }
                 return $0.filename > $1.filename
             }
-        let filesToRead = Array(automaticFiles.prefix(5))
+        let recentFive = Array(automaticFiles.prefix(5))
         guard let ledger = readLedger() else {
             _ = finishSyncTiming()
             isSyncing = false
@@ -297,7 +297,17 @@ public final class WebDAVBridgeService: ObservableObject {
             return
         }
 
-        if !forceUpload, !hasPendingUpload, !newestFilename.isEmpty, newestFilename == ledger.lastWebDAVSnapshotFilename {
+        var processedFilenames = Set(ledger.processedWebDAVSnapshotFilenames)
+        if let last = ledger.lastWebDAVSnapshotFilename, !last.isEmpty {
+            processedFilenames.insert(last)
+        }
+        let hasLocalRecords = !ledger.records.isEmpty
+        let unreadFiles = hasLocalRecords
+            ? recentFive.filter { !processedFilenames.contains($0.filename) }
+            : recentFive
+
+        if !forceUpload, !hasPendingUpload, !newestFilename.isEmpty,
+           (newestFilename == ledger.lastWebDAVSnapshotFilename || (hasLocalRecords && unreadFiles.isEmpty)) {
             let duration = finishSyncTiming()
             isSyncing = false
             lastConvergenceAt = Date()
@@ -316,6 +326,29 @@ public final class WebDAVBridgeService: ObservableObject {
             runQueuedForceUploadIfNeeded()
             return
         }
+
+        // 本机有待上传修改且最近快照都已合并过时，直接上传合并后的新快照，避免重复下载解密历史快照。
+        if unreadFiles.isEmpty && hasPendingUpload && !forceUpload {
+            let localRecords = callbacks?.records() ?? []
+            let localChanges = Self.recentLocalChanges(
+                records: localRecords,
+                since: Self.snapshotDate(fromFilename: ledger.lastWebDAVSnapshotFilename ?? "")
+            )
+            updateProgress("保存云端", step: 4, total: 5, detail: "正在上传合并后的加密快照")
+            uploadConsolidatedSnapshot(
+                records: localRecords,
+                downloadedSnapshots: [],
+                listedFiles: files,
+                startedAt: startedAt,
+                downloadedFiles: [],
+                localChanges: localChanges,
+                remoteChanges: []
+            )
+            return
+        }
+
+        // 手动触发立即同步且所有近期快照已处理时，仅抽检最新 1 份快照；否则只读取未处理的增量快照。
+        let filesToRead = unreadFiles.isEmpty ? Array(recentFive.prefix(1)) : unreadFiles
 
         let totalBytes = filesToRead.reduce(Int64(0)) { $0 + max(0, $1.size) }
         let progressBox = ProgressBox()
@@ -372,22 +405,25 @@ public final class WebDAVBridgeService: ObservableObject {
                     reportDownloadProgress(delta, false)
                 }
             ) { result in
-                defer { group.leave() }
-                guard let password = passwordBuffer.value,
-                      case .success(let cipherText) = result,
-                      let json = try? CryptoManager.decryptSyncEnvelopeV4(envelopeText: cipherText, password: password),
-                      let data = json.data(using: .utf8),
-                      let snapshot = try? JSONDecoder().decode(WebDAVSyncSnapshotV4.self, from: data),
-                      snapshot.schemaVersion == WebDAVSyncSnapshotV4.schemaVersion else {
-                    return
+                // 将 PBKDF2 与 AES-GCM 解密移至后台并发队列，避免阻塞 URLSession 回调队列。
+                DispatchQueue.global(qos: .userInitiated).async {
+                    defer { group.leave() }
+                    guard let password = passwordBuffer.value,
+                          case .success(let cipherText) = result,
+                          let json = try? CryptoManager.decryptSyncEnvelopeV4(envelopeText: cipherText, password: password),
+                          let data = json.data(using: .utf8),
+                          let snapshot = try? JSONDecoder().decode(WebDAVSyncSnapshotV4.self, from: data),
+                          snapshot.schemaVersion == WebDAVSyncSnapshotV4.schemaVersion else {
+                        return
+                    }
+                    fileProgressLock.lock()
+                    let remaining = file.size - fileProgressBox.value
+                    fileProgressLock.unlock()
+                    if remaining > 0 {
+                        reportDownloadProgress(remaining, true)
+                    }
+                    snapshotsBuffer.update { $0.append(snapshot) }
                 }
-                fileProgressLock.lock()
-                let remaining = file.size - fileProgressBox.value
-                fileProgressLock.unlock()
-                if remaining > 0 {
-                    reportDownloadProgress(remaining, true)
-                }
-                snapshotsBuffer.update { $0.append(snapshot) }
             }
         }
         group.notify(queue: .main) {
@@ -433,9 +469,11 @@ public final class WebDAVBridgeService: ObservableObject {
                     )
                 } else {
                     let ids = snapshots.map(\.snapshotId)
+                    let readFilenames = filesToRead.map(\.filename)
                     let saved = await self.callbacks?.update { candidate in
                         candidate.lastWebDAVSnapshotFilename = newestFilename
                         candidate.processedWebDAVSnapshotIDs.formUnion(ids)
+                        candidate.recordProcessedFilenames(readFilenames + [newestFilename])
                     } ?? false
                     guard self.syncGeneration == generation, !self.readLock() else { return }
                     guard saved else { self.completeWithError("未能保存同步状态，请重试"); return }
@@ -554,6 +592,7 @@ public final class WebDAVBridgeService: ObservableObject {
                     let saved = await self.callbacks?.update { candidate in
                         candidate.processedWebDAVSnapshotIDs.formUnion(input.snapshotIDs)
                         candidate.processedWebDAVSnapshotIDs.insert(prepared.snapshotID)
+                        candidate.recordProcessedFilenames(input.downloadedFiles + [prepared.filename])
                         candidate.lastWebDAVSnapshotFilename = prepared.filename
                         candidate.pendingWebDAVUpload = CardSyncMergeEngine.merge([candidate.records]) != CardSyncMergeEngine.merge([input.records])
                     } ?? false
@@ -574,8 +613,9 @@ public final class WebDAVBridgeService: ObservableObject {
                         localChanges: input.localChanges, remoteChanges: input.remoteChanges, duration: duration
                     )
                     NotificationCenter.default.post(name: Notification.Name("CloudBackupsDidChange"), object: nil)
+                    let knownMergedNames = Set(ledger.processedWebDAVSnapshotFilenames).union(input.downloadedFiles)
                     self.pruneAutomaticSnapshots(
-                        from: input.listedFiles.filter { input.downloadedFiles.contains($0.filename) },
+                        from: input.listedFiles.filter { knownMergedNames.contains($0.filename) },
                         excluding: prepared.filename
                     )
                     self.runQueuedForceUploadIfNeeded()

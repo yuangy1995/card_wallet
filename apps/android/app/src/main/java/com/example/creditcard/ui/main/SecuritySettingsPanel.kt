@@ -280,6 +280,56 @@ fun SettingsSecurityPanel(
                     }
                 }
 
+                WalletSection(title = stringResource(R.string.security_auto_lock_section)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text(
+                            text = stringResource(R.string.security_auto_lock_desc),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Surface(
+                            shape = CircleShape,
+                            color = MaterialTheme.colorScheme.surfaceVariant,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(4.dp),
+                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                listOf(
+                                    1 * 60 * 1000L to R.string.security_auto_lock_1m,
+                                    5 * 60 * 1000L to R.string.security_auto_lock_5m,
+                                    15 * 60 * 1000L to R.string.security_auto_lock_15m,
+                                    30 * 60 * 1000L to R.string.security_auto_lock_30m
+                                ).forEach { (timeoutMs, labelRes) ->
+                                    val selected = state.autoLockTimeoutMs == timeoutMs
+                                    Surface(
+                                        onClick = { SecurityLockManager.setAutoLockTimeoutMs(context, timeoutMs) },
+                                        modifier = Modifier.weight(1f),
+                                        shape = CircleShape,
+                                        color = if (selected) MaterialTheme.colorScheme.surface else androidx.compose.ui.graphics.Color.Transparent,
+                                        shadowElevation = if (selected) 1.dp else 0.dp
+                                    ) {
+                                        Box(
+                                            modifier = Modifier.padding(vertical = 8.dp),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Text(
+                                                text = stringResource(labelRes),
+                                                style = MaterialTheme.typography.labelMedium,
+                                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                                                color = if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                                                maxLines = 1
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
                 WalletSection(title = stringResource(R.string.security_actions_section)) {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         OutlinedButton(

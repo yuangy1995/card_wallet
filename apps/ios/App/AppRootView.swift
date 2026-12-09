@@ -5,8 +5,14 @@ import UserNotifications
 struct RootView: View {
     @EnvironmentObject private var lockManager: AutoLockManager
     @EnvironmentObject private var syncCoordinator: SyncCoordinator
+    @Environment(\.scenePhase) private var scenePhase
+    @AppStorage(LocalCardPreferences.walletSkinKey) private var walletSkinRaw = WalletSkin.classicBlue.rawValue
     @State private var selectedTab: AppTab = .cards
     @State private var notificationTask: Task<Void, Never>?
+
+    private var currentSkin: WalletSkin {
+        LocalCardPreferences.currentSkin(rawValue: walletSkinRaw)
+    }
 
     var body: some View {
         ZStack {
@@ -26,6 +32,24 @@ struct RootView: View {
                 }
             }
 
+            // 切后台或应用切换器截图时遮罩敏感卡片内容
+            if scenePhase != .active && !lockManager.isLocked {
+                Rectangle()
+                    .fill(.ultraThinMaterial)
+                    .ignoresSafeArea()
+                    .overlay {
+                        VStack(spacing: 12) {
+                            Image(systemName: "lock.shield.fill")
+                                .font(.system(size: 40, weight: .semibold))
+                                .foregroundStyle(currentSkin.accentColor)
+                            Text("卡包隐私保护中")
+                                .font(.headline)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                    .zIndex(90)
+            }
+
             if lockManager.isLocked {
                 LockScreenView()
                     .zIndex(100)
@@ -36,6 +60,9 @@ struct RootView: View {
             lockManager.appWillResignActive()
         }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
+            refreshNotifications()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .walletReminderPreferencesDidChange)) { _ in
             refreshNotifications()
         }
         .onReceive(syncCoordinator.$cards) { _ in
@@ -76,8 +103,14 @@ struct RootView: View {
             CardSystemNotificationCenter.shared.suspendForLock()
             return
         }
-        CardSystemNotificationCenter.shared.prepare(cards: syncCoordinator.cards, locked: false)
-        notificationTask = Task { await CardSystemNotificationCenter.shared.refresh() }
+        let cardsSnapshot = syncCoordinator.cards
+        let preferences = LocalCardPreferences.reminderPreferences()
+        notificationTask = Task {
+            // 防抖 400ms，避免启动加载、同步与多字段编辑连续触发重复排程
+            try? await Task.sleep(for: .milliseconds(400))
+            guard !Task.isCancelled, !lockManager.isLocked, syncCoordinator.localLoadState == .ready else { return }
+            await CardSystemNotificationCenter.shared.scheduleRefresh(cards: cardsSnapshot, preferences: preferences)
+        }
     }
 
     private var mainTabView: some View {
@@ -100,7 +133,7 @@ struct RootView: View {
                 }
                 .tag(AppTab.settings)
         }
-        .tint(.blue)
+        .tint(currentSkin.accentColor)
     }
 }
 
@@ -188,14 +221,15 @@ final class CardSystemNotificationCenter {
 
     private let center = UNUserNotificationCenter.current()
     private let notificationKey = "card_system_notification_daily_v1"
-    private let scheduledPrefix = "card_scheduled_"
-    private let isoDateFormatter = ISO8601DateFormatter()
+    private nonisolated static let scheduledPrefix = "card_scheduled_"
+    private nonisolated static let dateFormatterLock = NSLock()
+    private nonisolated(unsafe) static let isoDateFormatter = ISO8601DateFormatter()
     private typealias Summary = (repayment: Int, bill: Int, annual: Int, expiry: Int, total: Int)
     private var pendingRefresh: (plans: [PlannedNotification], summary: Summary, session: WalletSession)?
     private var session = WalletSession()
     private var isRefreshing = false
 
-    private struct PlannedNotification {
+    private struct PlannedNotification: Sendable {
         let identifier: String
         let fireDate: Date
         let title: String
@@ -208,13 +242,33 @@ final class CardSystemNotificationCenter {
     func suspendForLock() {
         session.revoke()
         pendingRefresh = nil
+        CardImageCache.shared.suspendForLock()
     }
 
-    func prepare(cards: [SharedCard], locked: Bool) {
+    func prepare(cards: [SharedCard], locked: Bool, preferences: ReminderPreferences = LocalCardPreferences.reminderPreferences()) {
         guard !locked else { suspendForLock(); return }
         if !session.isValid { session = WalletSession() }
         // This synchronous projection releases its card argument before any system await.
-        pendingRefresh = (buildPlans(cards: cards, now: Date()), reminderSummary(cards: cards), session)
+        pendingRefresh = (
+            Self.buildPlans(cards: cards, now: Date(), preferences: preferences),
+            Self.reminderSummary(cards: cards, preferences: preferences),
+            session
+        )
+    }
+
+    /// 后台线程计算提醒计划与摘要，避免主线程卡顿。
+    func scheduleRefresh(cards: [SharedCard], preferences: ReminderPreferences) async {
+        if !session.isValid { session = WalletSession() }
+        let token = session
+        let now = Date()
+        let computed = await Task.detached(priority: .utility) { () -> ([PlannedNotification], Summary) in
+            let plans = Self.buildPlans(cards: cards, now: now, preferences: preferences)
+            let summary = Self.reminderSummary(cards: cards, preferences: preferences)
+            return (plans, summary)
+        }.value
+        guard token.isValid, !Task.isCancelled else { return }
+        pendingRefresh = (computed.0, computed.1, token)
+        await refresh()
     }
 
     func refresh() async {
@@ -238,7 +292,7 @@ final class CardSystemNotificationCenter {
         guard pendingRefresh == nil, token.isValid, !Task.isCancelled else { return }
         guard summary.total > 0 else { return }
 
-        let today = isoDateFormatter.string(from: Date()).prefix(10)
+        let today = Self.dayKey(from: Date())
         let fingerprint = "\(today)|\(summary.repayment)|\(summary.bill)|\(summary.annual)|\(summary.expiry)"
         guard UserDefaults.standard.string(forKey: notificationKey) != fingerprint else { return }
 
@@ -273,18 +327,25 @@ final class CardSystemNotificationCenter {
             }
         }
         guard token.isValid, !Task.isCancelled else { return }
-        let staleIDs = identifiers.filter { $0.hasPrefix(scheduledPrefix) }
+
+        let now = Date()
+        // iOS 对单个应用的待处理本地通知数量有限，优先保留最近的 60 条。
+        let desiredPlans = Array(
+            inputPlans
+                .filter { $0.fireDate.timeIntervalSince(now) > 30 }
+                .sorted { $0.fireDate < $1.fireDate }
+                .prefix(60)
+        )
+        let existingScheduled = Set(identifiers.filter { $0.hasPrefix(Self.scheduledPrefix) })
+        let desiredIdentifiers = Set(desiredPlans.map(\.identifier))
+
+        // 差量更新：仅移除失效通知并新增缺失通知，避免每次全删全加。
+        let staleIDs = Array(existingScheduled.subtracting(desiredIdentifiers))
         if !staleIDs.isEmpty {
             center.removePendingNotificationRequests(withIdentifiers: staleIDs)
         }
 
-        let now = Date()
-        let plans = inputPlans
-            .filter { $0.fireDate.timeIntervalSince(now) > 30 }
-            .sorted { $0.fireDate < $1.fireDate }
-
-        // iOS 对单个应用的待处理本地通知数量有限，优先保留最近的 60 条。
-        for plan in plans.prefix(60) {
+        for plan in desiredPlans where !existingScheduled.contains(plan.identifier) {
             guard token.isValid, !Task.isCancelled else { return }
             let content = UNMutableNotificationContent()
             content.title = plan.title
@@ -306,48 +367,59 @@ final class CardSystemNotificationCenter {
         }
     }
 
-    private func buildPlans(cards: [SharedCard], now: Date) -> [PlannedNotification] {
+    private nonisolated static func dayKey(from date: Date) -> String {
+        dateFormatterLock.lock()
+        defer { dateFormatterLock.unlock() }
+        return String(isoDateFormatter.string(from: date).prefix(10))
+    }
+
+    private nonisolated static func buildPlans(cards: [SharedCard], now: Date, preferences: ReminderPreferences) -> [PlannedNotification] {
+        guard preferences.anyEnabled else { return [] }
         var plans: [PlannedNotification] = []
         let calendar = Calendar.current
         let billWarningDays = 3
         let repaymentWarningDays = 7
 
-        for card in cards where card.cardCategory != "debit" {
-            if let billDay = dayNumber(card.accountBillDate) {
-                for monthOffset in 0..<13 {
-                    guard let target = monthlyDate(day: billDay, monthOffset: monthOffset, from: now),
-                          let fireDate = calendar.date(byAdding: .day, value: -billWarningDays, to: target) else { continue }
-                    plans.append(
-                        plan(
-                            card: card,
-                            kind: "bill",
-                            target: target,
-                            fireDate: notificationTime(fireDate),
-                            title: "信用卡账单日提醒",
-                            body: "\(billWarningDays) 天后是账单日，请留意本期账单。"
+        for card in cards {
+            if preferences.bill, card.cardCategory != "debit" {
+                if let billDay = dayNumber(card.accountBillDate) {
+                    for monthOffset in 0..<13 {
+                        guard let target = monthlyDate(day: billDay, monthOffset: monthOffset, from: now),
+                              let fireDate = calendar.date(byAdding: .day, value: -billWarningDays, to: target) else { continue }
+                        plans.append(
+                            plan(
+                                card: card,
+                                kind: "bill",
+                                target: target,
+                                fireDate: notificationTime(fireDate),
+                                title: "信用卡账单日提醒",
+                                body: "\(billWarningDays) 天后是账单日，请留意本期账单。"
+                            )
                         )
-                    )
+                    }
+                }
+
+                if let dueDay = dayNumber(card.dueDate) {
+                    for monthOffset in 0..<13 {
+                        guard let target = monthlyDate(day: dueDay, monthOffset: monthOffset, from: now),
+                              let fireDate = calendar.date(byAdding: .day, value: -repaymentWarningDays, to: target) else { continue }
+                        plans.append(
+                            plan(
+                                card: card,
+                                kind: "repayment",
+                                target: target,
+                                fireDate: notificationTime(fireDate),
+                                title: "信用卡还款提醒",
+                                body: "\(repaymentWarningDays) 天后是还款日，请及时核对并安排还款。"
+                            )
+                        )
+                    }
                 }
             }
 
-            if let dueDay = dayNumber(card.dueDate) {
-                for monthOffset in 0..<13 {
-                    guard let target = monthlyDate(day: dueDay, monthOffset: monthOffset, from: now),
-                          let fireDate = calendar.date(byAdding: .day, value: -repaymentWarningDays, to: target) else { continue }
-                    plans.append(
-                        plan(
-                            card: card,
-                            kind: "repayment",
-                            target: target,
-                            fireDate: notificationTime(fireDate),
-                            title: "信用卡还款提醒",
-                            body: "\(repaymentWarningDays) 天后是还款日，请及时核对并安排还款。"
-                        )
-                    )
-                }
-            }
-
-            if card.isQualified != "3",
+            if preferences.annual,
+               card.cardCategory != "debit",
+               card.isQualified != "3",
                let annualTarget = DateCalculator.date(fromTimestamp: card.nextAnnualFeeCollectionTime),
                let fireDate = calendar.date(byAdding: .day, value: -60, to: annualTarget) {
                 plans.append(
@@ -362,7 +434,8 @@ final class CardSystemNotificationCenter {
                 )
             }
 
-            if let expiryTarget = expiryDate(card.valid),
+            if preferences.expiry,
+               let expiryTarget = expiryDate(card.valid),
                let fireDate = calendar.date(byAdding: .month, value: -6, to: expiryTarget) {
                 plans.append(
                     plan(
@@ -379,7 +452,7 @@ final class CardSystemNotificationCenter {
         return plans
     }
 
-    private func plan(
+    private nonisolated static func plan(
         card: SharedCard,
         kind: String,
         target: Date,
@@ -387,7 +460,7 @@ final class CardSystemNotificationCenter {
         title: String,
         body: String
     ) -> PlannedNotification {
-        let dateKey = isoDateFormatter.string(from: target).prefix(10)
+        let dateKey = dayKey(from: target)
         return PlannedNotification(
             identifier: "\(scheduledPrefix)\(kind)_\(card.id)_\(dateKey)",
             fireDate: fireDate,
@@ -397,7 +470,7 @@ final class CardSystemNotificationCenter {
         )
     }
 
-    private func monthlyDate(day: Int, monthOffset: Int, from now: Date) -> Date? {
+    private nonisolated static func monthlyDate(day: Int, monthOffset: Int, from now: Date) -> Date? {
         let calendar = Calendar.current
         guard let month = calendar.date(byAdding: .month, value: monthOffset, to: now),
               let range = calendar.range(of: .day, in: .month, for: month) else { return nil }
@@ -408,14 +481,14 @@ final class CardSystemNotificationCenter {
         return calendar.date(from: components)
     }
 
-    private func notificationTime(_ date: Date) -> Date {
+    private nonisolated static func notificationTime(_ date: Date) -> Date {
         var components = Calendar.current.dateComponents([.year, .month, .day], from: date)
         components.hour = 9
         components.minute = 0
         return Calendar.current.date(from: components) ?? date
     }
 
-    private func expiryDate(_ value: String?) -> Date? {
+    private nonisolated static func expiryDate(_ value: String?) -> Date? {
         let normalized = DataMigrationManager.convertValidToMMYY(value)
         let parts = normalized.split(separator: "/")
         guard parts.count == 2,
@@ -425,7 +498,7 @@ final class CardSystemNotificationCenter {
         return Calendar.current.date(from: DateComponents(year: 2000 + year, month: month, day: 1, hour: 9))
     }
 
-    private func dayNumber(_ value: String?) -> Int? {
+    private nonisolated static func dayNumber(_ value: String?) -> Int? {
         guard let value,
               let day = Int(value.trimmingCharacters(in: .whitespacesAndNewlines)),
               (1...31).contains(day) else { return nil }
@@ -465,15 +538,15 @@ final class CardSystemNotificationCenter {
         }
     }
 
-    private func reminderSummary(cards: [SharedCard]) -> (repayment: Int, bill: Int, annual: Int, expiry: Int, total: Int) {
-        let billingItems = DateCalculator.billingCycleReminderItems(for: cards)
+    private nonisolated static func reminderSummary(cards: [SharedCard], preferences: ReminderPreferences) -> Summary {
+        let billingItems = preferences.bill ? DateCalculator.billingCycleReminderItems(for: cards) : []
         let repayment = billingItems.filter { $0.reminder.kind == .repayment }.count
         let bill = billingItems.filter { $0.reminder.kind == .bill }.count
-        let annual = cards.filter { DateCalculator.annualFeeDetection(for: $0) != nil }.count
-        let expiry = cards.filter { card in
+        let annual = preferences.annual ? cards.filter { DateCalculator.annualFeeDetection(for: $0) != nil }.count : 0
+        let expiry = preferences.expiry ? cards.filter { card in
             guard let status = DateCalculator.cardExpiryStatus(valid: card.valid) else { return false }
             return status == .expired || status == .soonExpiring
-        }.count
+        }.count : 0
         return (repayment, bill, annual, expiry, repayment + bill + annual + expiry)
     }
 }

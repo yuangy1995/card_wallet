@@ -32,10 +32,9 @@ struct ContentView: View {
     @State private var selection: NavigationSection? = .allCards
     @State private var searchText = ""
     
-    // 💡 分组和排序状态管理
+    // 分组和排序状态管理
     @AppStorage("wallet_card_group") private var groupBy: GroupOption = .none
     @AppStorage("wallet_card_sort") private var sortBy: SortOption = .limitDesc
-    @AppStorage(LocalCardPreferences.startupReminderPopupKey) private var showStartupReminderPopup = true
     @State private var cardCategoryFilter: CardCategoryFilter = .all
     @State private var selectedBank = ""
     @State private var searchFocusRequest = 0
@@ -161,7 +160,7 @@ struct ContentView: View {
                     activeAlert: activeAlert,
                     onDismiss: { dismissActiveAlert() },
                     onAction: { alert in handleAlertAction(alert) },
-                    onDisableStartupReminder: { showStartupReminderPopup = false }
+                    onDisableStartupReminder: { alert in disableShownReminders(for: alert) }
                 )
                 .transition(.asymmetric(
                     insertion: .scale(scale: 0.95).combined(with: .opacity),
@@ -203,6 +202,10 @@ struct ContentView: View {
         .onReceive(NotificationCenter.default.publisher(for: .walletSettings)) { _ in
             guard !lockManager.isLocked, hasLoadedCards, activeAppAlert == nil, cardEditRequest == nil, detailCard == nil else { return }
             selection = .settings
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .walletReminderPreferencesDidChange)) { _ in
+            guard !lockManager.isLocked, hasLoadedCards else { return }
+            refreshSystemNotifications()
         }
         // 请求存在后才创建完整表单，避免首次呈现产生空内容窗口
         .sheet(item: $cardEditRequest) { request in
@@ -389,8 +392,9 @@ struct ContentView: View {
     private func runInitialAnnualFeeCheckIfNeeded() {
         guard hasLoadedCards, !hasCheckedAnnualFeeStatus, !lockManager.isLocked else { return }
         hasCheckedAnnualFeeStatus = true
-        guard showStartupReminderPopup else { return }
-        runUnifiedCardRemindersCheck()
+        let prefs = LocalCardPreferences.reminderPreferences()
+        guard prefs.anyEnabled else { return }
+        runUnifiedCardRemindersCheck(preferences: prefs)
     }
 
     private func queueAlert(_ alert: AppAlertType) {
@@ -430,20 +434,34 @@ struct ContentView: View {
         }
     }
 
-    private func runUnifiedCardRemindersCheck() {
-        let billingReminders = DateCalculator.billingCycleReminderItems(for: cards)
-        
-        let annualFeeReminders = cards.filter { DateCalculator.annualFeeDetection(for: $0) != nil }
-        
-        let expiryReminders = cards.compactMap { card -> (card: SharedCard, status: DateCalculator.CardExpiryStatus)? in
-            guard let status = cardExpiryReminderStatus(for: card) else { return nil }
-            return (card, status)
-        }.sorted { lhs, rhs in
-            let lhsPriority = lhs.status == .expired ? 0 : 1
-            let rhsPriority = rhs.status == .expired ? 0 : 1
-            if lhsPriority != rhsPriority { return lhsPriority < rhsPriority }
-            return lhs.card.bank < rhs.card.bank
-        }
+    private func disableShownReminders(for alert: AppAlertType) {
+        guard case .unifiedReminders(let billing, let annual, let expiry) = alert else { return }
+        if !billing.isEmpty { LocalCardPreferences.setBillReminderEnabled(false) }
+        if !annual.isEmpty { LocalCardPreferences.setAnnualFeeReminderEnabled(false) }
+        if !expiry.isEmpty { LocalCardPreferences.setExpiryReminderEnabled(false) }
+        NotificationCenter.default.post(name: .walletReminderPreferencesDidChange, object: nil)
+    }
+
+    private func runUnifiedCardRemindersCheck(preferences: ReminderPreferences) {
+        let billingReminders = preferences.bill
+            ? DateCalculator.billingCycleReminderItems(for: cards)
+            : []
+
+        let annualFeeReminders = preferences.annual
+            ? cards.filter { DateCalculator.annualFeeDetection(for: $0) != nil }
+            : []
+
+        let expiryReminders = preferences.expiry
+            ? cards.compactMap { card -> (card: SharedCard, status: DateCalculator.CardExpiryStatus)? in
+                guard let status = cardExpiryReminderStatus(for: card) else { return nil }
+                return (card, status)
+            }.sorted { lhs, rhs in
+                let lhsPriority = lhs.status == .expired ? 0 : 1
+                let rhsPriority = rhs.status == .expired ? 0 : 1
+                if lhsPriority != rhsPriority { return lhsPriority < rhsPriority }
+                return lhs.card.bank < rhs.card.bank
+            }
+            : []
         
         if !billingReminders.isEmpty || !annualFeeReminders.isEmpty || !expiryReminders.isEmpty {
             queueAlert(.unifiedReminders(
@@ -562,7 +580,7 @@ fileprivate struct CustomAlertOverlay: View {
     let activeAlert: AppAlertType
     let onDismiss: () -> Void
     let onAction: (AppAlertType) -> Void
-    let onDisableStartupReminder: () -> Void
+    let onDisableStartupReminder: (AppAlertType) -> Void
     @Environment(\.walletPalette) private var palette
     @State private var dontShowAgain = false
 
@@ -585,9 +603,15 @@ fileprivate struct CustomAlertOverlay: View {
                 Text("根据已填写的信息，以下事项需要关注。")
                     .font(.subheadline).foregroundStyle(.secondary)
                 VStack(spacing: 13) {
-                    summary("账单与还款", icon: "doc.text", count: billing.count)
-                    summary("年费", icon: "calendar.badge.exclamationmark", count: annual.count)
-                    summary("有效期", icon: "creditcard", count: expiry.count)
+                    if !billing.isEmpty {
+                        summary("账单与还款", icon: "doc.text", count: billing.count)
+                    }
+                    if !annual.isEmpty {
+                        summary("年费", icon: "calendar.badge.exclamationmark", count: annual.count)
+                    }
+                    if !expiry.isEmpty {
+                        summary("有效期", icon: "creditcard", count: expiry.count)
+                    }
                 }
                 .modifier(WalletSurface())
             }
@@ -600,14 +624,14 @@ fileprivate struct CustomAlertOverlay: View {
                 }
                 Spacer()
                 Button(isDeletion ? "取消" : "稍后查看") {
-                    if !isDeletion && dontShowAgain { onDisableStartupReminder() }
+                    if !isDeletion && dontShowAgain { onDisableStartupReminder(activeAlert) }
                     onDismiss()
                 }.keyboardShortcut(.cancelAction)
                 if isDeletion {
                     Button("删除卡片", role: .destructive) { onAction(activeAlert) }
                 } else {
                     Button("查看提醒") {
-                        if dontShowAgain { onDisableStartupReminder() }
+                        if dontShowAgain { onDisableStartupReminder(activeAlert) }
                         onAction(activeAlert)
                     }.buttonStyle(.borderedProminent).keyboardShortcut(.defaultAction)
                 }

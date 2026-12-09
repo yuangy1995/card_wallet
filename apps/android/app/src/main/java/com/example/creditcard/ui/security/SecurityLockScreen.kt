@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.creditcard.R
 import com.example.creditcard.theme.NeonRed
+import com.example.creditcard.utils.AppStorageManager
 import com.example.creditcard.utils.BiometricAuthHelper
 import com.example.creditcard.utils.SecurityLockManager
 import com.example.creditcard.utils.findFragmentActivity
@@ -70,7 +71,10 @@ private fun UnlockContent(
     var password by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     var allowLongPinSubmit by remember { mutableStateOf(false) }
+    var showForgotStep1 by remember { mutableStateOf(false) }
+    var showForgotStep2 by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+    val forgotResetDoneMsg = stringResource(R.string.security_forgot_reset_done)
     val biometricLabel = remember(biometricEnabled) { BiometricAuthHelper.modalityLabel(context) }
     val biometricUnlockLabel = remember(biometricEnabled) { BiometricAuthHelper.unlockLabel(context) }
     val biometricAvailable = remember(biometricEnabled) {
@@ -283,7 +287,80 @@ private fun UnlockContent(
                     }
                 }
             }
+            Spacer(modifier = Modifier.height(6.dp))
+            TextButton(
+                onClick = { showForgotStep1 = true },
+                enabled = !busy
+            ) {
+                Text(
+                    text = stringResource(R.string.security_forgot_pin_button),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
         }
+    }
+
+    if (showForgotStep1) {
+        AlertDialog(
+            onDismissRequest = { showForgotStep1 = false },
+            title = { Text(stringResource(R.string.security_forgot_step1_title)) },
+            text = { Text(stringResource(R.string.security_forgot_step1_body)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showForgotStep1 = false
+                        showForgotStep2 = true
+                    }
+                ) {
+                    Text(
+                        text = stringResource(R.string.security_forgot_step1_confirm),
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showForgotStep1 = false }) {
+                    Text(stringResource(R.string.wallet_cancel))
+                }
+            }
+        )
+    }
+
+    if (showForgotStep2) {
+        AlertDialog(
+            onDismissRequest = { if (!busy) showForgotStep2 = false },
+            title = { Text(stringResource(R.string.security_forgot_step2_title)) },
+            text = { Text(stringResource(R.string.security_forgot_step2_body)) },
+            confirmButton = {
+                TextButton(
+                    enabled = !busy,
+                    onClick = {
+                        busy = true
+                        scope.launch {
+                            try {
+                                AppStorageManager.resetApplicationData(context)
+                                showForgotStep2 = false
+                                password = ""
+                                Toast.makeText(context, forgotResetDoneMsg, Toast.LENGTH_SHORT).show()
+                            } finally {
+                                busy = false
+                            }
+                        }
+                    }
+                ) {
+                    Text(
+                        text = stringResource(R.string.security_forgot_step2_confirm),
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(enabled = !busy, onClick = { showForgotStep2 = false }) {
+                    Text(stringResource(R.string.wallet_cancel))
+                }
+            }
+        )
     }
 }
 

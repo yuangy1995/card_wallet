@@ -1165,6 +1165,12 @@
             "state": "translated",
             "value": "卡片提醒"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Card Reminders"
+          }
         }
       }
     },
@@ -6983,6 +6989,406 @@
           "stringUnit": {
             "state": "translated",
             "value": "未收藏"
+          }
+        }
+      }
+    },
+    "账单提醒": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bill Reminders"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "帳單提醒"
+          }
+        }
+      }
+    },
+    "开启后在账单日与还款日前通过弹窗及系统通知提醒。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notify via popup and system notifications before statement and due dates."
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開啟後在帳單日與還款日前透過彈窗及系統通知提醒。"
+          }
+        }
+      }
+    },
+    "年费提醒": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Annual Fee Reminders"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "年費提醒"
+          }
+        }
+      }
+    },
+    "在年费考核到期前提醒确认达标情况。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remind before annual fee deadlines to confirm waiver status."
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在年費考核到期前提醒確認達標情況。"
+          }
+        }
+      }
+    },
+    "卡片过期提醒": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Card Expiry Reminders"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "卡片過期提醒"
+          }
+        }
+      }
+    },
+    "卡片临近或已过有效期时提醒联系换卡。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remind when a card is expiring soon or expired so you can renew it."
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "卡片臨近或已過有效期時提醒聯繫換卡。"
+          }
+        }
+      }
+    },
+    "闲置超时或设备休眠时，自动保护卡片信息。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatically protect card details after inactivity or when Mac sleeps."
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "閒置逾時或裝置休眠時，自動保護卡片資訊。"
+          }
+        }
+      }
+    },
+    "自动锁定时间": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auto-Lock Timeout"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自動鎖定時間"
+          }
+        }
+      }
+    },
+    "1 分钟": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 minute"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 分鐘"
+          }
+        }
+      }
+    },
+    "5 分钟": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "5 minutes"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "5 分鐘"
+          }
+        }
+      }
+    },
+    "15 分钟": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "15 minutes"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "15 分鐘"
+          }
+        }
+      }
+    },
+    "30 分钟": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "30 minutes"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "30 分鐘"
+          }
+        }
+      }
+    },
+    "忘记密码": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Forgot Password"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "忘記密碼"
+          }
+        }
+      }
+    },
+    "忘记解锁密码？": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Forgot Unlock Password?"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "忘記解鎖密碼？"
+          }
+        }
+      }
+    },
+    "继续重置": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continue Reset"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "繼續重設"
+          }
+        }
+      }
+    },
+    "忘记密码后无法找回本机密码，但可以清空本机加密数据并重新开始。你在 WebDAV 云盘中的加密备份不会被删除。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A forgotten local password cannot be recovered, but you can erase local encrypted data and start fresh. Your encrypted backups on WebDAV will not be deleted."
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "忘記密碼後無法找回本機密碼，但可以清空本機加密資料並重新開始。你在 WebDAV 雲端硬碟中的加密備份不會被刪除。"
+          }
+        }
+      }
+    },
+    "确认重置本机数据？": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Confirm Local Data Reset?"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "確認重設本機資料？"
+          }
+        }
+      }
+    },
+    "确认清空本机数据": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erase Local Data"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "確認清空本機資料"
+          }
+        }
+      }
+    },
+    "此操作会删除本机保存的所有卡片、本地同步账本和锁屏密码，且无法撤销。重置后可通过云端同步重新恢复数据。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This will permanently remove all local cards, local sync ledger, and lock password. You can restore data later via WebDAV sync."
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此操作會刪除本機儲存的所有卡片、本機同步帳本和鎖屏密碼，且無法復原。重設後可透過雲端同步重新恢復資料。"
+          }
+        }
+      }
+    },
+    "请等待 %lld 秒后重试": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Try again in %lld seconds"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請等待 %lld 秒後重試"
+          }
+        }
+      }
+    },
+    "密码连续错误次数过多，请等待 %lld 秒后再试。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Too many incorrect attempts. Please wait %lld seconds."
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "密碼連續錯誤次數過多，請等待 %lld 秒後再試。"
+          }
+        }
+      }
+    },
+    "从图片识别卡号与有效期": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recognize Card Number & Expiry from Image"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "從圖片識別卡號與有效期"
+          }
+        }
+      }
+    },
+    "识别卡号与有效期": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recognize Number & Expiry"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "識別卡號與有效期"
+          }
+        }
+      }
+    },
+    "未从图片中识别到有效卡号或有效期，请手动输入。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No valid card number or expiry detected. Please enter manually."
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未從圖片中識別到有效卡號或有效期，請手動輸入。"
+          }
+        }
+      }
+    },
+    "已识别并填入：%@，请核对后保存。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Detected and filled: %@. Please review before saving."
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已識別並填入：%@，請核對後儲存。"
           }
         }
       }

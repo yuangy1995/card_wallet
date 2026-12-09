@@ -146,6 +146,18 @@ export const activeCards = (records) => mergeRecords(records)
   .filter((record) => record.state === 'active')
   .map((record) => record.card)
 
+export const recordsEquivalent = (left = [], right = []) => {
+  if (!Array.isArray(left) || !Array.isArray(right) || left.length !== right.length) return false
+  for (let i = 0; i < left.length; i += 1) {
+    const a = left[i]
+    const b = right[i]
+    if (a?.cardId !== b?.cardId || a?.mutationId !== b?.mutationId || a?.changedAt !== b?.changedAt || a?.state !== b?.state) {
+      return false
+    }
+  }
+  return true
+}
+
 export const createSnapshot = (records, source = 'web') => ({
   schemaVersion: SYNC_SCHEMA_VERSION,
   snapshotId: newMutationId(),

@@ -312,7 +312,7 @@ export default {
       pageRows.value.forEach(row => tableRef.value?.toggleRowSelection(row, selected.has(row.id)))
       await nextTick()
       syncingSelection = false
-    }, { immediate: true, flush: 'sync' })
+    }, { immediate: true })
 
     // 处理右键菜单显示
     const handleContextMenu = (row, column, event) => {
@@ -379,7 +379,15 @@ export default {
       return tableRef.value?.$el || document.querySelector('.credit-card-table .el-table')
     }
 
+    let lastHoveredRowId = null
+    let hoverRafId = null
+
     const clearTableRowHover = () => {
+      if (hoverRafId !== null && typeof cancelAnimationFrame === 'function') {
+        cancelAnimationFrame(hoverRafId)
+        hoverRafId = null
+      }
+      lastHoveredRowId = null
       const tableElement = getTableElement()
       if (!tableElement) return
 
@@ -391,7 +399,7 @@ export default {
       rowHoverOverlayStyles.value = []
     }
 
-    const syncTableRowHover = (row) => {
+    const computeTableRowHover = (row) => {
       const tableElement = getTableElement()
       const container = tableElement?.closest('.credit-card-table')
       const viewport = tableElement?.querySelector('.el-table__body-wrapper .el-scrollbar__wrap')
@@ -402,11 +410,12 @@ export default {
       if (!hovered) { clearTableRowHover(); return }
       const containerRect = container.getBoundingClientRect()
       const viewRect = viewport.getBoundingClientRect()
+      const hoveredRect = hovered.getBoundingClientRect()
       const viewBottom = viewRect.top + viewport.clientHeight
       const viewRight = viewRect.left + viewport.clientWidth
       // 光带只覆盖悬停行本身，并裁剪到可滚动区域，不能盖住表头和分页。
-      const rowTop = Math.max(hovered.getBoundingClientRect().top, viewRect.top)
-      const rowBottom = Math.min(hovered.getBoundingClientRect().bottom, viewBottom)
+      const rowTop = Math.max(hoveredRect.top, viewRect.top)
+      const rowBottom = Math.min(hoveredRect.bottom, viewBottom)
       if (rowBottom <= rowTop) { clearTableRowHover(); return }
       const toOverlay = (top, bottom, left, right) => ({
         style: {
@@ -422,8 +431,10 @@ export default {
       // 与悬停行重叠的部分已由整行光带覆盖，跳开以免颜色叠加变深。
       const lastFixed = tableElement.querySelector('.el-table__body-wrapper .el-table__body td.el-table-fixed-column--left.is-last-column')
       const fixedRight = lastFixed ? lastFixed.getBoundingClientRect().right : viewRect.left
+      const rowElementIndex = new Map()
+      for (let i = 0; i < elements.length; i += 1) rowElementIndex.set(elements[i], i)
       tableElement.querySelectorAll('.el-table__body-wrapper .el-table__body td.credit-card-merged-cell').forEach(cell => {
-        const start = Array.prototype.indexOf.call(elements, cell.parentElement)
+        const start = rowElementIndex.get(cell.parentElement) ?? -1
         const end = start + (Number(cell.getAttribute('rowspan')) || 1)
         if (start < 0 || rowIndex < start || rowIndex >= end) return
         const rect = cell.getBoundingClientRect()
@@ -437,6 +448,20 @@ export default {
       })
       tableElement.classList.add('is-table-row-hovered')
       rowHoverOverlayStyles.value = overlays
+    }
+
+    const syncTableRowHover = (row) => {
+      if (!row || row.id === lastHoveredRowId) return
+      lastHoveredRowId = row.id
+      if (typeof requestAnimationFrame !== 'function') {
+        computeTableRowHover(row)
+        return
+      }
+      if (hoverRafId !== null) cancelAnimationFrame(hoverRafId)
+      hoverRafId = requestAnimationFrame(() => {
+        hoverRafId = null
+        computeTableRowHover(row)
+      })
     }
 
     const handleCellMouseEnter = row => syncTableRowHover(row)
@@ -558,6 +583,10 @@ export default {
     }
 
     onUnmounted(() => {
+      if (hoverRafId !== null && typeof cancelAnimationFrame === 'function') {
+        cancelAnimationFrame(hoverRafId)
+        hoverRafId = null
+      }
       cleanupClickListener?.(); selectedRow.value = null
       window.removeEventListener('resize', clearTableRowHover)
     })

@@ -77,6 +77,20 @@ public class KeychainManager {
         legacyReads.removeAll()
     }
 
+    /// 忘记密码重置本机数据时调用：仅清理本地加密凭证文件，绝不触碰系统钥匙串。
+    static func resetLocalCredentialsOnly() {
+        lock.lock()
+        defer { lock.unlock() }
+        legacyReads.removeAll()
+        let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("CardWallet", isDirectory: true)
+        for name in ["security_credentials.enc", "security_credentials.key"] {
+            try? FileManager.default.removeItem(at: appSupport.appendingPathComponent(name))
+        }
+        UserDefaults.standard.set("appInternal", forKey: "security_storage_mode")
+        preparation = .success(())
+    }
+
     private static func readLegacyKeychain(key: String) -> Result<String?, Error> {
         legacyReads.read(key: key) {
             let query: [String: Any] = [

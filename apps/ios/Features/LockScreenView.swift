@@ -3,6 +3,7 @@ import LocalAuthentication
 
 struct LockScreenView: View {
     @StateObject private var lockManager = AutoLockManager.shared
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var passwordInput = ""
     @State private var showingError = false
     @State private var errorMessage = ""
@@ -11,6 +12,11 @@ struct LockScreenView: View {
     @State private var glowRotation: Double = 0.0
     @State private var ringScale: CGFloat = 1.0
     @State private var ringOpacity: Double = 0.5
+    @State private var isBiometricAvailable = false
+    @State private var biometricLabel = "使用 Face ID 解锁"
+    @State private var biometricIconName = "faceid"
+    @State private var showForgotStep1 = false
+    @State private var showForgotStep2 = false
 
     private var passwordLength: Int {
         max(4, lockManager.passwordLength)
@@ -26,22 +32,23 @@ struct LockScreenView: View {
             Color.black.opacity(0.3)
                 .ignoresSafeArea()
 
-            // 2. 背景霓虹光晕
-            ZStack {
-                Circle()
-                    .fill(Color.blue.opacity(0.15))
-                    .frame(width: 300, height: 300)
-                    .blur(radius: 70)
-                    .offset(x: -130, y: -130)
-                Circle()
-                    .fill(Color.purple.opacity(0.15))
-                    .frame(width: 300, height: 300)
-                    .blur(radius: 70)
-                    .offset(x: 130, y: 130)
-            }
+            // 2. 轻量径向渐变光晕（避免大半径离屏高斯模糊）
+            RadialGradient(
+                colors: [Color.blue.opacity(0.18), .clear],
+                center: .topLeading,
+                startRadius: 20,
+                endRadius: 340
+            )
+            .ignoresSafeArea()
+            RadialGradient(
+                colors: [Color.purple.opacity(0.16), .clear],
+                center: .bottomTrailing,
+                startRadius: 20,
+                endRadius: 320
+            )
             .ignoresSafeArea()
 
-            VStack(spacing: 32) {
+            VStack(spacing: 28) {
                 Spacer()
 
                 // 3. 动效安全盾
@@ -76,11 +83,20 @@ struct LockScreenView: View {
                     }
                 }
 
+                if lockManager.cooldownRemainingSeconds > 0 {
+                    Label("密码错误次数过多，请 \(lockManager.cooldownRemainingSeconds) 秒后再试", systemImage: "clock.badge.exclamationmark")
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundColor(.orange)
+                        .multilineTextAlignment(.center)
+                }
+
                 // 5. 密码输入（点阵 PIN 风格）
                 pinInputArea
+                    .opacity(lockManager.cooldownRemainingSeconds > 0 ? 0.5 : 1.0)
+                    .allowsHitTesting(lockManager.cooldownRemainingSeconds == 0)
 
                 // 错误提示
-                if showingError {
+                if showingError && lockManager.cooldownRemainingSeconds == 0 {
                     Label(errorMessage, systemImage: "xmark.circle.fill")
                         .font(.system(size: 13, weight: .medium))
                         .foregroundColor(.red)
@@ -90,12 +106,12 @@ struct LockScreenView: View {
                 Spacer()
 
                 // 6. 底部操作
-                VStack(spacing: 12) {
-                    if biometricAvailable() {
+                VStack(spacing: 14) {
+                    if isBiometricAvailable {
                         Button {
                             tryBiometricAuth()
                         } label: {
-                            Label(biometricTypeLabel(), systemImage: biometricIcon())
+                            Label(biometricLabel, systemImage: biometricIconName)
                                 .font(.system(.callout, weight: .semibold))
                                 .foregroundColor(.white)
                                 .padding(.horizontal, 32)
@@ -104,16 +120,40 @@ struct LockScreenView: View {
                                 .overlay(Capsule().stroke(Color.white.opacity(0.25), lineWidth: 1))
                         }
                     }
+
+                    Button {
+                        showForgotStep1 = true
+                    } label: {
+                        Text("忘记密码？重置本机数据")
+                            .font(.system(size: 13, weight: .medium))
+                            .foregroundColor(.white.opacity(0.68))
+                    }
+                    .buttonStyle(.plain)
                 }
-                .padding(.bottom, 40)
+                .padding(.bottom, 32)
             }
             .padding(.horizontal, 32)
         }
+        .alert("忘记锁屏密码？", isPresented: $showForgotStep1) {
+            Button("取消", role: .cancel) {}
+            Button("继续重置", role: .destructive) { showForgotStep2 = true }
+        } message: {
+            Text("忘记密码无法直接找回。你可以清空本机已保存的卡片数据与同步配置后重新开始；已备份到 WebDAV 云端的数据不会被删除。")
+        }
+        .alert("确认清空本机数据", isPresented: $showForgotStep2) {
+            Button("取消", role: .cancel) {}
+            Button("确认清空并重置", role: .destructive) {
+                lockManager.resetLocalDataForForgottenPassword()
+            }
+        } message: {
+            Text("此操作会立即清除本机全部卡片和锁屏密码且不可撤销。如果之前开启过云端同步，重置后重新配置即可恢复。")
+        }
         .onAppear {
             lockManager.retryCredentialAccess()
+            refreshBiometricCapabilities()
             guard lockManager.isLocked else { return }
             startAnimations()
-            if !lockManager.credentialAccessFailed && biometricAvailable() {
+            if !lockManager.credentialAccessFailed && isBiometricAvailable {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
                     tryBiometricAuth()
                 }
@@ -237,6 +277,7 @@ struct LockScreenView: View {
 
     // MARK: - 动画
     private func startAnimations() {
+        guard !reduceMotion else { return }
         withAnimation(.easeInOut(duration: 3).repeatForever(autoreverses: true)) {
             shieldOffsetY = -8
             shieldScale = 1.05
@@ -252,18 +293,43 @@ struct LockScreenView: View {
 
     // MARK: - 验证
     private func verifyPassword() {
+        guard lockManager.cooldownRemainingSeconds == 0 else {
+            passwordInput = ""
+            return
+        }
         if lockManager.verifyPassword(passwordInput) {
             withAnimation { passwordInput = "" }
         } else {
             withAnimation {
                 showingError = true
-                errorMessage = lockManager.credentialAccessFailed ? "暂时无法读取锁屏密码，请重试" : "密码错误，请重试"
+                if lockManager.cooldownRemainingSeconds > 0 {
+                    errorMessage = "密码错误次数过多，请稍后再试"
+                } else if lockManager.credentialAccessFailed {
+                    errorMessage = "暂时无法读取锁屏密码，请重试"
+                } else {
+                    let remaining = max(0, AutoLockManager.maxFailedAttemptsBeforeCooldown - lockManager.failedAttempts)
+                    errorMessage = remaining > 0 ? "密码错误，还可重试 \(remaining) 次" : "密码错误，请重试"
+                }
                 passwordInput = ""
             }
             DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
                 withAnimation { showingError = false }
             }
         }
+    }
+
+    private func refreshBiometricCapabilities() {
+        guard UserDefaults.standard.bool(forKey: "enable_face_id") else {
+            isBiometricAvailable = false
+            return
+        }
+        let context = LAContext()
+        var error: NSError?
+        let available = context.canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: &error)
+        isBiometricAvailable = available
+        let isFaceID = context.biometryType == .faceID
+        biometricLabel = isFaceID ? "使用 Face ID 解锁" : "使用 Touch ID 解锁"
+        biometricIconName = isFaceID ? "faceid" : "touchid"
     }
 
     private func tryBiometricAuth() {
@@ -281,24 +347,5 @@ struct LockScreenView: View {
                 }
             }
         }
-    }
-
-    private func biometricAvailable() -> Bool {
-        guard UserDefaults.standard.bool(forKey: "enable_face_id") else { return false }
-        let context = LAContext()
-        var error: NSError?
-        return context.canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: &error)
-    }
-
-    private func biometricTypeLabel() -> String {
-        let context = LAContext()
-        _ = context.canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: nil)
-        return context.biometryType == .faceID ? "使用 Face ID 解锁" : "使用 Touch ID 解锁"
-    }
-
-    private func biometricIcon() -> String {
-        let context = LAContext()
-        _ = context.canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: nil)
-        return context.biometryType == .faceID ? "faceid" : "touchid"
     }
 }

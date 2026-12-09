@@ -11,9 +11,13 @@ public struct CardEditView: View {
     @State private var imageImportError = ""
     @State private var showingDiscardConfirmation = false
     @State private var isImportingPhotoData = false
+    @State private var isRecognizingCard = false
+    @State private var ocrNotice = ""
+    @State private var imagePickerForOCR = false
     @State private var isSaving = false
     @State private var saveTask: Task<Void, Never>?
     @State private var importTask: Task<Void, Never>?
+    @State private var ocrTask: Task<Void, Never>?
     @State private var activeSection: EditorSection = .basic
     @Environment(\.dismiss) var dismiss
 
@@ -315,7 +319,16 @@ public struct CardEditView: View {
                     checkExistingSharedLimit()
                 }
                 .fileImporter(isPresented: $isImportingImages, allowedContentTypes: [.image], allowsMultipleSelection: true) { result in
-                    if case let .success(urls) = result { importImageFiles(urls) }
+                    if case let .success(urls) = result {
+                        if imagePickerForOCR {
+                            imagePickerForOCR = false
+                            if let first = urls.first { recognizeCardFromURL(first) }
+                        } else {
+                            importImageFiles(urls)
+                        }
+                    } else {
+                        imagePickerForOCR = false
+                    }
                 }
             }
         }
@@ -328,7 +341,7 @@ public struct CardEditView: View {
             Button("放弃修改", role: .destructive) { dismiss() }
         } message: { Text("尚未保存的内容将丢失，已有卡片不会改变。") }
         .onChange(of: draftSnapshot) { _, _ in validationMessage = "" }
-        .onDisappear { importTask?.cancel(); saveTask?.cancel() }
+        .onDisappear { importTask?.cancel(); saveTask?.cancel(); ocrTask?.cancel() }
         .frame(width: sheetSize.width, height: sheetSize.height)
     }
 
@@ -502,11 +515,28 @@ public struct CardEditView: View {
                                 checkExistingSharedLimit()
                             }
                         CardBrandIcon(brand: CardBrand.detect(from: cardNumber, level: level), width: 38, height: 24)
+                        Button {
+                            imagePickerForOCR = true
+                            isImportingImages = true
+                        } label: {
+                            if isRecognizingCard {
+                                ProgressView().controlSize(.small)
+                            } else {
+                                Image(systemName: "text.viewfinder")
+                            }
+                        }
+                        .buttonStyle(.borderless)
+                        .disabled(isRecognizingCard)
+                        .help("从图片识别卡号与有效期")
+                        .accessibilityLabel("从图片识别卡号与有效期")
                     }
                     .padding(.horizontal, 10)
                     .frame(height: 34)
                     .background(palette.background.opacity(0.6), in: RoundedRectangle(cornerRadius: 8))
                     .overlay(RoundedRectangle(cornerRadius: 8).stroke(focusedField == .cardNumber ? palette.accent : palette.line, lineWidth: 1))
+                }
+                if !ocrNotice.isEmpty {
+                    Text(ocrNotice).font(.caption).foregroundStyle(.secondary)
                 }
 
                 HStack(alignment: .top, spacing: 14) {
@@ -664,7 +694,10 @@ public struct CardEditView: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
                 Spacer()
-                Button { isImportingImages = true } label: {
+                Button {
+                    imagePickerForOCR = false
+                    isImportingImages = true
+                } label: {
                     Label(isImportingPhotoData ? "正在添加图片" : "添加图片", systemImage: "photo.badge.plus")
                 }
                 .disabled(isImportingPhotoData)
@@ -681,6 +714,10 @@ public struct CardEditView: View {
                                     Text(image.name.isEmpty ? String(localized: "卡片图片") : image.name)
                                         .font(.caption).lineLimit(1).truncationMode(.middle)
                                     Spacer()
+                                    Button { recognizeCardFromAsset(image) } label: {
+                                        Image(systemName: "text.viewfinder")
+                                    }
+                                    .buttonStyle(.borderless).disabled(isRecognizingCard).help("识别卡号与有效期").accessibilityLabel("识别卡号与有效期")
                                     Button(role: .destructive) { cardImages.removeAll { $0.id == image.id } } label: {
                                         Image(systemName: "trash")
                                     }
@@ -1004,6 +1041,46 @@ public struct CardEditView: View {
             isImportingPhotoData = false
             if imported.count != urls.count { imageImportError = String(localized: "部分图片未能添加，请检查文件后重试。") }
         }
+    }
+
+    private func recognizeCardFromURL(_ url: URL) {
+        isRecognizingCard = true
+        ocrNotice = ""
+        ocrTask?.cancel()
+        ocrTask = Task {
+            let result = await Task.detached(priority: .userInitiated) { CardImageOCR.recognize(url: url) }.value
+            guard !Task.isCancelled else { return }
+            applyOCRResult(result)
+        }
+    }
+
+    private func recognizeCardFromAsset(_ asset: CardImageAsset) {
+        isRecognizingCard = true
+        ocrNotice = ""
+        ocrTask?.cancel()
+        ocrTask = Task {
+            let result = await Task.detached(priority: .userInitiated) { CardImageOCR.recognize(asset: asset) }.value
+            guard !Task.isCancelled else { return }
+            applyOCRResult(result)
+        }
+    }
+
+    private func applyOCRResult(_ result: CardOCRResult) {
+        isRecognizingCard = false
+        guard !result.isEmpty else {
+            ocrNotice = String(localized: "未从图片中识别到有效卡号或有效期，请手动输入。")
+            return
+        }
+        var filled: [String] = []
+        if let number = result.cardNumber, !number.isEmpty {
+            cardNumber = formatCardNumber(String(number.prefix(19)))
+            filled.append(String(localized: "银行卡号"))
+        }
+        if let expiry = result.valid, !expiry.isEmpty {
+            valid = expiry
+            filled.append(String(localized: "有效期"))
+        }
+        ocrNotice = String(localized: "已识别并填入：\(filled.joined(separator: "、"))，请核对后保存。")
     }
 
     private func imageByteSize(_ asset: CardImageAsset) -> Int64 {

@@ -1,5 +1,5 @@
 import { STORAGE_KEYS } from '@/config/constants'
-import { activeRecord, cardsEqualForSync, deletedRecord, legacyRecords, mergeRecords } from '@/utils/syncProtocol'
+import { activeRecord, cardsEqualForSync, deletedRecord, legacyRecords, mergeRecords, recordsEquivalent } from '@/utils/syncProtocol'
 import { localDataStore } from '@/utils/indexedDbStorage'
 
 const createCardId = () => globalThis.crypto?.randomUUID?.() ||
@@ -73,7 +73,7 @@ class CardSyncLedger {
     return this.enqueue(async () => {
       const current = this.load()
       const merged = mergeRecords(current, remoteRecords)
-      if (JSON.stringify(merged) !== JSON.stringify(current)) await this.persist(merged)
+      if (!recordsEquivalent(merged, current)) await this.persist(merged)
       return merged
     })
   }
@@ -84,10 +84,15 @@ class CardSyncLedger {
     } catch (error) { throw new Error(`本地同步账本保存失败：${error.message}`) }
   }
 
-  async acknowledgeUpload(filename, revision) {
+  async acknowledgeUpload(filename, revision, processedFilenames = []) {
     return this.enqueue(async () => {
       const pending = this.revision() !== revision
-      await localDataStore.setMany([[STORAGE_KEYS.SYNC_PENDING, pending], [STORAGE_KEYS.SYNC_LAST_SNAPSHOT, filename]])
+      const mergedProcessed = this.combineProcessedSnapshots([...processedFilenames, filename])
+      await localDataStore.setMany([
+        [STORAGE_KEYS.SYNC_PENDING, pending],
+        [STORAGE_KEYS.SYNC_LAST_SNAPSHOT, filename],
+        [STORAGE_KEYS.SYNC_PROCESSED_SNAPSHOTS, mergedProcessed]
+      ])
       return pending
     })
   }
@@ -102,6 +107,26 @@ class CardSyncLedger {
 
   lastWebDAVSnapshotFilename() {
     return localDataStore.get(STORAGE_KEYS.SYNC_LAST_SNAPSHOT, '')
+  }
+
+  processedSnapshotFilenames() {
+    const saved = localDataStore.get(STORAGE_KEYS.SYNC_PROCESSED_SNAPSHOTS, [])
+    return Array.isArray(saved) ? saved.filter(Boolean) : []
+  }
+
+  combineProcessedSnapshots(filenames = []) {
+    const existing = this.processedSnapshotFilenames()
+    const next = [...new Set([...filenames.filter(Boolean), ...existing])]
+    return next.slice(0, 30)
+  }
+
+  async recordProcessedSnapshots(filenames = [], newestFilename = '') {
+    return this.enqueue(async () => {
+      const mergedProcessed = this.combineProcessedSnapshots(filenames)
+      const updates = [[STORAGE_KEYS.SYNC_PROCESSED_SNAPSHOTS, mergedProcessed]]
+      if (newestFilename) updates.push([STORAGE_KEYS.SYNC_LAST_SNAPSHOT, newestFilename])
+      await localDataStore.setMany(updates)
+    })
   }
 
   async setLastWebDAVSnapshotFilename(filename) {

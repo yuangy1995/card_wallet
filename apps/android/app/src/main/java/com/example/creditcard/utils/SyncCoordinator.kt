@@ -12,6 +12,7 @@ import com.example.creditcard.data.SharedCard
 import com.example.creditcard.data.SyncHistoryEntry
 import com.example.creditcard.data.SyncSnapshot
 import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.builtins.serializer
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -26,7 +27,9 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
@@ -123,13 +126,20 @@ object SyncCoordinator {
     private const val KEY_PENDING_MUTATIONS = "pending_mutation_details"
     private const val KEY_MUTATION_REVISION = "local_mutation_revision"
     private const val KEY_LAST_WEBDAV_SNAPSHOT = "last_webdav_snapshot_filename"
+    private const val KEY_PROCESSED_SNAPSHOTS = "processed_webdav_snapshot_filenames_v1"
     private const val PROGRESS_UI_INTERVAL_MS = 250L
     private const val MAX_SNAPSHOTS_TO_MERGE = 5
+    private const val MAX_PROCESSED_SNAPSHOTS = 30
+    private const val LOCAL_UPLOAD_DEBOUNCE_MS = 800L
     private val SNAPSHOT_UTC_PREFIX = Regex("^(\\d{4}-\\d{2}-\\d{2})T(\\d{2})-(\\d{2})-(\\d{2})(?:-(\\d{1,3}))?Z")
 
     // 用 MutableStateFlow 进行全局同步状态发布，Compose 侧可极其优雅地消费它
     private val _syncStatus = MutableStateFlow(SyncStatus())
     val syncStatus: StateFlow<SyncStatus> = _syncStatus
+
+    // 独立同步耗时流：避免同步期间每秒更新 _syncStatus 触发首页 6000 行 Composable 整树重组
+    private val _syncElapsedMs = MutableStateFlow(0L)
+    val syncElapsedMs: StateFlow<Long> = _syncElapsedMs
 
     private val _syncProgress = MutableStateFlow(SyncProgress())
     val syncProgress: StateFlow<SyncProgress> = _syncProgress
@@ -176,6 +186,8 @@ object SyncCoordinator {
         isSuspended = locked
         if (locked) {
             WebDAVClient.clearCachedDirState()
+            AndroidLocalDataCipher.clearCachedKeys()
+            CardImageCodec.clearCache()
             localLoader.lock {
                 _needsCellularSyncConfirmation.value = false
                 _cardsFlow.value = emptyList()
@@ -332,6 +344,37 @@ object SyncCoordinator {
             .apply()
     }
 
+    private fun loadProcessedSnapshotFilenames(context: Context): List<String> {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val raw = prefs.getString(KEY_PROCESSED_SNAPSHOTS, "").orEmpty()
+        val list = if (raw.isBlank()) {
+            mutableListOf()
+        } else {
+            runCatching {
+                AppJson.json.decodeFromString(ListSerializer(String.serializer()), raw).toMutableList()
+            }.getOrElse { mutableListOf() }
+        }
+        val last = prefs.getString(KEY_LAST_WEBDAV_SNAPSHOT, "").orEmpty()
+        if (last.isNotBlank() && last !in list) list.add(last)
+        return list.takeLast(MAX_PROCESSED_SNAPSHOTS)
+    }
+
+    private fun rememberProcessedSnapshotFilenames(context: Context, filenames: Collection<String>) {
+        val cleaned = filenames.filter { it.isNotBlank() }
+        if (cleaned.isEmpty()) return
+        val current = loadProcessedSnapshotFilenames(context).toMutableList()
+        cleaned.forEach { name ->
+            current.remove(name)
+            current.add(name)
+        }
+        val trimmed = current.takeLast(MAX_PROCESSED_SNAPSHOTS)
+        val encoded = AppJson.json.encodeToString(ListSerializer(String.serializer()), trimmed)
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .edit()
+            .putString(KEY_PROCESSED_SNAPSHOTS, encoded)
+            .apply()
+    }
+
     private fun bumpMutationRevision(context: Context): Long {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         val next = prefs.getLong(KEY_MUTATION_REVISION, 0L) + 1L
@@ -381,17 +424,14 @@ object SyncCoordinator {
 
     private fun startSyncElapsedTicker(startedAtMillis: Long) {
         syncStartedAtMillis = startedAtMillis
+        _syncElapsedMs.value = 0L
         syncElapsedJob?.cancel()
         syncElapsedJob = syncScope.launch {
             while (true) {
                 delay(1000)
                 val started = syncStartedAtMillis
                 if (started <= 0L) break
-                val elapsed = (SyncTime.nowMillis() - started).coerceAtLeast(0L)
-                _syncStatus.update { current ->
-                    if (!current.isSyncing) current
-                    else current.copy(elapsedMs = elapsed)
-                }
+                _syncElapsedMs.value = (SyncTime.nowMillis() - started).coerceAtLeast(0L)
             }
         }
     }
@@ -400,7 +440,7 @@ object SyncCoordinator {
         return if (startedAtMillis > 0L) {
             (SyncTime.nowMillis() - startedAtMillis).coerceAtLeast(0L)
         } else {
-            _syncStatus.value.elapsedMs.coerceAtLeast(0L)
+            _syncElapsedMs.value.coerceAtLeast(0L)
         }
     }
 
@@ -409,6 +449,7 @@ object SyncCoordinator {
         syncElapsedJob?.cancel()
         syncElapsedJob = null
         syncStartedAtMillis = 0L
+        _syncElapsedMs.value = 0L
         _syncStatus.update { current ->
             current.copy(
                 isSyncing = false,
@@ -469,6 +510,7 @@ object SyncCoordinator {
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             .edit()
             .remove(KEY_LAST_WEBDAV_SNAPSHOT)
+            .remove(KEY_PROCESSED_SNAPSHOTS)
             .commit()
     }
 
@@ -682,6 +724,16 @@ object SyncCoordinator {
     fun commitCardChange(context: Context, card: SharedCard) = commitCardChanges(context, listOf(card))
     fun commitCardDelete(context: Context, cardId: String) = commitCardChanges(context, emptyList(), setOf(cardId))
 
+    /** 供 UI 事件调用的非阻塞异步落库入口，避免 SQLite 写入与加密阻塞主线程渲染。 */
+    fun commitCardChangeAsync(context: Context, card: SharedCard) = commitCardChangesAsync(context, listOf(card))
+    fun commitCardDeleteAsync(context: Context, cardId: String) = commitCardChangesAsync(context, emptyList(), setOf(cardId))
+    fun commitCardChangesAsync(context: Context, changedCards: List<SharedCard>, deletedCardIDs: Set<String> = emptySet()) {
+        val appContext = context.applicationContext
+        syncScope.launch {
+            runCatching { commitCardChanges(appContext, changedCards, deletedCardIDs) }
+        }
+    }
+
     fun commitCardChanges(context: Context, changedCards: List<SharedCard>, deletedCardIDs: Set<String> = emptySet()) {
         checkUnlocked()
         if (changedCards.isEmpty() && deletedCardIDs.isEmpty()) return
@@ -712,11 +764,20 @@ object SyncCoordinator {
                 try { savePendingMutations(appContext, loadPendingMutations(appContext) + changes) } catch (_: Exception) { }
                 bumpMutationRevision(appContext)
                 markPending(appContext, true)
-                db.getAllCards()
+                // 增量更新内存卡片列表，避免每次收藏/单卡保存都触发全表解密重读
+                val baseList = _cardsFlow.value
+                if (localDataReady) {
+                    val map = baseList.associateByTo(LinkedHashMap()) { it.id }
+                    deletedCardIDs.forEach { map.remove(it) }
+                    cards.forEach { map[it.id] = it }
+                    map.values.sortedWith(compareBy<SharedCard> { it.bank }.thenBy { it.alias }.thenBy { it.id })
+                } else {
+                    db.getAllCards()
+                }
             }
         }
         localLoader.withUnlocked { _cardsFlow.value = latestCards }
-        requestBackgroundSync(context, publishLocalChanges = true)
+        requestBackgroundSync(appContext, publishLocalChanges = true, debounceMs = LOCAL_UPLOAD_DEBOUNCE_MS)
     }
 
     /**
@@ -800,7 +861,14 @@ object SyncCoordinator {
                         .thenByDescending { it.lastModified }
                         .thenByDescending { it.filename }
                 )
-                val filesToRead = automaticFiles.take(MAX_SNAPSHOTS_TO_MERGE)
+                val recentAutomaticFiles = automaticFiles.take(MAX_SNAPSHOTS_TO_MERGE)
+                val processedSet = loadProcessedSnapshotFilenames(appContext).toSet()
+                val filesToRead = if (localRecordsAtStart.isEmpty()) {
+                    // 空库首次恢复读取最近 5 份，确保并发修改完整收敛
+                    recentAutomaticFiles
+                } else {
+                    recentAutomaticFiles.filter { it.filename !in processedSet }
+                }
                 val isFreshSingleSnapshotRestore = localRecordsAtStart.isEmpty() &&
                     pendingLocalChangesAtStart.isEmpty() &&
                     filesToRead.size == 1
@@ -808,8 +876,9 @@ object SyncCoordinator {
                 val newestFilename = automaticFiles.firstOrNull()?.filename.orEmpty()
                 val canSkipSnapshotDownload = !publishLocalChanges &&
                     !isPending(appContext) &&
-                    newestFilename.isNotBlank() &&
-                    newestFilename == lastWebDAVSnapshotFilename(appContext)
+                    localRecordsAtStart.isNotEmpty() &&
+                    filesToRead.isEmpty() &&
+                    newestFilename.isNotBlank()
 
                 val totalFilesText = if (automaticFiles.size > filesToRead.size) {
                     "，云端共有 ${automaticFiles.size} 份，仅读取最近 ${filesToRead.size} 份"
@@ -991,13 +1060,24 @@ object SyncCoordinator {
                     }
                 }
                 var remoteRecords = emptyList<CardSyncRecord>()
-                filesToRead.forEachIndexed { index, file ->
-                    val result = readSnapshot(index, file)
-                    if (result.failed) {
-                        throw IllegalArgumentException(result.failureMessage ?: "云同步文件读取失败，请稍后重试")
+                if (filesToRead.isNotEmpty()) {
+                    val downloadSemaphore = Semaphore(3)
+                    val results = coroutineScope {
+                        filesToRead.mapIndexed { index, file ->
+                            async(Dispatchers.IO) {
+                                downloadSemaphore.withPermit {
+                                    readSnapshot(index, file)
+                                }
+                            }
+                        }.awaitAll()
                     }
-                    result.snapshot?.let { remote ->
-                        remoteRecords = SyncMergeEngine.merge(remoteRecords, remote.records)
+                    results.forEach { result ->
+                        if (result.failed) {
+                            throw IllegalArgumentException(result.failureMessage ?: "云同步文件读取失败，请稍后重试")
+                        }
+                        result.snapshot?.let { remote ->
+                            remoteRecords = SyncMergeEngine.merge(remoteRecords, remote.records)
+                        }
                     }
                 }
 
@@ -1010,18 +1090,29 @@ object SyncCoordinator {
                 var changedByRemote = false
                 var snapshotRevision = 0L
 
-                // 4/5. 落库前重新读取最新本地账本，防止同步期间新编辑被旧快照覆盖。
+                // 4/5. 落库前重新读取最新本地账本，仅在云端产生差异时增量写入数据库，避免无改动全量覆写。
                 synchronized(dbWriteLock) {
                     ensureSyncNotCancelled()
-                    val beforeActiveCards = db.getAllCards()
                     val latestLocalRecords = loadMergedLocalRecords(db)
-                    mergedRecords = SyncMergeEngine.merge(latestLocalRecords, remoteRecords)
+                    val localById = latestLocalRecords.associateBy { it.cardId }
+                    mergedRecords = if (remoteRecords.isEmpty()) {
+                        latestLocalRecords
+                    } else {
+                        SyncMergeEngine.merge(latestLocalRecords, remoteRecords)
+                    }
                     changedByRemote = latestLocalRecords != mergedRecords
 
                     activeCards = SyncMergeEngine.extractActiveCards(mergedRecords)
+                        .sortedWith(compareBy<SharedCard> { it.bank }.thenBy { it.alias }.thenBy { it.id })
                     ensureSyncNotCancelled()
-                    db.replaceSyncedData(mergedRecords, activeCards)
-                    remoteChangeDetails = diffCards(beforeActiveCards, activeCards)
+                    if (changedByRemote) {
+                        val beforeActiveCards = SyncMergeEngine.extractActiveCards(latestLocalRecords)
+                        val changedRecords = mergedRecords.filter { rec -> localById[rec.cardId] != rec }
+                        val upsertedCards = changedRecords.mapNotNull { rec -> if (rec.state == "active") rec.card else null }
+                        val deletedIds = changedRecords.filter { it.state != "active" }.map { it.cardId }.toSet()
+                        db.applySyncedDelta(changedRecords, upsertedCards, deletedIds)
+                        remoteChangeDetails = diffCards(beforeActiveCards, activeCards)
+                    }
                     snapshotRevision = mutationRevision(appContext)
                     localChangesForHistory = safeLoadPendingMutations(appContext)
                 }
@@ -1075,6 +1166,7 @@ object SyncCoordinator {
                         uploadedFilename = filename
                         synchronized(dbWriteLock) {
                             saveLastWebDAVSnapshotFilename(appContext, filename)
+                            rememberProcessedSnapshotFilenames(appContext, downloadedFilenames + filename)
                             if (mutationRevision(appContext) == snapshotRevision) {
                                 markPending(appContext, false)
                                 clearPendingMutations(appContext)
@@ -1123,6 +1215,7 @@ object SyncCoordinator {
                     }
                 } else {
                     synchronized(dbWriteLock) {
+                        rememberProcessedSnapshotFilenames(appContext, downloadedFilenames)
                         if (mutationRevision(appContext) != snapshotRevision) {
                             needsFollowUpSync = true
                         } else if (newestFilename.isNotBlank()) {
@@ -1151,13 +1244,19 @@ object SyncCoordinator {
                     )
                 )
 
-                // 8. 刷新主页卡片列表流
-                val currentCards = synchronized(dbWriteLock) {
-                    db.getAllCards()
+                // 8. 刷新主页卡片列表流（无新编辑时直接复用合并结果，避免二次全表解密读取）
+                val currentCards = if (changedByRemote || mutationRevision(appContext) != snapshotRevision) {
+                    synchronized(dbWriteLock) {
+                        if (mutationRevision(appContext) == snapshotRevision) activeCards else db.getAllCards()
+                    }
+                } else {
+                    null
                 }
                 withContext(Dispatchers.Main) {
                     val durationMs = stopSyncElapsedTicker(syncDurationSince(startedAtMillis))
-                    localLoader.withUnlocked { _cardsFlow.value = currentCards }
+                    if (currentCards != null) {
+                        localLoader.withUnlocked { _cardsFlow.value = currentCards }
+                    }
                     if (needsFollowUpSync) {
                         updateStatus("本次同步完成，检测到期间又有新修改，正在继续同步", "info", true, lastDurationMs = durationMs)
                         updateProgress("继续同步", 6, 6, "本轮耗时 ${formatDurationText(durationMs)}，新修改已保留，将继续发布到云端")
@@ -1375,7 +1474,11 @@ object SyncCoordinator {
         null
     }
 
-    private fun requestBackgroundSync(context: Context, publishLocalChanges: Boolean) {
+    private fun requestBackgroundSync(
+        context: Context,
+        publishLocalChanges: Boolean,
+        debounceMs: Long = 0L
+    ) {
         if (isSuspended || !localDataReady || SecurityLockManager.state.value.locked) return
         val appContext = context.applicationContext
         val config = configForSync(appContext) ?: return
@@ -1392,6 +1495,9 @@ object SyncCoordinator {
         if (!shouldLaunch) return
         launchTrackedSync {
             try {
+                if (debounceMs > 0L) {
+                    delay(debounceMs)
+                }
                 while (true) {
                     val shouldPublishLocalChanges = synchronized(backgroundSyncLock) {
                         val current = backgroundSyncPublishLocalChanges
@@ -1456,6 +1562,7 @@ object SyncCoordinator {
         _cardsFlow.value = emptyList()
         _syncHistory.value = emptyList()
         _syncConfigured.value = false
+        _syncElapsedMs.value = 0L
         _syncStatus.value = SyncStatus()
         _syncProgress.value = SyncProgress()
     }

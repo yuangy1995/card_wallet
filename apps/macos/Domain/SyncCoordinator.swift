@@ -39,6 +39,7 @@ public final class SyncCoordinator: ObservableObject {
                 WebDAVClient.shared.setSuspended(locked)
                 if locked {
                     WebDAVBridgeService.shared.suspendForLock()
+                    LocalDataCipher.shared.clearCachedKey()
                     KeychainManager.clearTransientReads()
                     CardImageCache.shared.suspendForLock()
                     CardSystemNotificationCenter.shared.suspendForLock()
