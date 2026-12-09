@@ -68,6 +68,7 @@ import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.Storage
+import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.VerifiedUser
@@ -3577,8 +3578,14 @@ fun SettingsMainPanel(
 
     val successBg = if (isDark) Color(0xFF112A1D) else Color(0xFFECFDF3)
     val successFg = if (isDark) NeonGreen else ForestGreen
+    val syncingBg = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
+    val syncingFg = MaterialTheme.colorScheme.primary
     val errorBg = MaterialTheme.colorScheme.errorContainer
     val errorFg = MaterialTheme.colorScheme.error
+
+    val isSyncBusy = syncReady && sync.isSyncing
+    val isSyncError = syncReady && !isSyncBusy && sync.type == "error"
+    val isSyncDone = syncReady && !isSyncBusy && sync.type == "success" && !sync.pending
 
     val (syncBadgeText, syncBadgeBg, syncBadgeFg) = when {
         !syncReady -> Triple(
@@ -3586,12 +3593,12 @@ fun SettingsMainPanel(
             MaterialTheme.colorScheme.surfaceVariant,
             MaterialTheme.colorScheme.onSurfaceVariant
         )
-        sync.isSyncing -> Triple(
+        isSyncBusy -> Triple(
             stringResource(R.string.wallet_settings_sync_badge_busy),
-            MaterialTheme.colorScheme.surfaceVariant,
-            MaterialTheme.colorScheme.onSurface
+            syncingBg,
+            syncingFg
         )
-        sync.type == "error" -> Triple(
+        isSyncError -> Triple(
             stringResource(R.string.wallet_settings_sync_badge_error),
             errorBg,
             errorFg
@@ -3650,11 +3657,26 @@ fun SettingsMainPanel(
                 SettingsQuickStatusTile(
                     icon = when {
                         !syncReady -> Icons.Outlined.CloudQueue
-                        sync.type == "error" -> Icons.Outlined.CloudOff
-                        else -> Icons.Outlined.CloudDone
+                        isSyncBusy -> Icons.Rounded.Sync
+                        isSyncError -> Icons.Outlined.CloudOff
+                        isSyncDone -> Icons.Outlined.CloudDone
+                        else -> Icons.Outlined.CloudQueue
                     },
-                    iconBg = if (syncReady && sync.type != "error") successBg else if (sync.type == "error") errorBg else MaterialTheme.colorScheme.surfaceVariant,
-                    iconTint = if (syncReady && sync.type != "error") successFg else if (sync.type == "error") errorFg else MaterialTheme.colorScheme.onSurface,
+                    iconBg = when {
+                        !syncReady -> MaterialTheme.colorScheme.surfaceVariant
+                        isSyncBusy -> syncingBg
+                        isSyncError -> errorBg
+                        isSyncDone -> successBg
+                        else -> MaterialTheme.colorScheme.surfaceVariant
+                    },
+                    iconTint = when {
+                        !syncReady -> MaterialTheme.colorScheme.onSurfaceVariant
+                        isSyncBusy -> syncingFg
+                        isSyncError -> errorFg
+                        isSyncDone -> successFg
+                        else -> MaterialTheme.colorScheme.onSurface
+                    },
+                    rotateIcon = isSyncBusy,
                     badgeText = syncBadgeText,
                     badgeBg = syncBadgeBg,
                     badgeFg = syncBadgeFg,
@@ -3747,6 +3769,7 @@ private fun SettingsQuickStatusTile(
     title: String,
     subtitle: String,
     modifier: Modifier = Modifier,
+    rotateIcon: Boolean = false,
     onClick: () -> Unit
 ) {
     Surface(
@@ -3772,12 +3795,30 @@ private fun SettingsQuickStatusTile(
                         .background(iconBg),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(
-                        imageVector = icon,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp),
-                        tint = iconTint
-                    )
+                    if (rotateIcon) {
+                        val spin by rememberInfiniteTransition(label = "settingsSyncSpin").animateFloat(
+                            initialValue = 0f,
+                            targetValue = -360f,
+                            animationSpec = infiniteRepeatable(
+                                animation = tween(durationMillis = 1000, easing = LinearEasing),
+                                repeatMode = RepeatMode.Restart
+                            ),
+                            label = "settingsSyncRotation"
+                        )
+                        Icon(
+                            imageVector = icon,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp).graphicsLayer { rotationZ = spin },
+                            tint = iconTint
+                        )
+                    } else {
+                        Icon(
+                            imageVector = icon,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                            tint = iconTint
+                        )
+                    }
                 }
                 Surface(shape = CircleShape, color = badgeBg) {
                     Text(
@@ -4599,12 +4640,30 @@ fun SyncProgressBlock(
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(
-                imageVector = if (isSyncing) Icons.Filled.Sync else Icons.Filled.CloudQueue,
-                contentDescription = stringResource(R.string.sync_progress_status_cd),
-                tint = accent,
-                modifier = Modifier.size(18.dp)
-            )
+            if (isSyncing) {
+                val spin by rememberInfiniteTransition(label = "syncProgressSpin").animateFloat(
+                    initialValue = 0f,
+                    targetValue = -360f,
+                    animationSpec = infiniteRepeatable(
+                        animation = tween(durationMillis = 1000, easing = LinearEasing),
+                        repeatMode = RepeatMode.Restart
+                    ),
+                    label = "syncProgressRotation"
+                )
+                Icon(
+                    imageVector = Icons.Filled.Sync,
+                    contentDescription = stringResource(R.string.sync_progress_status_cd),
+                    tint = accent,
+                    modifier = Modifier.size(18.dp).graphicsLayer { rotationZ = spin }
+                )
+            } else {
+                Icon(
+                    imageVector = Icons.Filled.CloudQueue,
+                    contentDescription = stringResource(R.string.sync_progress_status_cd),
+                    tint = accent,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
             Spacer(modifier = Modifier.width(8.dp))
             Text(
                 text = if (isSyncing) displayPhase else if (pending) stringResource(R.string.sync_progress_pending) else stringResource(R.string.sync_progress_idle),

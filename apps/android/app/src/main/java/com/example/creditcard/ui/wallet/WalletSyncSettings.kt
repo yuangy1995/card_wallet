@@ -2,6 +2,12 @@ package com.example.creditcard.ui.wallet
 
 import android.net.Uri
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -20,6 +26,7 @@ import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.rounded.CloudDone
 import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.material.icons.rounded.CloudQueue
+import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.*
@@ -28,6 +35,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -127,8 +135,11 @@ internal fun WalletSyncSettings(onBack: () -> Unit) {
                         modifier = Modifier.fillMaxWidth().padding(18.dp),
                         verticalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
-                        val isError = status.type == "error"
-                        val isOk = status.type == "success" && !status.pending && !status.isSyncing
+                        val isSyncing = status.isSyncing
+                        val isError = !isSyncing && status.type == "error"
+                        val isOk = !isSyncing && status.type == "success" && !status.pending
+                        val syncingBg = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
+                        val syncingFg = MaterialTheme.colorScheme.primary
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically,
@@ -140,6 +151,7 @@ internal fun WalletSyncSettings(onBack: () -> Unit) {
                                     .clip(CircleShape)
                                     .background(
                                         when {
+                                            isSyncing -> syncingBg
                                             isError -> MaterialTheme.colorScheme.errorContainer
                                             isOk -> okColor.copy(alpha = 0.14f)
                                             else -> MaterialTheme.colorScheme.surfaceVariant
@@ -147,20 +159,38 @@ internal fun WalletSyncSettings(onBack: () -> Unit) {
                                     ),
                                 contentAlignment = Alignment.Center
                             ) {
-                                Icon(
-                                    imageVector = when {
-                                        isError -> Icons.Rounded.CloudOff
-                                        isOk -> Icons.Rounded.CloudDone
-                                        else -> Icons.Rounded.CloudQueue
-                                    },
-                                    contentDescription = null,
-                                    modifier = Modifier.size(22.dp),
-                                    tint = when {
-                                        isError -> MaterialTheme.colorScheme.error
-                                        isOk -> okColor
-                                        else -> MaterialTheme.colorScheme.onSurface
-                                    }
-                                )
+                                if (isSyncing) {
+                                    val spin by rememberInfiniteTransition(label = "walletSyncSpin").animateFloat(
+                                        initialValue = 0f,
+                                        targetValue = -360f,
+                                        animationSpec = infiniteRepeatable(
+                                            animation = tween(durationMillis = 1000, easing = LinearEasing),
+                                            repeatMode = RepeatMode.Restart
+                                        ),
+                                        label = "walletSyncRotation"
+                                    )
+                                    Icon(
+                                        imageVector = Icons.Rounded.Sync,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(22.dp).graphicsLayer { rotationZ = spin },
+                                        tint = syncingFg
+                                    )
+                                } else {
+                                    Icon(
+                                        imageVector = when {
+                                            isError -> Icons.Rounded.CloudOff
+                                            isOk -> Icons.Rounded.CloudDone
+                                            else -> Icons.Rounded.CloudQueue
+                                        },
+                                        contentDescription = null,
+                                        modifier = Modifier.size(22.dp),
+                                        tint = when {
+                                            isError -> MaterialTheme.colorScheme.error
+                                            isOk -> okColor
+                                            else -> MaterialTheme.colorScheme.onSurface
+                                        }
+                                    )
+                                }
                             }
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                 Text(
