@@ -11,6 +11,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.io.IOException
+import java.net.InetAddress
 import java.util.concurrent.TimeUnit
 import kotlin.concurrent.thread
 
@@ -159,5 +160,41 @@ class WebDAVClientTest {
         } finally {
             server.shutdown()
         }
+    }
+
+    @Test
+    fun adaptiveDualStackDnsPrefersIpv4ByDefaultAndSupportsFlipping() {
+        val v6 = InetAddress.getByName("2408:8459:2c70::1")
+        val v4 = InetAddress.getByName("192.168.8.10")
+        val ipv4First = WebDAVClient.AdaptiveDualStackDns.reorder(listOf(v6, v4), ipv6First = false)
+        assertEquals(listOf(v4, v6), ipv4First)
+        val ipv6First = WebDAVClient.AdaptiveDualStackDns.reorder(listOf(v4, v6), ipv6First = true)
+        assertEquals(listOf(v6, v4), ipv6First)
+        val v6Only = WebDAVClient.AdaptiveDualStackDns.reorder(listOf(v6), ipv6First = false)
+        assertEquals(listOf(v6), v6Only)
+    }
+
+    @Test
+    fun selectSnapshotsToReadDeduplicatesSameSourceAndOldSnapshotsButKeepsCrossDeviceRace() {
+        val newestMac = BackupFile("2026-12-09T13-00-00Z---(114)[SyncV4][Mac][自].json", 18_000_000L, 0L)
+        val recentWeb = BackupFile("2026-12-09T12-55-00Z---(114)[SyncV4][Web][自].json", 18_000_000L, 0L)
+        val olderMac = BackupFile("2026-12-09T12-50-00Z---(114)[SyncV4][Mac][自].json", 18_000_000L, 0L)
+        val ancientIos = BackupFile("2026-12-09T10-00-00Z---(114)[SyncV4][iOS][自].json", 18_000_000L, 0L)
+        val selected = SyncCoordinator.selectSnapshotsToRead(
+            recentAutomaticFiles = listOf(newestMac, recentWeb, olderMac, ancientIos),
+            hasLocalRecords = true,
+            newestAlreadySynced = false,
+            processedSet = emptySet(),
+            lastSnapshotUtc = 0L
+        )
+        assertEquals(listOf(newestMac, recentWeb), selected)
+        val emptyDbSelected = SyncCoordinator.selectSnapshotsToRead(
+            recentAutomaticFiles = listOf(newestMac, recentWeb, olderMac, ancientIos),
+            hasLocalRecords = false,
+            newestAlreadySynced = false,
+            processedSet = emptySet(),
+            lastSnapshotUtc = 0L
+        )
+        assertEquals(listOf(newestMac, recentWeb, olderMac, ancientIos), emptyDbSelected)
     }
 }

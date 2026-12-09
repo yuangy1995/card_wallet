@@ -121,7 +121,9 @@ object SyncCoordinator {
     private const val MAX_SNAPSHOTS_TO_MERGE = 5
     private const val MAX_PROCESSED_SNAPSHOTS = 30
     private const val LOCAL_UPLOAD_DEBOUNCE_MS = 800L
+    private const val CONCURRENT_SNAPSHOT_WINDOW_MS = 15L * 60L * 1000L
     private val SNAPSHOT_UTC_PREFIX = Regex("^(\\d{4}-\\d{2}-\\d{2})T(\\d{2})-(\\d{2})-(\\d{2})(?:-(\\d{1,3}))?Z")
+    private val SNAPSHOT_SOURCE_TAG = Regex("\\[SyncV4\\]\\[([^\\]]+)\\]")
 
     // 用 MutableStateFlow 进行全局同步状态发布，Compose 侧可极其优雅地消费它
     private val _syncStatus = MutableStateFlow(SyncStatus())
@@ -524,6 +526,46 @@ object SyncCoordinator {
         return if (parsed > 0L) parsed else file.lastModified
     }
 
+    internal fun snapshotSourceTag(filename: String): String {
+        return SNAPSHOT_SOURCE_TAG.find(filename)?.groupValues?.getOrNull(1).orEmpty()
+    }
+
+    /**
+     * 每份 SyncV4 都是全量快照；已有本地数据时，仅在最新未读快照之外补充“15 分钟并发窗口内来自不同端”的未读快照，
+     * 避免把同端连续上传或早已被最新快照覆盖的历史 5 份大文件（近百 MB）全部重复拉取；
+     * 空库首次恢复仍保留全部近期快照以确保跨端历史数据完整收敛。
+     */
+    internal fun selectSnapshotsToRead(
+        recentAutomaticFiles: List<BackupFile>,
+        hasLocalRecords: Boolean,
+        newestAlreadySynced: Boolean,
+        processedSet: Set<String>,
+        lastSnapshotUtc: Long
+    ): List<BackupFile> {
+        if (recentAutomaticFiles.isEmpty()) return emptyList()
+        if (!hasLocalRecords) return recentAutomaticFiles
+        if (newestAlreadySynced) return emptyList()
+        val unread = recentAutomaticFiles.filter { file ->
+            if (file.filename in processedSet) return@filter false
+            if (lastSnapshotUtc > 0L && snapshotUtcTimestamp(file) < lastSnapshotUtc) return@filter false
+            true
+        }
+        if (unread.size <= 1) return unread
+        val newest = unread.first()
+        val newestUtc = snapshotUtcTimestamp(newest)
+        val coveredSources = LinkedHashSet<String>()
+        snapshotSourceTag(newest.filename).takeIf { it.isNotEmpty() }?.let(coveredSources::add)
+        val selected = mutableListOf(newest)
+        for (file in unread.drop(1)) {
+            val fileUtc = snapshotUtcTimestamp(file)
+            if (newestUtc > 0L && fileUtc > 0L && newestUtc - fileUtc > CONCURRENT_SNAPSHOT_WINDOW_MS) continue
+            val source = snapshotSourceTag(file.filename)
+            if (source.isNotEmpty() && !coveredSources.add(source)) continue
+            selected.add(file)
+        }
+        return selected
+    }
+
     private fun safeLoadPendingMutations(context: Context): List<CardChangeDetail> {
         return runCatching { loadPendingMutations(context) }.getOrElse { emptyList() }
     }
@@ -888,16 +930,13 @@ object SyncCoordinator {
                     0L
                 }
                 val hasPendingAtStart = isPending(appContext)
-                val unreadRecentFiles = when {
-                    !hasLocalRecords -> recentAutomaticFiles
-                    newestAlreadySynced -> emptyList()
-                    else -> recentAutomaticFiles.filter { file ->
-                        if (file.filename in processedSet) return@filter false
-                        // 兼容 1.5.0 升 1.6.0 首次迁移：旧版只记录过 lastSnapshotFilename，更早的历史快照已合并过无需重下。
-                        if (lastSnapshotUtc > 0L && snapshotUtcTimestamp(file) < lastSnapshotUtc) return@filter false
-                        true
-                    }
-                }
+                val unreadRecentFiles = selectSnapshotsToRead(
+                    recentAutomaticFiles = recentAutomaticFiles,
+                    hasLocalRecords = hasLocalRecords,
+                    newestAlreadySynced = newestAlreadySynced,
+                    processedSet = processedSet,
+                    lastSnapshotUtc = lastSnapshotUtc
+                )
                 val filesToRead = if (unreadRecentFiles.isEmpty() && publishLocalChanges && !hasPendingAtStart && !newestAlreadySynced && recentAutomaticFiles.isNotEmpty()) {
                     recentAutomaticFiles.take(1)
                 } else {

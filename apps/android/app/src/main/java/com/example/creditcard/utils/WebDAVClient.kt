@@ -5,6 +5,7 @@ import android.util.Xml
 import okhttp3.Call
 import okhttp3.ConnectionPool
 import okhttp3.Credentials
+import okhttp3.Dns
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Protocol
@@ -16,6 +17,8 @@ import org.xmlpull.v1.XmlPullParser
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.io.StringReader
+import java.net.Inet4Address
+import java.net.InetAddress
 import java.net.SocketTimeoutException
 import java.net.URLEncoder
 import java.security.MessageDigest
@@ -47,21 +50,50 @@ object WebDAVClient {
     private const val MAX_TRANSFER_RETRIES = 4
     private const val TRANSFER_RETRY_DELAY_MS = 1_500L
     private const val TRANSFER_BUFFER_BYTES = 32 * 1024
+    private const val STALL_CHECK_INTERVAL_MS = 10_000L
+    private const val STALL_MIN_BYTES_PER_WINDOW = 64L * 1024L
+    private const val STALL_CHECK_MAX_ATTEMPTS = 2
     internal const val MAX_BACKUP_RESPONSE_BYTES = 100L * 1024L * 1024L
     private const val MAX_PROPFIND_RESPONSE_BYTES = 16L * 1024L * 1024L
     private const val PROPFIND_ALLPROP_XML =
         "<?xml version=\"1.0\" encoding=\"utf-8\"?><d:propfind xmlns:d=\"DAV:\"><d:allprop/></d:propfind>"
     private val CONTENT_RANGE_PATTERN = Regex("^bytes\\s+(\\d+)-(\\d+)/(\\d+|\\*)$", RegexOption.IGNORE_CASE)
 
+    /**
+     * 双栈自适应 DNS：默认 IPv4 优先并保留 IPv6 自动回退（避免移动双栈 Wi-Fi 命中的 IPv6 慢路由/MTU 黑洞）；
+     * 若下载触发低速假死检测，自动切换地址族并断点续传。
+     */
+    internal object AdaptiveDualStackDns : Dns {
+        @Volatile var preferIpv6: Boolean = false
+
+        fun flipPreference() {
+            preferIpv6 = !preferIpv6
+        }
+
+        internal fun reorder(addresses: List<InetAddress>, ipv6First: Boolean = preferIpv6): List<InetAddress> {
+            if (addresses.size <= 1) return addresses
+            val ipv4 = ArrayList<InetAddress>(addresses.size)
+            val ipv6 = ArrayList<InetAddress>(addresses.size)
+            for (address in addresses) {
+                if (address is Inet4Address) ipv4.add(address) else ipv6.add(address)
+            }
+            if (ipv4.isEmpty() || ipv6.isEmpty()) return addresses
+            return if (ipv6First) ipv6 + ipv4 else ipv4 + ipv6
+        }
+
+        override fun lookup(hostname: String): List<InetAddress> = reorder(Dns.SYSTEM.lookup(hostname))
+    }
+
     // 元数据与大文件传输使用完全独立的 HTTP/1.1 连接池：
     // 1. 避免 OkHttp 4.12 在部分 WebDAV 服务端/代理上的 HTTP/2 Http2Stream 读取挂死与 RST_STREAM 污染；
-    // 2. 保持系统默认 DNS（兼容原生 IPv6 与 IPv4 双栈）；
+    // 2. 双栈自适应 DNS 默认 IPv4 优先，纯 IPv6 站点自动回退 IPv6，遇低速假死自动翻转重试；
     // 3. 取消或超时时可单独清空连接池，防止后续请求复用僵死连接。
     private val metadataPool = ConnectionPool(3, 60, TimeUnit.SECONDS)
     private val transferPool = ConnectionPool(3, 60, TimeUnit.SECONDS)
 
     private val client = OkHttpClient.Builder()
         .protocols(listOf(Protocol.HTTP_1_1))
+        .dns(AdaptiveDualStackDns)
         .connectionPool(metadataPool)
         .connectTimeout(20, TimeUnit.SECONDS)
         .readTimeout(45, TimeUnit.SECONDS)
@@ -70,19 +102,22 @@ object WebDAVClient {
         .retryOnConnectionFailure(true)
         .build()
 
-    // 断点续传下载/上传：read/writeTimeout 为单包静默断流超时，60 秒无字节即清池重连并 Range 续传。
+    // 断点续传下载/上传：read/writeTimeout 为单包静默断流超时，配合低速假死检测快速切栈并 Range 续传。
     private val transferClient = OkHttpClient.Builder()
         .protocols(listOf(Protocol.HTTP_1_1))
+        .dns(AdaptiveDualStackDns)
         .connectionPool(transferPool)
         .connectTimeout(20, TimeUnit.SECONDS)
-        .readTimeout(60, TimeUnit.SECONDS)
-        .writeTimeout(60, TimeUnit.SECONDS)
+        .readTimeout(45, TimeUnit.SECONDS)
+        .writeTimeout(45, TimeUnit.SECONDS)
         .callTimeout(0, TimeUnit.MILLISECONDS)
         .retryOnConnectionFailure(true)
         .build()
 
-    private fun logSync(message: String) {
-        runCatching { Log.i(LOG_TAG, message) }
+    private fun logSync(message: String, warn: Boolean = false) {
+        runCatching {
+            if (warn) Log.w(LOG_TAG, message) else Log.i(LOG_TAG, message)
+        }
     }
 
     private fun propfindRequest(
@@ -282,8 +317,9 @@ object WebDAVClient {
                 }
                 lastError = e
                 attempt += 1
-                logSync("list: err attempt=$attempt ms=${System.currentTimeMillis() - startedMs} msg=${e.javaClass.simpleName}:${e.message}")
+                logSync("list: err attempt=$attempt ms=${System.currentTimeMillis() - startedMs} msg=${e.javaClass.simpleName}:${e.message}", warn = true)
                 metadataPool.evictAll()
+                AdaptiveDualStackDns.flipPreference()
                 if (attempt >= MAX_METADATA_RETRIES || !isRetriableTransferError(e)) {
                     e.printStackTrace()
                     throw IOException("备份列表读取失败: ${e.message ?: "未知网络错误"}", e)
@@ -500,7 +536,7 @@ object WebDAVClient {
         val credential = Credentials.basic(user, pass)
 
         val fileUrl = backupFileUrl(cleanUrl, filename)
-        val output = ByteArrayOutputStream()
+        val output = ByteArrayOutputStream(64 * 1024)
         var totalRead = 0L
         var attempt = 0
         var lastError: IOException? = null
@@ -515,6 +551,7 @@ object WebDAVClient {
                 .url(fileUrl)
                 .get()
                 .header("Authorization", credential)
+                .header("Accept-Encoding", "identity")
             if (startAt > 0L) {
                 requestBuilder.header("Range", "bytes=$startAt-")
             }
@@ -547,6 +584,8 @@ object WebDAVClient {
                     }
 
                     val buffer = ByteArray(TRANSFER_BUFFER_BYTES)
+                    var windowStartMs = System.currentTimeMillis()
+                    var windowBytes = 0L
                     body.byteStream().use { input ->
                         while (true) {
                             if (cancelEpoch.get() != epoch || isCancelled()) {
@@ -559,7 +598,17 @@ object WebDAVClient {
                             }
                             output.write(buffer, 0, read)
                             totalRead += read
+                            windowBytes += read
                             onProgress?.invoke(totalRead)
+                            val now = System.currentTimeMillis()
+                            if (attempt < STALL_CHECK_MAX_ATTEMPTS && now - windowStartMs >= STALL_CHECK_INTERVAL_MS) {
+                                if (windowBytes < STALL_MIN_BYTES_PER_WINDOW) {
+                                    logSync("download: stall bytes=$windowBytes elapsedMs=${now - windowStartMs}", warn = true)
+                                    throw SocketTimeoutException("网络下载速度过慢，正在切换连接重试")
+                                }
+                                windowStartMs = now
+                                windowBytes = 0L
+                            }
                         }
                     }
                     output.toString(Charsets.UTF_8.name())
@@ -573,7 +622,8 @@ object WebDAVClient {
                 lastError = e
                 attempt += 1
                 transferPool.evictAll()
-                logSync("download: err attempt=$attempt bytes=$totalRead msg=${e.javaClass.simpleName}:${e.message}")
+                AdaptiveDualStackDns.flipPreference()
+                logSync("download: err attempt=$attempt bytes=$totalRead ipv6First=${AdaptiveDualStackDns.preferIpv6} msg=${e.javaClass.simpleName}:${e.message}", warn = true)
                 if (attempt >= MAX_TRANSFER_RETRIES || !isRetriableTransferError(e)) {
                     e.printStackTrace()
                     throw IOException("同步文件下载失败（已重试 ${attempt} 次）: ${e.message ?: "未知网络错误"}", e)
@@ -691,7 +741,8 @@ object WebDAVClient {
                 }
                 attempt += 1
                 transferPool.evictAll()
-                logSync("upload: err attempt=$attempt msg=${e.javaClass.simpleName}:${e.message}")
+                AdaptiveDualStackDns.flipPreference()
+                logSync("upload: err attempt=$attempt ipv6First=${AdaptiveDualStackDns.preferIpv6} msg=${e.javaClass.simpleName}:${e.message}", warn = true)
                 if (attempt >= MAX_TRANSFER_RETRIES || !isRetriableTransferError(e)) {
                     e.printStackTrace()
                     return false
