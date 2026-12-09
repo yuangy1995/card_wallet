@@ -27,9 +27,7 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
@@ -1010,9 +1008,7 @@ object SyncCoordinator {
                     }
                 }
 
-                // 3. 下载并解密选中的自动同步文件，边解码边增量合并以降低峰值内存占用，
-                //    并发上限设为 2 避免触发常见 WebDAV 服务端并发限流与断连。
-                val remoteMergeLock = Any()
+                // 3. 顺序下载并边解码边增量合并，避免并发大文件请求触发 WebDAV 限流/断连并降低峰值内存占用。
                 var remoteRecords = emptyList<CardSyncRecord>()
                 var newestSnapshotRecords: List<CardSyncRecord>? = null
 
@@ -1033,6 +1029,7 @@ object SyncCoordinator {
                         )
                     }
                     var fileDownloadedBytes = 0L
+                    val dlStart = System.currentTimeMillis()
                     val fileContent = try {
                         WebDAVClient.restoreBackupOrThrow(
                             config.url,
@@ -1063,6 +1060,7 @@ object SyncCoordinator {
                     if (remainingBytes > 0L) {
                         reportDownloadDelta(remainingBytes, force = true)
                     }
+                    val decStart = System.currentTimeMillis()
                     val decryptedJson = try {
                         CryptoManager.decryptSyncEnvelopeV4(fileContent, config.syncPassword)
                     } catch (e: Exception) {
@@ -1078,27 +1076,24 @@ object SyncCoordinator {
                     if (snapshot.schemaVersion != "4.0.0") {
                         return "同步文件版本不支持：${file.filename}"
                     }
-                    synchronized(remoteMergeLock) {
-                        if (file.filename == newestFilename) {
-                            newestSnapshotRecords = SyncMergeEngine.merge(snapshot.records)
-                        }
-                        remoteRecords = SyncMergeEngine.merge(remoteRecords, snapshot.records)
+                    runCatching {
+                        android.util.Log.i(
+                            "CardWalletSync",
+                            "snapshot[${index + 1}/${filesToRead.size}]: dlMs=${decStart - dlStart} decParseMs=${System.currentTimeMillis() - decStart} chars=${fileContent.length} records=${snapshot.records.size}"
+                        )
                     }
+                    if (file.filename == newestFilename) {
+                        newestSnapshotRecords = SyncMergeEngine.merge(snapshot.records)
+                    }
+                    remoteRecords = SyncMergeEngine.merge(remoteRecords, snapshot.records)
                     return null
                 }
                 if (filesToRead.isNotEmpty()) {
-                    val downloadSemaphore = Semaphore(2)
-                    val errors = coroutineScope {
-                        filesToRead.mapIndexed { index, file ->
-                            async(Dispatchers.IO) {
-                                downloadSemaphore.withPermit {
-                                    readAndMergeSnapshot(index, file)
-                                }
-                            }
-                        }.awaitAll()
-                    }
-                    errors.firstOrNull { it != null }?.let { failureMessage ->
-                        throw IllegalArgumentException(failureMessage)
+                    filesToRead.forEachIndexed { index, file ->
+                        val failureMessage = readAndMergeSnapshot(index, file)
+                        if (failureMessage != null) {
+                            throw IllegalArgumentException(failureMessage)
+                        }
                     }
                 }
 
@@ -1201,39 +1196,47 @@ object SyncCoordinator {
                             }
                         }
 
-                        // 7. 冗余文件清理：显式排除本次刚上传文件，仅按 UTC 时间戳保留最新 5 份且不误删并发新上传
-                        val knownAtStart = automaticFiles.mapTo(HashSet()) { it.filename }
-                        val updatedFiles = WebDAVClient.getBackupList(config.url, config.user, config.pass, isCancelled = ::isRunCancelled)
-                        ensureRunActive()
-                        val oldAutoFiles = updatedFiles.filter { file ->
-                            file.filename.contains("[SyncV4]") && file.filename.contains("[自]")
-                        }.sortedWith(
-                            compareByDescending<BackupFile> { snapshotUtcTimestamp(it) }
-                                .thenByDescending { it.lastModified }
-                                .thenByDescending { it.filename }
-                        )
-                        val keepFilenames = buildSet {
-                            add(filename)
-                            oldAutoFiles.forEach { file ->
-                                if (size < MAX_SNAPSHOTS_TO_MERGE) {
-                                    add(file.filename)
+                        // 7. 冗余文件清理：新快照已成功上传，清理阶段出错不推翻本次同步成功结果
+                        try {
+                            val knownAtStart = automaticFiles.mapTo(HashSet()) { it.filename }
+                            val updatedFiles = WebDAVClient.getBackupList(config.url, config.user, config.pass, isCancelled = ::isRunCancelled)
+                            ensureRunActive()
+                            val oldAutoFiles = updatedFiles.filter { file ->
+                                file.filename.contains("[SyncV4]") && file.filename.contains("[自]")
+                            }.sortedWith(
+                                compareByDescending<BackupFile> { snapshotUtcTimestamp(it) }
+                                    .thenByDescending { it.lastModified }
+                                    .thenByDescending { it.filename }
+                            )
+                            val keepFilenames = buildSet {
+                                add(filename)
+                                oldAutoFiles.forEach { file ->
+                                    if (size < MAX_SNAPSHOTS_TO_MERGE) {
+                                        add(file.filename)
+                                    }
                                 }
                             }
-                        }
-                        val filesToDelete = oldAutoFiles.filter { file ->
-                            file.filename != filename &&
-                                file.filename !in keepFilenames &&
-                                file.filename in knownAtStart
-                        }
-                        if (filesToDelete.isNotEmpty()) {
-                            coroutineScope {
-                                filesToDelete.map { fileDel ->
-                                    async(Dispatchers.IO) {
-                                        ensureRunActive()
-                                        WebDAVClient.deleteBackup(config.url, config.user, config.pass, fileDel.filename, isCancelled = ::isRunCancelled)
-                                    }
-                                }.awaitAll()
+                            val filesToDelete = oldAutoFiles.filter { file ->
+                                file.filename != filename &&
+                                    file.filename !in keepFilenames &&
+                                    file.filename in knownAtStart
                             }
+                            if (filesToDelete.isNotEmpty()) {
+                                coroutineScope {
+                                    filesToDelete.map { fileDel ->
+                                        async(Dispatchers.IO) {
+                                            ensureRunActive()
+                                            WebDAVClient.deleteBackup(config.url, config.user, config.pass, fileDel.filename, isCancelled = ::isRunCancelled)
+                                        }
+                                    }.awaitAll()
+                                }
+                            }
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (e: WebDAVClient.TransferCancelledException) {
+                            throw e
+                        } catch (_: Exception) {
+                            // 清理旧快照失败不影响本次已上传成功的最新快照
                         }
                     } else {
                         throw IOException("云端上传同步文件失败")

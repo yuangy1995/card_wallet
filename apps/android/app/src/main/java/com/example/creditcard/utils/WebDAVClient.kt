@@ -1,12 +1,13 @@
 package com.example.creditcard.utils
 
+import android.util.Log
 import android.util.Xml
 import okhttp3.Call
 import okhttp3.ConnectionPool
 import okhttp3.Credentials
-import okhttp3.Dns
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
+import okhttp3.Protocol
 import okhttp3.Request
 import okhttp3.RequestBody
 import okhttp3.RequestBody.Companion.toRequestBody
@@ -15,8 +16,6 @@ import org.xmlpull.v1.XmlPullParser
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.io.StringReader
-import java.net.Inet4Address
-import java.net.InetAddress
 import java.net.SocketTimeoutException
 import java.net.URLEncoder
 import java.security.MessageDigest
@@ -43,47 +42,82 @@ data class BackupFile(
  */
 object WebDAVClient {
 
+    private const val LOG_TAG = "CardWalletSync"
+    private const val MAX_METADATA_RETRIES = 3
     private const val MAX_TRANSFER_RETRIES = 4
     private const val TRANSFER_RETRY_DELAY_MS = 1_500L
     private const val TRANSFER_BUFFER_BYTES = 32 * 1024
     internal const val MAX_BACKUP_RESPONSE_BYTES = 100L * 1024L * 1024L
     private const val MAX_PROPFIND_RESPONSE_BYTES = 16L * 1024L * 1024L
+    private const val PROPFIND_ALLPROP_XML =
+        "<?xml version=\"1.0\" encoding=\"utf-8\"?><d:propfind xmlns:d=\"DAV:\"><d:allprop/></d:propfind>"
     private val CONTENT_RANGE_PATTERN = Regex("^bytes\\s+(\\d+)-(\\d+)/(\\d+|\\*)$", RegexOption.IGNORE_CASE)
 
-    /** 移动双栈 Wi-Fi 下优先尝试 IPv4，保留 IPv6 回退，避免 OkHttp 串行卡在不可达的 IPv6 地址上。 */
-    internal val ipv4FirstDns = object : Dns {
-        override fun lookup(hostname: String): List<InetAddress> {
-            val addresses = Dns.SYSTEM.lookup(hostname)
-            if (addresses.size <= 1) return addresses
-            val ipv4 = ArrayList<InetAddress>(addresses.size)
-            val others = ArrayList<InetAddress>(addresses.size)
-            for (address in addresses) {
-                if (address is Inet4Address) ipv4.add(address) else others.add(address)
-            }
-            return if (ipv4.isEmpty() || others.isEmpty()) addresses else ipv4 + others
-        }
-    }
-
-    private val sharedPool = ConnectionPool(5, 2, TimeUnit.MINUTES)
+    // 元数据与大文件传输使用完全独立的 HTTP/1.1 连接池：
+    // 1. 避免 OkHttp 4.12 在部分 WebDAV 服务端/代理上的 HTTP/2 Http2Stream 读取挂死与 RST_STREAM 污染；
+    // 2. 保持系统默认 DNS（兼容原生 IPv6 与 IPv4 双栈）；
+    // 3. 取消或超时时可单独清空连接池，防止后续请求复用僵死连接。
+    private val metadataPool = ConnectionPool(3, 60, TimeUnit.SECONDS)
+    private val transferPool = ConnectionPool(3, 60, TimeUnit.SECONDS)
 
     private val client = OkHttpClient.Builder()
-        .dns(ipv4FirstDns)
-        .connectionPool(sharedPool)
-        .connectTimeout(15, TimeUnit.SECONDS)
-        .readTimeout(30, TimeUnit.SECONDS)
+        .protocols(listOf(Protocol.HTTP_1_1))
+        .connectionPool(metadataPool)
+        .connectTimeout(20, TimeUnit.SECONDS)
+        .readTimeout(45, TimeUnit.SECONDS)
         .writeTimeout(30, TimeUnit.SECONDS)
-        .callTimeout(60, TimeUnit.SECONDS)
+        .callTimeout(75, TimeUnit.SECONDS)
         .retryOnConnectionFailure(true)
         .build()
 
-    // 断点续传下载/上传：read/writeTimeout 为单包静默断流超时，45 秒无字节即快速重连续传，不再干等 5 分钟。
-    private val transferClient = client.newBuilder()
-        .connectTimeout(15, TimeUnit.SECONDS)
-        .readTimeout(45, TimeUnit.SECONDS)
-        .writeTimeout(45, TimeUnit.SECONDS)
+    // 断点续传下载/上传：read/writeTimeout 为单包静默断流超时，60 秒无字节即清池重连并 Range 续传。
+    private val transferClient = OkHttpClient.Builder()
+        .protocols(listOf(Protocol.HTTP_1_1))
+        .connectionPool(transferPool)
+        .connectTimeout(20, TimeUnit.SECONDS)
+        .readTimeout(60, TimeUnit.SECONDS)
+        .writeTimeout(60, TimeUnit.SECONDS)
         .callTimeout(0, TimeUnit.MILLISECONDS)
         .retryOnConnectionFailure(true)
         .build()
+
+    private fun logSync(message: String) {
+        runCatching { Log.i(LOG_TAG, message) }
+    }
+
+    private fun propfindRequest(
+        url: String,
+        credential: String,
+        depth: String,
+        useXmlBody: Boolean = false
+    ): Request {
+        val body = if (useXmlBody) {
+            PROPFIND_ALLPROP_XML.toRequestBody("application/xml; charset=utf-8".toMediaType())
+        } else {
+            null
+        }
+        return Request.Builder()
+            .url(url)
+            .method("PROPFIND", body)
+            .header("Authorization", credential)
+            .header("Depth", depth)
+            .build()
+    }
+
+    private fun drainAndDiscard(body: ResponseBody?) {
+        if (body == null) return
+        runCatching {
+            val buf = ByteArray(4096)
+            var total = 0
+            body.byteStream().use { input ->
+                while (total < 64 * 1024) {
+                    val read = input.read(buf)
+                    if (read <= 0) break
+                    total += read
+                }
+            }
+        }
+    }
 
     // 默认的备份目录
     private const val BACKUP_DIR = "credit-card-backup"
@@ -153,34 +187,39 @@ object WebDAVClient {
     fun testConnection(url: String, user: String, pass: String): Pair<Boolean, String> {
         val cleanUrl = sanitizeUrl(url)
         val credential = Credentials.basic(user, pass)
-        
-        // 尝试发送 PROPFIND 请求获取根目录或确保备份目录存在
-        val request = Request.Builder()
-            .url(cleanUrl)
-            .method("PROPFIND", "".toRequestBody("text/xml".toMediaType()))
-            .header("Authorization", credential)
-            .header("Depth", "1")
-            .build()
-
+        val epoch = cancelEpoch.get()
         return try {
-            client.newCall(request).execute().use { response ->
-                if (response.isSuccessful || response.code == 207) {
-                    // 连接成功后，顺便确保备份目录已创建
-                    ensureBackupDirExists(cleanUrl, credential)
-                    Pair(true, "连接成功")
-                } else if (response.code == 401) {
-                    Pair(false, "认证失败：用户名或密码错误")
-                } else {
-                    Pair(false, "连接失败，HTTP 错误码: ${response.code}")
+            var useXmlBody = false
+            var result: Pair<Boolean, String>? = null
+            repeat(2) {
+                val request = propfindRequest(cleanUrl, credential, depth = "0", useXmlBody = useXmlBody)
+                val outcome = executeTrackedCall(client, request, epoch, { false }) { response ->
+                    drainAndDiscard(response.body)
+                    when {
+                        response.isSuccessful || response.code == 207 -> Pair(true, "连接成功")
+                        response.code == 401 -> Pair(false, "认证失败：用户名或密码错误")
+                        !useXmlBody && response.code in listOf(400, 411, 415) -> null
+                        else -> Pair(false, "连接失败，HTTP 错误码: ${response.code}")
+                    }
                 }
+                if (outcome != null) {
+                    result = outcome
+                    return@repeat
+                }
+                useXmlBody = true
             }
+            val finalResult = result ?: Pair(false, "连接失败，HTTP 请求被拒绝")
+            if (finalResult.first) {
+                ensureBackupDirExists(cleanUrl, credential, epoch, { false })
+            }
+            finalResult
         } catch (e: Exception) {
             Pair(false, "连接失败: ${e.message ?: "未知网络错误"}")
         }
     }
 
     /**
-     * 获取云端备份目录下的所有 JSON 备份文件列表
+     * 获取云端备份目录下的所有 JSON 备份文件列表（直接发 Depth: 1，仅在 404 时才创建目录）。
      */
     fun getBackupList(
         url: String,
@@ -191,30 +230,92 @@ object WebDAVClient {
         val epoch = cancelEpoch.get()
         val cleanUrl = sanitizeUrl(url)
         val credential = Credentials.basic(user, pass)
-        ensureBackupDirExists(cleanUrl, credential, epoch, isCancelled)
-
+        val cacheKey = ensureCacheKey(cleanUrl, credential)
         val dirUrl = backupDirUrl(cleanUrl)
-        val request = Request.Builder()
-            .url(dirUrl)
-            .method("PROPFIND", "".toRequestBody("text/xml".toMediaType()))
-            .header("Authorization", credential)
-            .header("Depth", "1")
-            .build()
 
-        return try {
-            executeTrackedCall(client, request, epoch, isCancelled) { response ->
-                if (!response.isSuccessful && response.code != 207) {
-                    throw IOException("备份列表读取失败，HTTP ${response.code}")
-                }
-                val responseBody = response.body ?: throw IOException("备份列表响应为空")
-                val body = readUtf8WithLimit(responseBody, MAX_PROPFIND_RESPONSE_BYTES)
-                parseBackupListXml(body)
+        var useXmlBody = false
+        var attempt = 0
+        var lastError: Exception? = null
+        while (attempt < MAX_METADATA_RETRIES) {
+            if (cancelEpoch.get() != epoch || isCancelled()) {
+                throw TransferCancelledException()
             }
-        } catch (e: TransferCancelledException) {
-            throw e
-        } catch (e: Exception) {
-            e.printStackTrace()
-            throw IOException("备份列表读取失败: ${e.message ?: "未知网络错误"}", e)
+            val startedMs = System.currentTimeMillis()
+            try {
+                val request = propfindRequest(dirUrl, credential, depth = "1", useXmlBody = useXmlBody)
+                val parsed = executeTrackedCall(client, request, epoch, isCancelled) { response ->
+                    val code = response.code
+                    if (code == 404) {
+                        drainAndDiscard(response.body)
+                        logSync("list: dir 404 in ${System.currentTimeMillis() - startedMs}ms, creating")
+                        createBackupDir(dirUrl, credential, cacheKey, epoch, isCancelled)
+                        return@executeTrackedCall emptyList<BackupFile>()
+                    }
+                    if (!useXmlBody && code in listOf(400, 411, 415)) {
+                        drainAndDiscard(response.body)
+                        logSync("list: http=$code without body, retrying with XML body")
+                        return@executeTrackedCall null
+                    }
+                    if (!response.isSuccessful && code != 207) {
+                        drainAndDiscard(response.body)
+                        throw IOException("备份列表读取失败，HTTP $code")
+                    }
+                    synchronized(ensureBackupDirLock) {
+                        ensuredBackupDirKey = cacheKey
+                    }
+                    val responseBody = response.body ?: throw IOException("备份列表响应为空")
+                    val body = readUtf8WithLimit(responseBody, MAX_PROPFIND_RESPONSE_BYTES)
+                    val list = parseBackupListXml(body)
+                    logSync("list: ok http=$code proto=${response.protocol} bytes=${body.length} files=${list.size} ms=${System.currentTimeMillis() - startedMs}")
+                    list
+                }
+                if (parsed == null) {
+                    useXmlBody = true
+                    continue
+                }
+                return parsed
+            } catch (e: TransferCancelledException) {
+                throw e
+            } catch (e: IOException) {
+                if (cancelEpoch.get() != epoch || isCancelled()) {
+                    throw TransferCancelledException()
+                }
+                lastError = e
+                attempt += 1
+                logSync("list: err attempt=$attempt ms=${System.currentTimeMillis() - startedMs} msg=${e.javaClass.simpleName}:${e.message}")
+                metadataPool.evictAll()
+                if (attempt >= MAX_METADATA_RETRIES || !isRetriableTransferError(e)) {
+                    e.printStackTrace()
+                    throw IOException("备份列表读取失败: ${e.message ?: "未知网络错误"}", e)
+                }
+                sleepWithCancel(1_000L * attempt, epoch, isCancelled)
+            } catch (e: Exception) {
+                e.printStackTrace()
+                throw IOException("备份列表读取失败: ${e.message ?: "未知网络错误"}", e)
+            }
+        }
+        throw IOException("备份列表读取失败: ${lastError?.message ?: "未知网络错误"}", lastError)
+    }
+
+    private fun createBackupDir(
+        dirUrl: String,
+        credential: String,
+        cacheKey: String,
+        epoch: Long,
+        isCancelled: () -> Boolean
+    ) {
+        val mkcolRequest = Request.Builder()
+            .url(dirUrl)
+            .method("MKCOL", null)
+            .header("Authorization", credential)
+            .build()
+        executeTrackedCall(client, mkcolRequest, epoch, isCancelled) { mkcolRes ->
+            drainAndDiscard(mkcolRes.body)
+            if (mkcolRes.isSuccessful || mkcolRes.code == 201 || mkcolRes.code == 405) {
+                synchronized(ensureBackupDirLock) {
+                    ensuredBackupDirKey = cacheKey
+                }
+            }
         }
     }
 
@@ -349,6 +450,8 @@ object WebDAVClient {
         activeCalls.toList().forEach { call -> runCatching { call.cancel() } }
         client.dispatcher.cancelAll()
         transferClient.dispatcher.cancelAll()
+        metadataPool.evictAll()
+        transferPool.evictAll()
     }
 
     internal fun uploadSyncSnapshot(
@@ -469,6 +572,8 @@ object WebDAVClient {
                 }
                 lastError = e
                 attempt += 1
+                transferPool.evictAll()
+                logSync("download: err attempt=$attempt bytes=$totalRead msg=${e.javaClass.simpleName}:${e.message}")
                 if (attempt >= MAX_TRANSFER_RETRIES || !isRetriableTransferError(e)) {
                     e.printStackTrace()
                     throw IOException("同步文件下载失败（已重试 ${attempt} 次）: ${e.message ?: "未知网络错误"}", e)
@@ -585,6 +690,8 @@ object WebDAVClient {
                     throw TransferCancelledException()
                 }
                 attempt += 1
+                transferPool.evictAll()
+                logSync("upload: err attempt=$attempt msg=${e.javaClass.simpleName}:${e.message}")
                 if (attempt >= MAX_TRANSFER_RETRIES || !isRetriableTransferError(e)) {
                     e.printStackTrace()
                     return false
@@ -632,31 +739,13 @@ object WebDAVClient {
         }
 
         val dirUrl = backupDirUrl(baseUrl)
-        
-        // 先发 PROPFIND 验证目录是否存在
-        val checkRequest = Request.Builder()
-            .url(dirUrl)
-            .method("PROPFIND", "".toRequestBody("text/xml".toMediaType()))
-            .header("Authorization", credential)
-            .header("Depth", "0")
-            .build()
+        val checkRequest = propfindRequest(dirUrl, credential, depth = "0", useXmlBody = false)
 
         try {
             executeTrackedCall(client, checkRequest, epoch, isCancelled) { response ->
+                drainAndDiscard(response.body)
                 if (response.code == 404) {
-                    // 发送 MKCOL 请求创建目录
-                    val mkcolRequest = Request.Builder()
-                        .url(dirUrl)
-                        .method("MKCOL", null)
-                        .header("Authorization", credential)
-                        .build()
-                    executeTrackedCall(client, mkcolRequest, epoch, isCancelled) { mkcolRes ->
-                        if (mkcolRes.isSuccessful || mkcolRes.code == 201 || mkcolRes.code == 405) {
-                            synchronized(ensureBackupDirLock) {
-                                ensuredBackupDirKey = cacheKey
-                            }
-                        }
-                    }
+                    createBackupDir(dirUrl, credential, cacheKey, epoch, isCancelled)
                 } else if (response.isSuccessful || response.code == 207) {
                     synchronized(ensureBackupDirLock) {
                         ensuredBackupDirKey = cacheKey
@@ -666,6 +755,7 @@ object WebDAVClient {
         } catch (e: TransferCancelledException) {
             throw e
         } catch (e: Exception) {
+            metadataPool.evictAll()
             e.printStackTrace()
         }
     }

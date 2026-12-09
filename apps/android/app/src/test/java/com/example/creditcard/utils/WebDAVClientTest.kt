@@ -111,4 +111,53 @@ class WebDAVClientTest {
             server.shutdown()
         }
     }
+
+    @Test
+    fun getBackupListUsesDirectPropfindAndCreatesDirOn404() {
+        val server = MockWebServer()
+        server.enqueue(MockResponse().setResponseCode(404))
+        server.enqueue(MockResponse().setResponseCode(201))
+        server.start()
+        try {
+            val baseUrl = server.url("/dav").toString()
+            val files = WebDAVClient.getBackupList(baseUrl, "u", "p")
+            assertEquals(0, files.size)
+            val first = server.takeRequest(2, TimeUnit.SECONDS)!!
+            val second = server.takeRequest(2, TimeUnit.SECONDS)!!
+            assertEquals("PROPFIND", first.method)
+            assertEquals("1", first.getHeader("Depth"))
+            assertEquals(0L, first.bodySize)
+            assertEquals("MKCOL", second.method)
+        } finally {
+            server.shutdown()
+        }
+    }
+
+    @Test
+    fun getBackupListFallsBackToXmlBodyAndRetriesTransientError() {
+        val server = MockWebServer()
+        val xml = """
+            <?xml version="1.0" encoding="utf-8"?>
+            <D:multistatus xmlns:D="DAV:">
+              <D:response>
+                <D:href>/dav/credit-card-backup/2026-12-09T12-00-00Z---(1)%5BSyncV4%5D%5BMac%5D%5B%E8%87%AA%5D.json</D:href>
+                <D:propstat><D:prop><D:getcontentlength>512</D:getcontentlength></D:prop></D:propstat>
+              </D:response>
+            </D:multistatus>
+        """.trimIndent()
+        server.enqueue(MockResponse().setResponseCode(400))
+        server.enqueue(MockResponse().setResponseCode(207).setBody(xml))
+        server.start()
+        try {
+            val baseUrl = server.url("/dav").toString()
+            val files = WebDAVClient.getBackupList(baseUrl, "u", "p")
+            assertEquals(1, files.size)
+            val first = server.takeRequest(2, TimeUnit.SECONDS)!!
+            val second = server.takeRequest(2, TimeUnit.SECONDS)!!
+            assertEquals(0L, first.bodySize)
+            assertTrue(second.bodySize > 0L)
+        } finally {
+            server.shutdown()
+        }
+    }
 }
