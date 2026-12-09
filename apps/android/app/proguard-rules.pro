@@ -24,4 +24,13 @@
 -keep class com.example.creditcard.CardForm { *; }
 -keep class com.example.creditcard.CardForm$** { *; }
 
+# WorkManager 2.10.0 pulls room-runtime 2.6.1 whose consumer rule omits <init>(),
+# causing AGP 9 R8 full mode to strip WorkDatabase_Impl.<init>() at app startup.
+-keep class * extends androidx.room.RoomDatabase {
+    <init>();
+}
+-keep public class * extends androidx.work.ListenableWorker {
+    public <init>(android.content.Context, androidx.work.WorkerParameters);
+}
+
 -keepattributes Signature,InnerClasses,EnclosingMethod,*Annotation*

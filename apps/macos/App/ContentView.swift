@@ -448,7 +448,15 @@ struct ContentView: View {
             : []
 
         let annualFeeReminders = preferences.annual
-            ? cards.filter { DateCalculator.annualFeeDetection(for: $0) != nil }
+            ? cards.compactMap { card -> (card: SharedCard, detection: DateCalculator.AnnualFeeDetectionResult)? in
+                guard let detection = DateCalculator.annualFeeDetection(for: card) else { return nil }
+                return (card, detection)
+            }.sorted { lhs, rhs in
+                let lhsDays = DateCalculator.annualFeeRemainingDays(lhs.card.nextAnnualFeeCollectionTime) ?? Int.max
+                let rhsDays = DateCalculator.annualFeeRemainingDays(rhs.card.nextAnnualFeeCollectionTime) ?? Int.max
+                if lhsDays != rhsDays { return lhsDays < rhsDays }
+                return lhs.card.bank < rhs.card.bank
+            }
             : []
 
         let expiryReminders = preferences.expiry
@@ -566,7 +574,7 @@ fileprivate enum AppAlertType: Identifiable, Equatable {
     
     case unifiedReminders(
         billingReminders: [(card: SharedCard, reminder: DateCalculator.BillingCycleReminderResult)],
-        annualFeeReminders: [SharedCard],
+        annualFeeReminders: [(card: SharedCard, detection: DateCalculator.AnnualFeeDetectionResult)],
         expiryReminders: [(card: SharedCard, status: DateCalculator.CardExpiryStatus)]
     )
     case deleteCard(card: SharedCard)
@@ -583,6 +591,15 @@ fileprivate struct CustomAlertOverlay: View {
     let onDisableStartupReminder: (AppAlertType) -> Void
     @Environment(\.walletPalette) private var palette
     @State private var dontShowAgain = false
+
+    private struct PopupReminderRow: Identifiable {
+        let id: String
+        let card: SharedCard
+        let detail: String
+        let tag: String
+        let tagColor: Color
+        let secondaryTag: String?
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
@@ -602,18 +619,18 @@ fileprivate struct CustomAlertOverlay: View {
             case .unifiedReminders(let billing, let annual, let expiry):
                 Text("根据已填写的信息，以下事项需要关注。")
                     .font(.subheadline).foregroundStyle(.secondary)
-                VStack(spacing: 13) {
-                    if !billing.isEmpty {
-                        summary("账单与还款", icon: "doc.text", count: billing.count)
+                ViewThatFits(in: .vertical) {
+                    reminderSections(billing: billing, annual: annual, expiry: expiry)
+                        .fixedSize(horizontal: false, vertical: true)
+                    ScrollView {
+                        reminderSections(billing: billing, annual: annual, expiry: expiry)
+                            .padding(.trailing, 4)
+                            .walletTracklessScroll()
                     }
-                    if !annual.isEmpty {
-                        summary("年费", icon: "calendar.badge.exclamationmark", count: annual.count)
-                    }
-                    if !expiry.isEmpty {
-                        summary("有效期", icon: "creditcard", count: expiry.count)
-                    }
+                    .scrollContentBackground(.hidden)
+                    .frame(height: 340)
                 }
-                .modifier(WalletSurface())
+                .frame(maxHeight: 340)
             }
             HStack(spacing: 12) {
                 if !isDeletion {
@@ -639,7 +656,7 @@ fileprivate struct CustomAlertOverlay: View {
         }
         .onChange(of: activeAlert.id) { _, _ in dontShowAgain = false }
         .padding(25)
-        .frame(width: 440)
+        .frame(width: isDeletion ? 440 : 520)
         .modifier(WalletGlass())
         .clipShape(RoundedRectangle(cornerRadius: 18))
         .overlay(RoundedRectangle(cornerRadius: 18).stroke(palette.edge, lineWidth: 1))
@@ -647,9 +664,166 @@ fileprivate struct CustomAlertOverlay: View {
     }
 
     private var isDeletion: Bool { if case .deleteCard = activeAlert { return true }; return false }
-    private func summary(_ title: LocalizedStringKey, icon: String, count: Int) -> some View {
-        HStack { Label(title, systemImage: icon); Spacer(); Text("\(count) 项").foregroundStyle(palette.accent).monospacedDigit() }
-            .font(.system(size: 13))
+
+    @ViewBuilder
+    private func reminderSections(
+        billing: [(card: SharedCard, reminder: DateCalculator.BillingCycleReminderResult)],
+        annual: [(card: SharedCard, detection: DateCalculator.AnnualFeeDetectionResult)],
+        expiry: [(card: SharedCard, status: DateCalculator.CardExpiryStatus)]
+    ) -> some View {
+        let repaymentItems = billing.filter { $0.reminder.kind == .repayment }.map { item in
+            PopupReminderRow(
+                id: "repayment-\(item.card.id)",
+                card: item.card,
+                detail: String(localized: "还款日 \(item.reminder.date.formatted(date: .numeric, time: .omitted))，请核对本期账单。"),
+                tag: item.reminder.days == 0 ? String(localized: "今天") : String(localized: "还有 \(item.reminder.days) 天"),
+                tagColor: item.reminder.days == 0 ? .red : palette.accent,
+                secondaryTag: nil
+            )
+        }
+        let billItems = billing.filter { $0.reminder.kind == .bill }.map { item in
+            PopupReminderRow(
+                id: "bill-\(item.card.id)",
+                card: item.card,
+                detail: String(localized: "账单日 \(item.reminder.date.formatted(date: .numeric, time: .omitted))，请留意出账。"),
+                tag: item.reminder.days == 0 ? String(localized: "今天") : String(localized: "还有 \(item.reminder.days) 天"),
+                tagColor: palette.accent,
+                secondaryTag: nil
+            )
+        }
+        let annualItems = annual.map { item -> PopupReminderRow in
+            let tag: String
+            let color: Color
+            switch item.detection.kind {
+            case .overdue:
+                tag = item.detection.days == 0 ? String(localized: "今天") : String(localized: "已超过 \(item.detection.days) 天")
+                color = .red
+            case .unqualified, .warning:
+                tag = String(localized: "还有 \(item.detection.days) 天")
+                color = palette.warning
+            }
+            return PopupReminderRow(
+                id: "annual-\(item.card.id)",
+                card: item.card,
+                detail: String(localized: "年费日期 \(WalletFormat.date(item.card.nextAnnualFeeCollectionTime)) · \(WalletFormat.amount(item.card.annualFee, currency: item.card.type))"),
+                tag: tag,
+                tagColor: color,
+                secondaryTag: item.detection.kind == .unqualified ? String(localized: "未达标") : nil
+            )
+        }
+        let expiryItems = expiry.map { item in
+            PopupReminderRow(
+                id: "expiry-\(item.card.id)",
+                card: item.card,
+                detail: String(localized: "有效期 \(item.card.valid ?? "—")，请留意银行换卡安排。"),
+                tag: item.status == .expired ? String(localized: "已到期") : String(localized: "即将到期"),
+                tagColor: item.status == .expired ? .red : palette.warning,
+                secondaryTag: nil
+            )
+        }
+
+        VStack(alignment: .leading, spacing: 12) {
+            if !repaymentItems.isEmpty {
+                reminderSection(title: "还款日提醒", icon: "calendar.badge.clock", accent: palette.accent, rows: repaymentItems)
+            }
+            if !billItems.isEmpty {
+                reminderSection(title: "账单日提醒", icon: "doc.text", accent: palette.accent, rows: billItems)
+            }
+            if !annualItems.isEmpty {
+                reminderSection(title: "年费管理", icon: "calendar.badge.exclamationmark", accent: palette.warning, rows: annualItems)
+            }
+            if !expiryItems.isEmpty {
+                reminderSection(title: "卡片有效期", icon: "creditcard.trianglebadge.exclamationmark", accent: palette.warning, rows: expiryItems)
+            }
+        }
+    }
+
+    private func reminderSection(
+        title: LocalizedStringKey,
+        icon: String,
+        accent: Color,
+        rows: [PopupReminderRow]
+    ) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 7) {
+                Image(systemName: icon)
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(accent)
+                    .accessibilityHidden(true)
+                Text(title)
+                    .font(.system(size: 13, weight: .semibold))
+                Spacer()
+                Text("\(rows.count) 项")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                    .monospacedDigit()
+                    .padding(.horizontal, 7)
+                    .padding(.vertical, 2)
+                    .background(palette.selection, in: Capsule())
+            }
+            VStack(spacing: 8) {
+                ForEach(rows) { row in
+                    reminderCardRow(row)
+                }
+            }
+        }
+        .modifier(WalletSurface(padding: 14))
+    }
+
+    private func reminderCardRow(_ row: PopupReminderRow) -> some View {
+        let tail = String(row.card.cardNumber.suffix(4))
+        let alias = row.card.alias?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        return HStack(spacing: 10) {
+            WalletBankLogo(bank: row.card.bank, country: row.card.country, width: 26, height: 26)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 3) {
+                HStack(spacing: 6) {
+                    Group {
+                        if tail.isEmpty {
+                            Text(row.card.bank)
+                        } else {
+                            Text("\(row.card.bank) · 尾号 \(tail)")
+                        }
+                    }
+                    .font(.system(size: 12.5, weight: .semibold))
+                    .lineLimit(1)
+                    .layoutPriority(1)
+                    if !alias.isEmpty {
+                        Text(alias)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                    }
+                }
+                Text(row.detail)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
+            Spacer(minLength: 8)
+            HStack(spacing: 5) {
+                if let secondaryTag = row.secondaryTag {
+                    Text(secondaryTag)
+                        .font(.system(size: 10.5, weight: .medium))
+                        .foregroundStyle(Color.red)
+                        .padding(.horizontal, 7)
+                        .padding(.vertical, 2.5)
+                        .background(Color.red.opacity(0.11), in: Capsule())
+                        .fixedSize()
+                }
+                Text(row.tag)
+                    .font(.system(size: 10.5, weight: .medium))
+                    .foregroundStyle(row.tagColor)
+                    .padding(.horizontal, 7)
+                    .padding(.vertical, 2.5)
+                    .background(row.tagColor.opacity(0.11), in: Capsule())
+                    .fixedSize()
+            }
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 8)
+        .background(palette.background.opacity(0.45), in: RoundedRectangle(cornerRadius: 9))
+        .overlay(RoundedRectangle(cornerRadius: 9).stroke(palette.line, lineWidth: 1))
     }
 }
 
