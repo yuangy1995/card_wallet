@@ -46,6 +46,36 @@ enum WalletSyncState: Equatable {
         }
     }
 
+    static func failureDetail(for message: String) -> String {
+        if message.contains("未能读取或解密") {
+            return String(localized: "未能完成云端读取，可能是网络超时或同步密钥不一致，请检查后重试。本机卡片仍保留。")
+        }
+        if message.contains("密钥") || message.contains("解密") {
+            return String(localized: "无法读取云端卡片，请确认各设备使用相同的同步密钥。")
+        }
+        if message.contains("超时") {
+            return String(localized: "云端文件下载超时，请检查网络或代理设置后重试。本机卡片仍保留。")
+        }
+        if message.contains("格式异常") || message.contains("已损坏") {
+            return String(localized: "云端同步文件格式异常，暂未改动本机卡片。")
+        }
+        return String(localized: "请检查网络、云盘地址和读写权限后重试。本机卡片仍保留。")
+    }
+
+    static func attentionDetail(message: String, latestError: String?) -> String {
+        let candidate = message.trimmingCharacters(in: .whitespacesAndNewlines)
+        if candidate.contains("还没有新版") {
+            return String(localized: "请检查云盘连接和同步密钥。本机卡片仍保留。")
+        }
+        if !candidate.isEmpty && (candidate.contains("密钥") || candidate.contains("解密") || candidate.contains("超时") || candidate.contains("下载失败") || candidate.contains("认证失败") || candidate.contains("格式异常") || candidate.contains("读取失败") || candidate.contains("写入失败")) {
+            return failureDetail(for: candidate)
+        }
+        if let latestError, !latestError.isEmpty {
+            return failureDetail(for: latestError)
+        }
+        return String(localized: "请检查云盘连接和同步密钥。本机卡片仍保留。")
+    }
+
     static func safeValue(label: String, value: String) -> String {
         if label.contains("安全码") || label.uppercased().contains("CVV") { return value.isEmpty ? String(localized: "未填写") : "•••" }
         if label.contains("卡号") { return value.isEmpty ? String(localized: "未填写") : "•••• " + String(value.suffix(4)) }

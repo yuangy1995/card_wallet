@@ -3844,6 +3844,36 @@
         }
       }
     },
+    "云端文件下载超时，请检查网络或代理设置后重试。本机卡片仍保留。": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "雲端檔案下載逾時，請檢查網絡或代理設定後重試。本機卡片仍保留。"
+          }
+        }
+      }
+    },
+    "云端同步文件格式异常，暂未改动本机卡片。": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "雲端同步檔案格式異常，暫未改動本機卡片。"
+          }
+        }
+      }
+    },
+    "未能完成云端读取，可能是网络超时或同步密钥不一致，请检查后重试。本机卡片仍保留。": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未能完成雲端讀取，可能是網絡逾時或同步密鑰不一致，請檢查後重試。本機卡片仍保留。"
+          }
+        }
+      }
+    },
     "请确认这 %lld 张卡片已满足银行的年费减免条件。确认后，年费日期会顺延一年。": {
       "localizations": {
         "zh-Hant": {

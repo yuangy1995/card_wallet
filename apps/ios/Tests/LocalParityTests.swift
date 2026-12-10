@@ -203,6 +203,34 @@ final class LocalParityTests: XCTestCase {
         XCTAssertTrue(ledger.pendingWebDAVUpload)
     }
 
+    func testSyncSnapshotSelectionAndErrorClassification() {
+        let files = [
+            WebDAVBackupFile(filename: "2026-12-10T02-00-00-000Z---(114)[SyncV4][Mac][自].json", size: 15_000_000, lastModified: ""),
+            WebDAVBackupFile(filename: "2026-12-10T01-55-00-000Z---(114)[SyncV4][Android][自].json", size: 15_000_000, lastModified: ""),
+            WebDAVBackupFile(filename: "2026-12-10T01-50-00-000Z---(114)[SyncV4][Mac][自].json", size: 15_000_000, lastModified: ""),
+            WebDAVBackupFile(filename: "2026-12-09T10-00-00-000Z---(114)[SyncV4][Web][自].json", size: 15_000_000, lastModified: "")
+        ]
+        let selected = SyncCoordinator.selectSnapshotsToRead(
+            recentAutomaticFiles: files,
+            hasLocalRecords: true,
+            lastSnapshotFilename: "2026-12-01T09-46-00-000Z---(114)[SyncV4][Mac][自].json",
+            processedFilenames: []
+        )
+        XCTAssertEqual(selected.map(\.filename), [files[0].filename, files[1].filename])
+
+        let timeoutMessage = SyncCoordinator.errorMessage(for: [.download(WebDAVError.networkError(URLError(.timedOut)))])
+        XCTAssertFalse(timeoutMessage.contains("密钥"))
+        XCTAssertFalse(timeoutMessage.contains("解密"))
+        XCTAssertTrue(timeoutMessage.contains("超时"))
+
+        let decryptMessage = SyncCoordinator.errorMessage(for: [.decrypt])
+        XCTAssertTrue(decryptMessage.contains("同步密钥"))
+
+        XCTAssertTrue(WebDAVClient.isRetryableError(WebDAVError.networkError(URLError(.timedOut))))
+        XCTAssertFalse(WebDAVClient.isRetryableError(WebDAVError.unauthorized))
+        XCTAssertFalse(WebDAVClient.isRetryableError(WebDAVError.networkError(URLError(.cancelled))))
+    }
+
     func testLossyCardImagesAndEmptyCountryBankDecoding() throws {
         let json = """
         {

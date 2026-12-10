@@ -721,21 +721,25 @@ public final class SyncCoordinator: ObservableObject {
                     return $0.filename > $1.filename
                 }
             let recentAutomaticFiles = Array(automaticFiles.prefix(Self.maxSnapshotsToMerge))
-            let processedSet = Set(ledger.processedWebDAVSnapshotFilenames)
-            let filesToRead: [WebDAVBackupFile]
-            if ledger.records.isEmpty {
-                // 空库恢复读取最近 5 份快照，确保并发写入全部收敛。
-                filesToRead = recentAutomaticFiles
-            } else {
-                let unread = recentAutomaticFiles.filter { !processedSet.contains($0.filename) }
-                if !unread.isEmpty {
-                    filesToRead = unread
-                } else if forceUpload && !ledger.pendingWebDAVUpload, let newest = recentAutomaticFiles.first {
-                    filesToRead = [newest]
-                } else {
-                    filesToRead = []
-                }
+            var processedSet = Set(ledger.processedWebDAVSnapshotFilenames)
+            if let last = ledger.lastWebDAVSnapshotFilename, !last.isEmpty {
+                processedSet.insert(last)
             }
+            let unread = Self.selectSnapshotsToRead(
+                recentAutomaticFiles: recentAutomaticFiles,
+                hasLocalRecords: !ledger.records.isEmpty,
+                lastSnapshotFilename: ledger.lastWebDAVSnapshotFilename,
+                processedFilenames: processedSet
+            )
+            let filesToRead: [WebDAVBackupFile]
+            if !unread.isEmpty {
+                filesToRead = unread
+            } else if forceUpload && !ledger.pendingWebDAVUpload, let newest = recentAutomaticFiles.first {
+                filesToRead = [newest]
+            } else {
+                filesToRead = []
+            }
+            let coveredFilenames = recentAutomaticFiles.map(\.filename)
             let isFreshSingleSnapshotRestore = ledger.records.isEmpty &&
                 !ledger.pendingWebDAVUpload &&
                 !forceUpload &&
@@ -790,7 +794,7 @@ public final class SyncCoordinator: ObservableObject {
                     totalBytes: totalBytes,
                     downloadedBytes: progressBox.value
                 )
-                snapshots = await Self.downloadSnapshots(
+                let downloadOutcome = await Self.downloadSnapshots(
                     files: filesToRead,
                     syncPassword: syncPassword,
                     allowsCellularAccess: allowsCellularAccess
@@ -811,8 +815,9 @@ public final class SyncCoordinator: ObservableObject {
                     }
                 }
                 try ensureSyncNotCancelled()
+                snapshots = downloadOutcome.snapshots
                 if snapshots.count != filesToRead.count {
-                    throw WebDAVError.httpError(statusCode: 0, message: "部分同步文件未能读取或解密；已保留本机数据和云端备份")
+                    throw SnapshotSyncError(message: Self.errorMessage(for: downloadOutcome.failures))
                 }
             }
 
@@ -849,7 +854,7 @@ public final class SyncCoordinator: ObservableObject {
                 uploadedFile = try await uploadConsolidatedSnapshot(
                     records: mergeResult.mergedRecords,
                     downloadedSnapshots: snapshots,
-                    downloadedFilenames: downloadedFiles,
+                    downloadedFilenames: coveredFilenames,
                     syncPassword: syncPassword,
                     allowsCellularAccess: allowsCellularAccess
                 )
@@ -867,7 +872,7 @@ public final class SyncCoordinator: ObservableObject {
                 updateProgress("同步完成", step: 6, total: 6, detail: message)
                 finishSync(status: .success, markSuccess: true)
                 if let uploadedFile {
-                    let knownProcessed = Set(ledger.processedWebDAVSnapshotFilenames).union(downloadedFiles)
+                    let knownProcessed = Set(ledger.processedWebDAVSnapshotFilenames).union(coveredFilenames)
                     pruneAutomaticSnapshots(
                         from: automaticFiles.filter { knownProcessed.contains($0.filename) },
                         excluding: uploadedFile
@@ -876,7 +881,7 @@ public final class SyncCoordinator: ObservableObject {
             } else {
                 try await recordProcessedSnapshots(
                     snapshots,
-                    downloadedFilenames: downloadedFiles,
+                    downloadedFilenames: coveredFilenames,
                     newestFilename: automaticFiles.first?.filename,
                     snapshotRevision: snapshotRevision,
                     allowUpdatingLastFilename: true
@@ -1192,43 +1197,156 @@ public final class SyncCoordinator: ObservableObject {
         return newestFilename == ledger.lastWebDAVSnapshotFilename
     }
 
+    private nonisolated static let concurrentSnapshotWindowSeconds: TimeInterval = 15 * 60
+    private nonisolated static let maxConcurrentDownloads = 2
+
+    enum SnapshotReadFailure: Error, Sendable {
+        case download(Error)
+        case decrypt
+        case format
+    }
+
+    private struct SnapshotSyncError: LocalizedError, Sendable {
+        let message: String
+        var errorDescription: String? { message }
+    }
+
+    /// 每份 SyncV4 都是全量快照；无论空库恢复还是增量同步，均仅读取最新未读快照
+    /// 以及 15 分钟并发窗口内来自不同端的未读快照，避免重复下载历史大快照。
+    internal nonisolated static func selectSnapshotsToRead(
+        recentAutomaticFiles: [WebDAVBackupFile],
+        hasLocalRecords: Bool,
+        lastSnapshotFilename: String?,
+        processedFilenames: Set<String>
+    ) -> [WebDAVBackupFile] {
+        guard !recentAutomaticFiles.isEmpty else { return [] }
+        let lastDate = lastSnapshotFilename.flatMap { snapshotDate(fromFilename: $0) }
+        let unread: [WebDAVBackupFile]
+        if !hasLocalRecords {
+            unread = recentAutomaticFiles
+        } else {
+            unread = recentAutomaticFiles.filter { file in
+                if processedFilenames.contains(file.filename) { return false }
+                if let lastDate,
+                   let fileDate = snapshotTimestamp(for: file),
+                   fileDate < lastDate {
+                    return false
+                }
+                return true
+            }
+        }
+        guard unread.count > 1, let newest = unread.first else {
+            return unread
+        }
+        let newestDate = snapshotTimestamp(for: newest)
+        var coveredSources = Set<String>()
+        if let newestSource = snapshotSourceTag(fromFilename: newest.filename) {
+            coveredSources.insert(newestSource)
+        }
+        var selected: [WebDAVBackupFile] = [newest]
+        for file in unread.dropFirst() {
+            if let newestDate, let fileDate = snapshotTimestamp(for: file),
+               newestDate.timeIntervalSince(fileDate) > concurrentSnapshotWindowSeconds {
+                continue
+            }
+            if let source = snapshotSourceTag(fromFilename: file.filename) {
+                guard coveredSources.insert(source).inserted else { continue }
+            }
+            selected.append(file)
+        }
+        return selected
+    }
+
+    private nonisolated static func snapshotTimestamp(for file: WebDAVBackupFile) -> Date? {
+        snapshotDate(fromFilename: file.filename) ?? file.lastModifiedDate
+    }
+
+    private nonisolated static func snapshotSourceTag(fromFilename filename: String) -> String? {
+        guard let markerRange = filename.range(of: "[SyncV4][") else { return nil }
+        let suffix = filename[markerRange.upperBound...]
+        guard let closing = suffix.firstIndex(of: "]") else { return nil }
+        let tag = String(suffix[..<closing]).trimmingCharacters(in: .whitespacesAndNewlines)
+        return tag.isEmpty ? nil : tag
+    }
+
+    internal nonisolated static func errorMessage(for failures: [SnapshotReadFailure]) -> String {
+        if failures.contains(where: {
+            if case .decrypt = $0 { return true }
+            return false
+        }) {
+            return "无法解密云端同步文件，请确认各设备使用相同的同步密钥；已保留本机数据和云端备份"
+        }
+        let downloadErrors: [Error] = failures.compactMap {
+            if case .download(let error) = $0 { return error }
+            return nil
+        }
+        if !downloadErrors.isEmpty {
+            if downloadErrors.contains(where: {
+                if case WebDAVError.unauthorized = $0 { return true }
+                return false
+            }) {
+                return "WebDAV 认证失败，请检查云盘用户名和密码；已保留本机数据和云端备份"
+            }
+            if downloadErrors.contains(where: { WebDAVClient.isTimeoutError($0) }) {
+                return "云端同步文件下载超时，请检查网络或代理设置后重试；已保留本机数据和云端备份"
+            }
+            return "云端同步文件下载失败，请检查网络或云盘连接后重试；已保留本机数据和云端备份"
+        }
+        return "部分云端同步文件格式异常或已损坏；已保留本机数据和云端备份"
+    }
+
     private nonisolated static func downloadSnapshots(
         files: [WebDAVBackupFile],
         syncPassword: String,
         allowsCellularAccess: Bool,
         onProgress: @escaping @Sendable (Int64) -> Void
-    ) async -> [WebDAVSyncSnapshotV4] {
-        await withTaskGroup(of: WebDAVSyncSnapshotV4?.self, returning: [WebDAVSyncSnapshotV4].self) { group in
-            for file in files {
+    ) async -> (snapshots: [WebDAVSyncSnapshotV4], failures: [SnapshotReadFailure]) {
+        await withTaskGroup(of: Result<WebDAVSyncSnapshotV4, SnapshotReadFailure>.self) { group in
+            var nextIndex = 0
+            let initialCount = min(Self.maxConcurrentDownloads, files.count)
+
+            func enqueueNext() {
+                guard nextIndex < files.count else { return }
+                let file = files[nextIndex]
+                nextIndex += 1
                 group.addTask(priority: .utility) {
                     let downloadedForThisFile = ProgressBox(value: 0)
                     let fileProgress: @Sendable (Int64) -> Void = { delta in
                         downloadedForThisFile.value += delta
                         onProgress(delta)
                     }
-                    let snapshot = await downloadSnapshot(
+                    let result = await downloadSnapshot(
                         file: file,
                         syncPassword: syncPassword,
                         allowsCellularAccess: allowsCellularAccess,
                         onProgress: fileProgress
                     )
-                    if snapshot != nil {
+                    if case .success = result {
                         let remaining = file.size - downloadedForThisFile.value
                         if remaining > 0 {
                             onProgress(remaining)
                         }
                     }
-                    return snapshot
+                    return result
                 }
             }
 
-            var snapshots: [WebDAVSyncSnapshotV4] = []
-            for await snapshot in group {
-                if let snapshot {
-                    snapshots.append(snapshot)
-                }
+            for _ in 0..<initialCount {
+                enqueueNext()
             }
-            return snapshots
+
+            var snapshots: [WebDAVSyncSnapshotV4] = []
+            var failures: [SnapshotReadFailure] = []
+            for await result in group {
+                switch result {
+                case .success(let snapshot):
+                    snapshots.append(snapshot)
+                case .failure(let failure):
+                    failures.append(failure)
+                }
+                enqueueNext()
+            }
+            return (snapshots, failures)
         }
     }
 
@@ -1237,9 +1355,10 @@ public final class SyncCoordinator: ObservableObject {
         syncPassword: String,
         allowsCellularAccess: Bool,
         onProgress: (@Sendable (Int64) -> Void)? = nil
-    ) async -> WebDAVSyncSnapshotV4? {
+    ) async -> Result<WebDAVSyncSnapshotV4, SnapshotReadFailure> {
+        let cipherText: String
         do {
-            let cipherText = try await withCheckedThrowingContinuation { continuation in
+            cipherText = try await withCheckedThrowingContinuation { continuation in
                 WebDAVClient.shared.downloadBackup(
                     filename: file.filename,
                     allowsCellularAccess: allowsCellularAccess,
@@ -1248,12 +1367,16 @@ public final class SyncCoordinator: ObservableObject {
                     continuation.resume(with: result)
                 }
             }
+        } catch {
+            return .failure(.download(error))
+        }
+        do {
             try WalletSession.current?.check()
             try Task.checkCancellation()
-            return try await Self.decodeSnapshot(cipherText: cipherText, syncPassword: syncPassword)
         } catch {
-            return nil
+            return .failure(.download(error))
         }
+        return await Self.decodeSnapshot(cipherText: cipherText, syncPassword: syncPassword)
     }
 
     private func uploadConsolidatedSnapshot(
@@ -1343,18 +1466,36 @@ public final class SyncCoordinator: ObservableObject {
         if ledger.pendingWebDAVUpload { queuedForceUpload = true }
     }
 
-    private nonisolated static func decodeSnapshot(cipherText: String, syncPassword: String) async throws -> WebDAVSyncSnapshotV4? {
+    private nonisolated static func decodeSnapshot(
+        cipherText: String,
+        syncPassword: String
+    ) async -> Result<WebDAVSyncSnapshotV4, SnapshotReadFailure> {
         let token = WalletSession.current
-        return try await Task.detached(priority: .utility) {
-            try token?.check()
-            let json = try CryptoManager.decryptSyncEnvelopeV4(envelopeText: cipherText, password: syncPassword)
+        return await Task.detached(priority: .utility) {
+            do {
+                try token?.check()
+            } catch {
+                return .failure(.download(error))
+            }
+            let json: String
+            do {
+                json = try CryptoManager.decryptSyncEnvelopeV4(envelopeText: cipherText, password: syncPassword)
+            } catch CryptoError.invalidSyncEnvelope, is DecodingError {
+                return .failure(.format)
+            } catch {
+                return .failure(.decrypt)
+            }
             guard let data = json.data(using: .utf8),
                   let snapshot = try? JSONDecoder().decode(WebDAVSyncSnapshotV4.self, from: data),
                   snapshot.schemaVersion == WebDAVSyncSnapshotV4.schemaVersion else {
-                return nil
+                return .failure(.format)
             }
-            try token?.check()
-            return snapshot
+            do {
+                try token?.check()
+            } catch {
+                return .failure(.download(error))
+            }
+            return .success(snapshot)
         }.value
     }
 

@@ -1,17 +1,36 @@
 import Foundation
 
-private final class ProgressBox: @unchecked Sendable {
-    var value: Int64 = 0
-    init(value: Int64 = 0) {
-        self.value = value
+private final class TransferSessionDelegate: NSObject, URLSessionDownloadDelegate, URLSessionTaskDelegate, @unchecked Sendable {
+    private struct DownloadHandlers {
+        let onProgress: (@Sendable (Int64) -> Void)?
+        let onComplete: @Sendable (Result<(Data, URLResponse?), Error>) -> Void
+        var lastBytesWritten: Int64 = 0
     }
-}
 
-private final class UploadProgressDelegate: NSObject, URLSessionTaskDelegate, @unchecked Sendable {
-    private let onProgress: @Sendable (Int64) -> Void
+    private let lock = NSLock()
+    private var downloadHandlers: [Int: DownloadHandlers] = [:]
+    private var uploadProgressHandlers: [Int: @Sendable (Int64) -> Void] = [:]
 
-    init(onProgress: @escaping @Sendable (Int64) -> Void) {
-        self.onProgress = onProgress
+    func registerDownload(
+        taskID: Int,
+        onProgress: (@Sendable (Int64) -> Void)?,
+        onComplete: @escaping @Sendable (Result<(Data, URLResponse?), Error>) -> Void
+    ) {
+        lock.lock()
+        downloadHandlers[taskID] = DownloadHandlers(onProgress: onProgress, onComplete: onComplete)
+        lock.unlock()
+    }
+
+    func registerUploadProgress(taskID: Int, onProgress: @escaping @Sendable (Int64) -> Void) {
+        lock.lock()
+        uploadProgressHandlers[taskID] = onProgress
+        lock.unlock()
+    }
+
+    func unregisterUploadProgress(taskID: Int) {
+        lock.lock()
+        uploadProgressHandlers.removeValue(forKey: taskID)
+        lock.unlock()
     }
 
     func urlSession(
@@ -21,21 +40,10 @@ private final class UploadProgressDelegate: NSObject, URLSessionTaskDelegate, @u
         totalBytesSent: Int64,
         totalBytesExpectedToSend: Int64
     ) {
-        onProgress(totalBytesSent)
-    }
-}
-
-private final class DownloadProgressDelegate: NSObject, URLSessionDownloadDelegate, @unchecked Sendable {
-    private let onProgress: @Sendable (Int64) -> Void
-    private let onFinish: @Sendable (URL?, URLResponse?, Error?, URLSession) -> Void
-    private let lastBytesWritten = ProgressBox(value: 0)
-
-    init(
-        onProgress: @escaping @Sendable (Int64) -> Void,
-        onFinish: @escaping @Sendable (URL?, URLResponse?, Error?, URLSession) -> Void
-    ) {
-        self.onProgress = onProgress
-        self.onFinish = onFinish
+        lock.lock()
+        let handler = uploadProgressHandlers[task.taskIdentifier]
+        lock.unlock()
+        handler?(totalBytesSent)
     }
 
     func urlSession(
@@ -45,10 +53,18 @@ private final class DownloadProgressDelegate: NSObject, URLSessionDownloadDelega
         totalBytesWritten: Int64,
         totalBytesExpectedToWrite: Int64
     ) {
-        let delta = totalBytesWritten - lastBytesWritten.value
-        lastBytesWritten.value = totalBytesWritten
+        lock.lock()
+        guard var entry = downloadHandlers[downloadTask.taskIdentifier] else {
+            lock.unlock()
+            return
+        }
+        let delta = totalBytesWritten - entry.lastBytesWritten
+        entry.lastBytesWritten = totalBytesWritten
+        downloadHandlers[downloadTask.taskIdentifier] = entry
+        let onProgress = entry.onProgress
+        lock.unlock()
         if delta > 0 {
-            onProgress(delta)
+            onProgress?(delta)
         }
     }
 
@@ -57,7 +73,16 @@ private final class DownloadProgressDelegate: NSObject, URLSessionDownloadDelega
         downloadTask: URLSessionDownloadTask,
         didFinishDownloadingTo location: URL
     ) {
-        onFinish(location, downloadTask.response, nil, session)
+        lock.lock()
+        let entry = downloadHandlers.removeValue(forKey: downloadTask.taskIdentifier)
+        lock.unlock()
+        guard let entry else { return }
+        do {
+            let data = try Data(contentsOf: location)
+            entry.onComplete(.success((data, downloadTask.response)))
+        } catch {
+            entry.onComplete(.failure(error))
+        }
     }
 
     func urlSession(
@@ -65,9 +90,42 @@ private final class DownloadProgressDelegate: NSObject, URLSessionDownloadDelega
         task: URLSessionTask,
         didCompleteWithError error: Error?
     ) {
-        if let error = error {
-            onFinish(nil, task.response, error, session)
+        lock.lock()
+        uploadProgressHandlers.removeValue(forKey: task.taskIdentifier)
+        let entry = downloadHandlers.removeValue(forKey: task.taskIdentifier)
+        lock.unlock()
+        guard let entry else { return }
+        if let error {
+            entry.onComplete(.failure(error))
+        } else {
+            entry.onComplete(.failure(WebDAVError.xmlParsingFailed))
         }
+    }
+}
+
+private final class AtomicPeakBytesBox: @unchecked Sendable {
+    private let lock = NSLock()
+    private var peak: Int64 = 0
+
+    func delta(forAttemptTotal attemptTotal: Int64) -> Int64 {
+        lock.lock()
+        defer { lock.unlock() }
+        guard attemptTotal > peak else { return 0 }
+        let diff = attemptTotal - peak
+        peak = attemptTotal
+        return diff
+    }
+}
+
+private final class AtomicBytesCounter: @unchecked Sendable {
+    private let lock = NSLock()
+    private var total: Int64 = 0
+
+    func add(_ delta: Int64) -> Int64 {
+        lock.lock()
+        defer { lock.unlock() }
+        total += delta
+        return total
     }
 }
 
@@ -113,34 +171,129 @@ public enum WebDAVError: Error, LocalizedError, Sendable {
 public final class WebDAVClient: Sendable {
     public static let shared = WebDAVClient()
     private static let backupDirectoryName = "credit-card-backup"
-    private static let requestTimeout: TimeInterval = 45
-    private static let transferTimeout: TimeInterval = 300
+    /// 单次无新数据到达的读写空闲超时；在弱网或 QUIC 卡死时快速触发重试，同时不限制持续传输的大文件总耗时。
+    private static let requestTimeout: TimeInterval = 40
     private static let transferResourceTimeout: TimeInterval = 3600
+    private static let maxDownloadAttempts = 3
+    private static let maxMetadataAttempts = 3
+    private static let maxUploadAttempts = 2
 
     private let requestRegistry = WebDAVRequestRegistry()
-    private let metadataSession: URLSession = {
-        let configuration = URLSessionConfiguration.ephemeral
-        configuration.requestCachePolicy = .reloadIgnoringLocalCacheData
-        configuration.urlCache = nil
-        configuration.httpShouldSetCookies = false
-        configuration.httpCookieStorage = nil
-        return URLSession(configuration: configuration)
-    }()
+    private let sessionDelegate = TransferSessionDelegate()
+    private let wifiSession: URLSession
+    private let cellularSession: URLSession
+
     public func cancelRequests() { requestRegistry.cancelAll() }
     public func setSuspended(_ value: Bool) { requestRegistry.setSuspended(value) }
-    private init() {}
 
-    private static func transferSessionConfiguration(allowsCellularAccess: Bool) -> URLSessionConfiguration {
+    private init() {
+        self.wifiSession = URLSession(
+            configuration: Self.sharedSessionConfiguration(allowsCellularAccess: false),
+            delegate: sessionDelegate,
+            delegateQueue: nil
+        )
+        self.cellularSession = URLSession(
+            configuration: Self.sharedSessionConfiguration(allowsCellularAccess: true),
+            delegate: sessionDelegate,
+            delegateQueue: nil
+        )
+    }
+
+    private func session(allowsCellularAccess: Bool) -> URLSession {
+        allowsCellularAccess ? cellularSession : wifiSession
+    }
+
+    private static func sharedSessionConfiguration(allowsCellularAccess: Bool) -> URLSessionConfiguration {
         let configuration = URLSessionConfiguration.ephemeral
         configuration.requestCachePolicy = .reloadIgnoringLocalCacheData
         configuration.urlCache = nil
         configuration.httpShouldSetCookies = false
         configuration.httpCookieStorage = nil
-        configuration.timeoutIntervalForRequest = transferTimeout
+        configuration.urlCredentialStorage = nil
+        configuration.timeoutIntervalForRequest = requestTimeout
         configuration.timeoutIntervalForResource = transferResourceTimeout
+        configuration.httpMaximumConnectionsPerHost = 4
         configuration.waitsForConnectivity = true
         configuration.allowsCellularAccess = allowsCellularAccess
         return configuration
+    }
+
+    private static func makeRequest(
+        url: URL,
+        method: String,
+        authHeader: String,
+        allowsCellularAccess: Bool
+    ) -> URLRequest {
+        var request = URLRequest(url: url)
+        request.httpMethod = method
+        request.timeoutInterval = requestTimeout
+        request.allowsCellularAccess = allowsCellularAccess
+        request.assumesHTTP3Capable = false
+        request.setValue(authHeader, forHTTPHeaderField: "Authorization")
+        return request
+    }
+
+    static func isTimeoutError(_ error: Error) -> Bool {
+        if case WebDAVError.networkError(let underlying) = error {
+            return isTimeoutError(underlying)
+        }
+        if case WebDAVError.httpError(let statusCode, _) = error {
+            return statusCode == 408 || statusCode == 504
+        }
+        if let urlError = error as? URLError, urlError.code == .timedOut {
+            return true
+        }
+        let nsError = error as NSError
+        if nsError.domain == NSURLErrorDomain && nsError.code == NSURLErrorTimedOut {
+            return true
+        }
+        if nsError.domain == NSPOSIXErrorDomain && nsError.code == Int(ETIMEDOUT) {
+            return true
+        }
+        if let underlying = nsError.userInfo[NSUnderlyingErrorKey] as? Error {
+            return isTimeoutError(underlying)
+        }
+        return false
+    }
+
+    static func isRetryableError(_ error: Error) -> Bool {
+        if case WebDAVError.networkError(let underlying) = error {
+            return isRetryableError(underlying)
+        }
+        if let webdavError = error as? WebDAVError {
+            switch webdavError {
+            case .httpError(let statusCode, _):
+                return [408, 429, 500, 502, 503, 504].contains(statusCode)
+            case .invalidURL, .notConfigured, .unauthorized, .xmlParsingFailed:
+                return false
+            case .networkError(let underlying):
+                return isRetryableError(underlying)
+            }
+        }
+        if let urlError = error as? URLError {
+            switch urlError.code {
+            case .timedOut, .networkConnectionLost, .cannotConnectToHost, .cannotFindHost, .dnsLookupFailed, .resourceUnavailable:
+                return true
+            default:
+                return false
+            }
+        }
+        let nsError = error as NSError
+        if nsError.domain == NSURLErrorDomain {
+            let retryableCodes: Set<Int> = [
+                NSURLErrorTimedOut,
+                NSURLErrorNetworkConnectionLost,
+                NSURLErrorCannotConnectToHost,
+                NSURLErrorCannotFindHost,
+                NSURLErrorDNSLookupFailed,
+                NSURLErrorResourceUnavailable
+            ]
+            return retryableCodes.contains(nsError.code)
+        }
+        if nsError.domain == NSPOSIXErrorDomain {
+            return [Int(ETIMEDOUT), Int(ECONNRESET), Int(EPIPE)].contains(nsError.code)
+        }
+        return false
     }
 
     private static func validatedBaseURLString(_ rawValue: String) -> String? {
@@ -225,6 +378,7 @@ public final class WebDAVClient: Sendable {
             return
         }
 
+        let generation = requestRegistry.currentGeneration
         ensureBackupDirectory(
             baseURLString: urlStr,
             username: username,
@@ -239,42 +393,68 @@ public final class WebDAVClient: Sendable {
                     completion(.failure(WebDAVError.invalidURL))
                     return
                 }
-                var request = URLRequest(url: url)
-                request.httpMethod = "PROPFIND"
-                request.timeoutInterval = Self.requestTimeout
-                request.allowsCellularAccess = allowsCellularAccess
-                request.setValue("1", forHTTPHeaderField: "Depth")
-                request.setValue(self.authHeader(username: username, password: password), forHTTPHeaderField: "Authorization")
+                var mutableRequest = Self.makeRequest(
+                    url: url,
+                    method: "PROPFIND",
+                    authHeader: self.authHeader(username: username, password: password),
+                    allowsCellularAccess: allowsCellularAccess
+                )
+                mutableRequest.setValue("1", forHTTPHeaderField: "Depth")
+                let request = mutableRequest
 
-                self.requestRegistry.start(self.metadataSession.dataTask(with: request) { data, response, error in
-                    if let error {
-                        completion(.failure(WebDAVError.networkError(error)))
+                let activeSession = self.session(allowsCellularAccess: allowsCellularAccess)
+                @Sendable func performList(attempt: Int) {
+                    guard self.requestRegistry.canContinue(generation: generation) else {
+                        completion(.failure(WebDAVError.networkError(URLError(.cancelled))))
                         return
                     }
-                    guard let httpResponse = response as? HTTPURLResponse else {
-                        completion(.failure(WebDAVError.xmlParsingFailed))
-                        return
-                    }
-                    if httpResponse.statusCode == 401 {
-                        completion(.failure(WebDAVError.unauthorized))
-                        return
-                    }
-                    guard (200..<300).contains(httpResponse.statusCode) || httpResponse.statusCode == 207,
-                          let data else {
-                        completion(.failure(WebDAVError.httpError(statusCode: httpResponse.statusCode, message: "备份列表读取失败")))
-                        return
-                    }
-                    let parser = WebDAVDirectoryParser(data: data)
-                    let files = parser.parse()
-                        .filter { $0.filename.hasSuffix(".json") }
-                        .sorted {
-                            let leftDate = $0.lastModifiedDate ?? .distantPast
-                            let rightDate = $1.lastModifiedDate ?? .distantPast
-                            if leftDate != rightDate { return leftDate > rightDate }
-                            return $0.filename > $1.filename
+                    self.requestRegistry.start(activeSession.dataTask(with: request) { data, response, error in
+                        let outcome: Result<[WebDAVBackupFile], Error>
+                        if let error {
+                            outcome = .failure(WebDAVError.networkError(error))
+                        } else if let httpResponse = response as? HTTPURLResponse {
+                            if httpResponse.statusCode == 401 {
+                                outcome = .failure(WebDAVError.unauthorized)
+                            } else if (200..<300).contains(httpResponse.statusCode) || httpResponse.statusCode == 207,
+                                      let data {
+                                let parser = WebDAVDirectoryParser(data: data)
+                                let files = parser.parse()
+                                    .filter { $0.filename.hasSuffix(".json") }
+                                    .sorted {
+                                        let leftDate = $0.lastModifiedDate ?? .distantPast
+                                        let rightDate = $1.lastModifiedDate ?? .distantPast
+                                        if leftDate != rightDate { return leftDate > rightDate }
+                                        return $0.filename > $1.filename
+                                    }
+                                outcome = .success(files)
+                            } else {
+                                outcome = .failure(WebDAVError.httpError(statusCode: httpResponse.statusCode, message: "备份列表读取失败"))
+                            }
+                        } else {
+                            outcome = .failure(WebDAVError.xmlParsingFailed)
                         }
-                    completion(.success(files))
-                })
+
+                        switch outcome {
+                        case .success(let files):
+                            completion(.success(files))
+                        case .failure(let failureError):
+                            if attempt < Self.maxMetadataAttempts,
+                               Self.isRetryableError(failureError),
+                               self.requestRegistry.canContinue(generation: generation) {
+                                self.requestRegistry.scheduleRetry(
+                                    after: 0.8 * Double(attempt),
+                                    generation: generation,
+                                    execute: { performList(attempt: attempt + 1) },
+                                    onCancelled: { completion(.failure(WebDAVError.networkError(URLError(.cancelled)))) }
+                                )
+                            } else {
+                                completion(.failure(failureError))
+                            }
+                        }
+                    })
+                }
+
+                performList(attempt: 1)
             }
         }
     }
@@ -353,11 +533,13 @@ public final class WebDAVClient: Sendable {
             completion(.failure(WebDAVError.notConfigured))
             return
         }
-        var request = URLRequest(url: url)
-        request.httpMethod = "DELETE"
-        request.timeoutInterval = Self.requestTimeout
-        request.setValue(authHeader(username: username, password: password), forHTTPHeaderField: "Authorization")
-        self.requestRegistry.start(self.metadataSession.dataTask(with: request) { _, response, error in
+        let request = Self.makeRequest(
+            url: url,
+            method: "DELETE",
+            authHeader: authHeader(username: username, password: password),
+            allowsCellularAccess: true
+        )
+        self.requestRegistry.start(self.cellularSession.dataTask(with: request) { _, response, error in
             if let error {
                 completion(.failure(WebDAVError.networkError(error)))
                 return
@@ -384,52 +566,67 @@ public final class WebDAVClient: Sendable {
             completion(.failure(WebDAVError.notConfigured))
             return
         }
-        var request = URLRequest(url: url)
-        request.httpMethod = "PUT"
-        request.timeoutInterval = Self.transferTimeout
-        request.allowsCellularAccess = allowsCellularAccess
-        request.setValue(authHeader(username: username, password: password), forHTTPHeaderField: "Authorization")
+        let generation = requestRegistry.currentGeneration
+        let request = Self.makeRequest(
+            url: url,
+            method: "PUT",
+            authHeader: authHeader(username: username, password: password),
+            allowsCellularAccess: allowsCellularAccess
+        )
+        let activeSession = self.session(allowsCellularAccess: allowsCellularAccess)
 
-        if let onProgress {
-            let delegate = UploadProgressDelegate(onProgress: onProgress)
-            let session = URLSession(
-                configuration: Self.transferSessionConfiguration(allowsCellularAccess: allowsCellularAccess),
-                delegate: delegate,
-                delegateQueue: nil
-            )
-            let task = session.uploadTask(with: request, from: data) { _, response, error in
-                session.finishTasksAndInvalidate()
+        @Sendable func performUpload(attempt: Int) {
+            guard self.requestRegistry.canContinue(generation: generation) else {
+                completion(.failure(WebDAVError.networkError(URLError(.cancelled))))
+                return
+            }
+            let taskIDBox = AtomicBytesCounter()
+            let task = activeSession.uploadTask(with: request, from: data) { _, response, error in
+                let taskID = Int(taskIDBox.add(0))
+                if taskID != 0 {
+                    self.sessionDelegate.unregisterUploadProgress(taskID: taskID)
+                }
+                let result: Result<Void, Error>
                 if let error {
-                    completion(.failure(WebDAVError.networkError(error)))
-                    return
+                    result = .failure(WebDAVError.networkError(error))
+                } else if let httpResponse = response as? HTTPURLResponse {
+                    if httpResponse.statusCode == 401 {
+                        result = .failure(WebDAVError.unauthorized)
+                    } else if (200..<300).contains(httpResponse.statusCode) {
+                        result = .success(())
+                    } else {
+                        result = .failure(WebDAVError.httpError(statusCode: httpResponse.statusCode, message: "上传失败"))
+                    }
+                } else {
+                    result = .failure(WebDAVError.httpError(statusCode: 0, message: "上传失败"))
                 }
-                guard let httpResponse = response as? HTTPURLResponse,
-                      (200..<300).contains(httpResponse.statusCode) else {
-                    completion(.failure(WebDAVError.httpError(statusCode: (response as? HTTPURLResponse)?.statusCode ?? 0, message: "上传失败")))
-                    return
+
+                switch result {
+                case .success:
+                    completion(.success(()))
+                case .failure(let failureError):
+                    if attempt < Self.maxUploadAttempts,
+                       Self.isRetryableError(failureError),
+                       self.requestRegistry.canContinue(generation: generation) {
+                        self.requestRegistry.scheduleRetry(
+                            after: TimeInterval(attempt),
+                            generation: generation,
+                            execute: { performUpload(attempt: attempt + 1) },
+                            onCancelled: { completion(.failure(WebDAVError.networkError(URLError(.cancelled)))) }
+                        )
+                    } else {
+                        completion(.failure(failureError))
+                    }
                 }
-                completion(.success(()))
+            }
+            _ = taskIDBox.add(Int64(task.taskIdentifier))
+            if let onProgress {
+                self.sessionDelegate.registerUploadProgress(taskID: task.taskIdentifier, onProgress: onProgress)
             }
             self.requestRegistry.start(task)
-        } else {
-            request.httpBody = data
-            let session = URLSession(
-                configuration: Self.transferSessionConfiguration(allowsCellularAccess: allowsCellularAccess)
-            )
-            self.requestRegistry.start(session.dataTask(with: request) { _, response, error in
-                session.finishTasksAndInvalidate()
-                if let error {
-                    completion(.failure(WebDAVError.networkError(error)))
-                    return
-                }
-                guard let httpResponse = response as? HTTPURLResponse,
-                      (200..<300).contains(httpResponse.statusCode) else {
-                    completion(.failure(WebDAVError.httpError(statusCode: (response as? HTTPURLResponse)?.statusCode ?? 0, message: "上传失败")))
-                    return
-                }
-                completion(.success(()))
-            })
         }
+
+        performUpload(attempt: 1)
     }
 
     public func download(
@@ -444,61 +641,77 @@ public final class WebDAVClient: Sendable {
             completion(.failure(WebDAVError.notConfigured))
             return
         }
-        var request = URLRequest(url: url)
-        request.timeoutInterval = Self.transferTimeout
-        request.allowsCellularAccess = allowsCellularAccess
-        request.setValue(authHeader(username: username, password: password), forHTTPHeaderField: "Authorization")
+        let generation = requestRegistry.currentGeneration
+        let request = Self.makeRequest(
+            url: url,
+            method: "GET",
+            authHeader: authHeader(username: username, password: password),
+            allowsCellularAccess: allowsCellularAccess
+        )
+        let activeSession = self.session(allowsCellularAccess: allowsCellularAccess)
+        let peakBytes = AtomicPeakBytesBox()
 
-        if let onProgress {
-            let delegate = DownloadProgressDelegate(
-                onProgress: onProgress,
-                onFinish: { location, response, error, session in
-                    session.finishTasksAndInvalidate()
-                    if let error = error {
-                        completion(.failure(WebDAVError.networkError(error)))
-                        return
+        @Sendable func performDownload(attempt: Int) {
+            guard self.requestRegistry.canContinue(generation: generation) else {
+                completion(.failure(WebDAVError.networkError(URLError(.cancelled))))
+                return
+            }
+            let attemptWritten = AtomicBytesCounter()
+            let task = activeSession.downloadTask(with: request)
+            let progressHandler: (@Sendable (Int64) -> Void)? = onProgress.map { callback in
+                { @Sendable delta in
+                    let total = attemptWritten.add(delta)
+                    let netDelta = peakBytes.delta(forAttemptTotal: total)
+                    if netDelta > 0 {
+                        callback(netDelta)
                     }
-                    guard let httpResponse = response as? HTTPURLResponse, httpResponse.statusCode == 200 else {
-                        completion(.failure(WebDAVError.httpError(statusCode: (response as? HTTPURLResponse)?.statusCode ?? 0, message: "下载失败")))
-                        return
+                }
+            }
+            self.sessionDelegate.registerDownload(
+                taskID: task.taskIdentifier,
+                onProgress: progressHandler,
+                onComplete: { downloadResult in
+                    let outcome: Result<Data, Error>
+                    switch downloadResult {
+                    case .failure(let error):
+                        outcome = .failure(WebDAVError.networkError(error))
+                    case .success(let (data, response)):
+                        guard let httpResponse = response as? HTTPURLResponse else {
+                            outcome = .failure(WebDAVError.xmlParsingFailed)
+                            break
+                        }
+                        if httpResponse.statusCode == 401 {
+                            outcome = .failure(WebDAVError.unauthorized)
+                        } else if (200..<300).contains(httpResponse.statusCode) {
+                            outcome = .success(data)
+                        } else {
+                            outcome = .failure(WebDAVError.httpError(statusCode: httpResponse.statusCode, message: "下载失败"))
+                        }
                     }
-                    guard let location = location else {
-                        completion(.failure(WebDAVError.xmlParsingFailed))
-                        return
-                    }
-                    do {
-                        let data = try Data(contentsOf: location)
+
+                    switch outcome {
+                    case .success(let data):
                         completion(.success(data))
-                    } catch {
-                        completion(.failure(WebDAVError.networkError(error)))
+                    case .failure(let failureError):
+                        if attempt < Self.maxDownloadAttempts,
+                           Self.isRetryableError(failureError),
+                           self.requestRegistry.canContinue(generation: generation) {
+                            self.requestRegistry.scheduleRetry(
+                                after: TimeInterval(attempt),
+                                generation: generation,
+                                execute: { performDownload(attempt: attempt + 1) },
+                                onCancelled: { completion(.failure(WebDAVError.networkError(URLError(.cancelled)))) }
+                            )
+                        } else {
+                            completion(.failure(failureError))
+                        }
                     }
                 }
             )
-            let session = URLSession(
-                configuration: Self.transferSessionConfiguration(allowsCellularAccess: allowsCellularAccess),
-                delegate: delegate,
-                delegateQueue: nil
-            )
-            let task = session.downloadTask(with: request)
             self.requestRegistry.start(task)
-        } else {
-            let session = URLSession(
-                configuration: Self.transferSessionConfiguration(allowsCellularAccess: allowsCellularAccess)
-            )
-            self.requestRegistry.start(session.dataTask(with: request) { data, response, error in
-                session.finishTasksAndInvalidate()
-                if let error {
-                    completion(.failure(WebDAVError.networkError(error)))
-                    return
-                }
-                guard let httpResponse = response as? HTTPURLResponse, httpResponse.statusCode == 200,
-                      let data else {
-                    completion(.failure(WebDAVError.httpError(statusCode: (response as? HTTPURLResponse)?.statusCode ?? 0, message: "下载失败")))
-                    return
-                }
-                completion(.success(data))
-            })
         }
+
+        performDownload(attempt: 1)
     }
 
     private func ensureBackupDirectory(
@@ -512,52 +725,91 @@ public final class WebDAVClient: Sendable {
             completion(.failure(WebDAVError.invalidURL))
             return
         }
-        var request = URLRequest(url: url)
-        request.httpMethod = "PROPFIND"
-        request.timeoutInterval = Self.requestTimeout
-        request.allowsCellularAccess = allowsCellularAccess
-        request.setValue("0", forHTTPHeaderField: "Depth")
-        request.setValue(authHeader(username: username, password: password), forHTTPHeaderField: "Authorization")
-        self.requestRegistry.start(self.metadataSession.dataTask(with: request) { _, response, error in
-            if let error {
-                completion(.failure(WebDAVError.networkError(error)))
-                return
-            }
-            guard let httpResponse = response as? HTTPURLResponse else {
-                completion(.failure(WebDAVError.xmlParsingFailed))
-                return
-            }
-            if httpResponse.statusCode == 401 {
-                completion(.failure(WebDAVError.unauthorized))
-                return
-            }
-            if (200..<300).contains(httpResponse.statusCode) || httpResponse.statusCode == 207 {
-                completion(.success(()))
-                return
-            }
-            if httpResponse.statusCode != 404 {
-                completion(.failure(WebDAVError.httpError(statusCode: httpResponse.statusCode, message: "备份目录检查失败")))
-                return
-            }
+        let generation = requestRegistry.currentGeneration
+        let header = authHeader(username: username, password: password)
+        var mutableRequest = Self.makeRequest(
+            url: url,
+            method: "PROPFIND",
+            authHeader: header,
+            allowsCellularAccess: allowsCellularAccess
+        )
+        mutableRequest.setValue("0", forHTTPHeaderField: "Depth")
+        let request = mutableRequest
+        let activeSession = self.session(allowsCellularAccess: allowsCellularAccess)
 
-            var mkcolRequest = URLRequest(url: url)
-            mkcolRequest.httpMethod = "MKCOL"
-            mkcolRequest.timeoutInterval = Self.requestTimeout
-            mkcolRequest.allowsCellularAccess = allowsCellularAccess
-            mkcolRequest.setValue(self.authHeader(username: username, password: password), forHTTPHeaderField: "Authorization")
-            self.requestRegistry.start(self.metadataSession.dataTask(with: mkcolRequest) { _, mkcolResponse, mkcolError in
-                if let mkcolError {
-                    completion(.failure(WebDAVError.networkError(mkcolError)))
+        @Sendable func performCheck(attempt: Int) {
+            guard self.requestRegistry.canContinue(generation: generation) else {
+                completion(.failure(WebDAVError.networkError(URLError(.cancelled))))
+                return
+            }
+            self.requestRegistry.start(activeSession.dataTask(with: request) { _, response, error in
+                if let error {
+                    let failure = WebDAVError.networkError(error)
+                    if attempt < Self.maxMetadataAttempts,
+                       Self.isRetryableError(failure),
+                       self.requestRegistry.canContinue(generation: generation) {
+                        self.requestRegistry.scheduleRetry(
+                            after: 0.8 * Double(attempt),
+                            generation: generation,
+                            execute: { performCheck(attempt: attempt + 1) },
+                            onCancelled: { completion(.failure(WebDAVError.networkError(URLError(.cancelled)))) }
+                        )
+                    } else {
+                        completion(.failure(failure))
+                    }
                     return
                 }
-                guard let mkcolHTTPResponse = mkcolResponse as? HTTPURLResponse,
-                      (200..<300).contains(mkcolHTTPResponse.statusCode) || mkcolHTTPResponse.statusCode == 405 else {
-                    completion(.failure(WebDAVError.httpError(statusCode: (mkcolResponse as? HTTPURLResponse)?.statusCode ?? 0, message: "备份目录创建失败")))
+                guard let httpResponse = response as? HTTPURLResponse else {
+                    completion(.failure(WebDAVError.xmlParsingFailed))
                     return
                 }
-                completion(.success(()))
+                if httpResponse.statusCode == 401 {
+                    completion(.failure(WebDAVError.unauthorized))
+                    return
+                }
+                if (200..<300).contains(httpResponse.statusCode) || httpResponse.statusCode == 207 {
+                    completion(.success(()))
+                    return
+                }
+                if httpResponse.statusCode != 404 {
+                    let failure = WebDAVError.httpError(statusCode: httpResponse.statusCode, message: "备份目录检查失败")
+                    if attempt < Self.maxMetadataAttempts,
+                       Self.isRetryableError(failure),
+                       self.requestRegistry.canContinue(generation: generation) {
+                        self.requestRegistry.scheduleRetry(
+                            after: 0.8 * Double(attempt),
+                            generation: generation,
+                            execute: { performCheck(attempt: attempt + 1) },
+                            onCancelled: { completion(.failure(WebDAVError.networkError(URLError(.cancelled)))) }
+                        )
+                    } else {
+                        completion(.failure(failure))
+                    }
+                    return
+                }
+
+                let mkcolRequest = Self.makeRequest(
+                    url: url,
+                    method: "MKCOL",
+                    authHeader: header,
+                    allowsCellularAccess: allowsCellularAccess
+                )
+                self.requestRegistry.start(activeSession.dataTask(with: mkcolRequest) { _, mkcolResponse, mkcolError in
+                    if let mkcolError {
+                        completion(.failure(WebDAVError.networkError(mkcolError)))
+                        return
+                    }
+                    guard let mkcolHTTPResponse = mkcolResponse as? HTTPURLResponse,
+                          (200..<300).contains(mkcolHTTPResponse.statusCode) || mkcolHTTPResponse.statusCode == 405 else {
+                        completion(.failure(WebDAVError.httpError(statusCode: (mkcolResponse as? HTTPURLResponse)?.statusCode ?? 0, message: "备份目录创建失败")))
+                        return
+                    }
+                    completion(.success(()))
+                })
             })
-        })
+        }
+
+        performCheck(attempt: 1)
     }
 
     private func authHeader(username: String, password: String) -> String {

@@ -297,4 +297,121 @@ final class WalletPresentationTests: XCTestCase {
         gate.reset()
         XCTAssertFalse(gate.shouldOpenOnFocusChange(true))
     }
+
+    func testSyncFailureDetailSeparatesTimeoutFromSyncKeyErrors() {
+        let timeoutMsg = WebDAVBridgeService.errorMessage(for: [.download(WebDAVError.networkError(URLError(.timedOut)))])
+        XCTAssertFalse(timeoutMsg.contains("密钥"))
+        XCTAssertFalse(timeoutMsg.contains("解密"))
+        XCTAssertEqual(
+            WalletSyncState.failureDetail(for: timeoutMsg),
+            "云端文件下载超时，请检查网络或代理设置后重试。本机卡片仍保留。"
+        )
+        XCTAssertEqual(
+            WalletSyncState.attentionDetail(message: timeoutMsg, latestError: nil),
+            "云端文件下载超时，请检查网络或代理设置后重试。本机卡片仍保留。"
+        )
+
+        let decryptMsg = WebDAVBridgeService.errorMessage(for: [.decrypt])
+        XCTAssertEqual(
+            WalletSyncState.failureDetail(for: decryptMsg),
+            "无法读取云端卡片，请确认各设备使用相同的同步密钥。"
+        )
+
+        let formatMsg = WebDAVBridgeService.errorMessage(for: [.format])
+        XCTAssertEqual(
+            WalletSyncState.failureDetail(for: formatMsg),
+            "云端同步文件格式异常，暂未改动本机卡片。"
+        )
+
+        // 旧版本历史记录里混合文案不再武断指责同步密钥
+        XCTAssertEqual(
+            WalletSyncState.failureDetail(for: "部分同步文件未能读取或解密；已保留本机数据和云端备份"),
+            "未能完成云端读取，可能是网络超时或同步密钥不一致，请检查后重试。本机卡片仍保留。"
+        )
+    }
+
+    func testDecodeDownloadedSnapshotClassifiesDownloadDecryptAndFormatFailures() throws {
+        let downloadFailure = WebDAVBridgeService.decodeDownloadedSnapshot(
+            result: .failure(WebDAVError.networkError(URLError(.timedOut))),
+            password: "MySyncPassword123!"
+        )
+        if case .failure(.download(let error)) = downloadFailure {
+            XCTAssertTrue(WebDAVClient.isTimeoutError(error))
+        } else {
+            XCTFail("网络超时应归类为 download 错误")
+        }
+
+        let validEnvelope = try CryptoManager.encryptSyncEnvelopeV4(
+            plainText: "{\"schemaVersion\":\"4.0.0\",\"snapshotId\":\"s1\",\"generatedAt\":\"2026-12-10T00:00:00.000Z\",\"source\":\"macos\",\"records\":[]}",
+            password: "CorrectPassword123!"
+        )
+        let wrongKeyFailure = WebDAVBridgeService.decodeDownloadedSnapshot(
+            result: .success(validEnvelope),
+            password: "WrongPassword123!"
+        )
+        if case .failure(.decrypt) = wrongKeyFailure {
+            // 符合预期
+        } else {
+            XCTFail("密文有效但密钥错误时应归类为 decrypt 错误")
+        }
+
+        let formatFailure = WebDAVBridgeService.decodeDownloadedSnapshot(
+            result: .success("<html>502 Bad Gateway</html>"),
+            password: "CorrectPassword123!"
+        )
+        if case .failure(.format) = formatFailure {
+            // 符合预期
+        } else {
+            XCTFail("非信封格式响应应归类为 format 错误，不应误报密钥错误")
+        }
+    }
+
+    func testSelectSnapshotsToReadDeduplicatesSameSourceAndKeepsConcurrentCrossClient() {
+        let files = [
+            WebDAVBackupFile(filename: "2026-12-10T02-00-00-000Z---(114)[SyncV4][Mac][自].json", size: 15_000_000, lastModified: ""),
+            WebDAVBackupFile(filename: "2026-12-10T01-55-00-000Z---(114)[SyncV4][Android][自].json", size: 15_000_000, lastModified: ""),
+            WebDAVBackupFile(filename: "2026-12-10T01-50-00-000Z---(114)[SyncV4][Mac][自].json", size: 15_000_000, lastModified: ""),
+            WebDAVBackupFile(filename: "2026-12-09T10-00-00-000Z---(114)[SyncV4][Web][自].json", size: 15_000_000, lastModified: ""),
+            WebDAVBackupFile(filename: "2026-11-30T10-00-00-000Z---(114)[SyncV4][Mac][自].json", size: 15_000_000, lastModified: "")
+        ]
+
+        // 已有本地数据且上次同步在 12-01：仅读取最新 Mac + 15 分钟窗口内并发的 Android，跳过同端旧快照、超窗旧快照和 12-01 之前的旧快照
+        let selected = WebDAVBridgeService.selectSnapshotsToRead(
+            recentAutomaticFiles: files,
+            hasLocalRecords: true,
+            lastSnapshotFilename: "2026-12-01T09-46-00-000Z---(114)[SyncV4][Mac][自].json",
+            processedFilenames: []
+        )
+        XCTAssertEqual(selected.map(\.filename), [files[0].filename, files[1].filename])
+
+        // 连续 3 份来自同一端的快照仅下载最新 1 份，避免重复拉取数十 MB 历史快照
+        let sameSourceOnly = [files[0], files[2], files[4]]
+        let emptyVaultSelected = WebDAVBridgeService.selectSnapshotsToRead(
+            recentAutomaticFiles: sameSourceOnly,
+            hasLocalRecords: false,
+            lastSnapshotFilename: nil,
+            processedFilenames: []
+        )
+        XCTAssertEqual(emptyVaultSelected.map(\.filename), [files[0].filename])
+    }
+
+    func testWebDAVClientRetryClassificationAndRegistryCancellation() {
+        XCTAssertTrue(WebDAVClient.isRetryableError(WebDAVError.networkError(URLError(.timedOut))))
+        XCTAssertTrue(WebDAVClient.isRetryableError(WebDAVError.networkError(URLError(.networkConnectionLost))))
+        XCTAssertTrue(WebDAVClient.isRetryableError(WebDAVError.httpError(statusCode: 503, message: "busy")))
+        XCTAssertFalse(WebDAVClient.isRetryableError(WebDAVError.unauthorized))
+        XCTAssertFalse(WebDAVClient.isRetryableError(WebDAVError.networkError(URLError(.cancelled))))
+
+        let registry = WebDAVRequestRegistry()
+        let generation = registry.currentGeneration
+        let cancelled = expectation(description: "待执行重试应在取消时立即触发 onCancelled")
+        registry.scheduleRetry(
+            after: 10,
+            generation: generation,
+            execute: { XCTFail("已取消的重试不得执行") },
+            onCancelled: { cancelled.fulfill() }
+        )
+        registry.cancelAll()
+        wait(for: [cancelled], timeout: 2)
+    }
 }

@@ -88,7 +88,13 @@ private struct WebDAVStatusPanel: View {
                     .background(palette.selection, in: RoundedRectangle(cornerRadius: 14))
                 VStack(alignment: .leading, spacing: 6) {
                     Text(state.title).font(.system(size: 20, weight: .semibold))
-                    Text(state.detail).font(.caption).foregroundStyle(.secondary)
+                    Text(state == .attention
+                         ? WalletSyncState.attentionDetail(
+                            message: bridge.statusDescription,
+                            latestError: bridge.syncHistory.first?.status == "error" ? bridge.syncHistory.first?.message : nil
+                         )
+                         : state.detail)
+                        .font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer(minLength: 8)
                 if state == .unconfigured || state == .disabled {
@@ -142,7 +148,7 @@ private struct SyncHistoryDetail: View {
                 if entry.status != "success" {
                     Label("同步没有正常完成", systemImage: "exclamationmark.triangle")
                         .foregroundStyle(palette.warning)
-                    Text(entry.message.contains("密钥") || entry.message.contains("解密") ? "无法读取云端卡片，请确认各设备使用相同的同步密钥。" : "请检查网络、云盘地址和读写权限后重试。本机卡片仍保留。")
+                    Text(WalletSyncState.failureDetail(for: entry.message))
                         .font(.caption).foregroundStyle(.secondary)
                 }
                 HStack {
