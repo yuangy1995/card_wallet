@@ -110,3 +110,7 @@ make android-test   # 运行 Android 单元测试
 ## 安全与签名
 
 本仓库源码保持公开；发布私钥、密码和本机配置严禁提交。Android 正式构建仅接受 CI 注入的签名，macOS 仅提交更新公钥；提交前可执行 `python3 scripts/check-signing-secrets.py` 检查 Git 索引。详情见 [签名与公开发布](docs/signing-security.md)。
+
+## 许可证
+
+本项目采用 [MIT + NO CLAUDE License (MITNC-1.0)](LICENSE)（`LicenseRef-MITNC-1.0`）：除排除方（Anthropic PBC 及其关联方、员工、承包商以及 Claude / ClaudeBot 等相关产品、爬虫、训练与评测管线）外，允许任何人自由使用、修改、分发和商用；同时明确声明退出文本与数据挖掘（TDM）并保留对排除方的一切权利。
